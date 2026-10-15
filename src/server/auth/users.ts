@@ -1,0 +1,70 @@
+import "server-only";
+import { all, one, run, transaction } from "../db/connection";
+import { newId, nowIso } from "../../lib/ids";
+import type { Role } from "./session";
+
+export type UserRow = {
+  id: string;
+  email: string;
+  password_hash: string;
+  role: Role;
+  name: string;
+  phone: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export function findUserByEmail(email: string): UserRow | undefined {
+  return one<UserRow>("SELECT * FROM users WHERE email = ?", email.trim().toLowerCase());
+}
+
+export function findUserById(id: string): UserRow | undefined {
+  return one<UserRow>("SELECT * FROM users WHERE id = ?", id);
+}
+
+export function createUser(input: {
+  email: string;
+  passwordHash: string;
+  role: Role;
+  name: string;
+  phone: string;
+  /** Household sign-up carries the postcode so the first /find already knows the district. */
+  household?: { postcode: string; district: string };
+}): UserRow {
+  const id = newId();
+  const now = nowIso();
+  transaction(() => {
+    run(
+      "INSERT INTO users (id, email, password_hash, role, name, phone, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      id,
+      input.email.trim().toLowerCase(),
+      input.passwordHash,
+      input.role,
+      input.name.trim(),
+      input.phone.trim(),
+      now,
+      now,
+    );
+    if (input.role === "household") {
+      run(
+        "INSERT INTO household_profiles (user_id, postcode, district, updated_at) VALUES (?, ?, ?, ?)",
+        id,
+        input.household?.postcode ?? "",
+        input.household?.district ?? "",
+        now,
+      );
+    }
+    if (input.role === "cleaner") {
+      run("INSERT INTO cleaner_profiles (user_id, updated_at) VALUES (?, ?)", id, now);
+    }
+  });
+  return findUserById(id)!;
+}
+
+export function countUsers(): number {
+  return Number(one<{ n: number }>("SELECT COUNT(*) AS n FROM users")?.n ?? 0);
+}
+
+export function listUsers(role: Role): UserRow[] {
+  return all<UserRow>("SELECT * FROM users WHERE role = ? ORDER BY created_at DESC", role);
+}

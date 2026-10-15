@@ -1,0 +1,125 @@
+"use client";
+
+import Link from "next/link";
+import { useId, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import { IconLoader2 } from "./icons";
+
+type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Size = "sm" | "md";
+
+const BASE =
+  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded font-bold transition-[background-color,color,transform,opacity] dur-fast ease-out active:scale-[0.97] no-underline hover:no-underline";
+
+const VARIANTS: Record<Variant, string> = {
+  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
+  secondary: "border border-border-strong bg-surface text-text hover:bg-surface-2",
+  ghost: "text-link hover:bg-surface-2",
+  danger: "bg-danger text-danger-fg hover:bg-danger/90",
+};
+
+const SIZES: Record<Size, string> = {
+  md: "control-h px-5 text-base",
+  sm: "h-9 px-3 text-xs",
+};
+
+export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string): string {
+  return cn(BASE, VARIANTS[variant], SIZES[size], extra);
+}
+
+type BaseButton = {
+  variant?: Variant;
+  size?: Size;
+  loading?: boolean;
+  icon?: ReactNode;
+  iconPosition?: "start" | "end";
+};
+
+/** A disabled button must say why. The type makes a silent disabled state impossible to write. */
+export type ButtonProps = BaseButton &
+  ({ disabled?: false; disabledReason?: never } | { disabled: true; disabledReason: string }) &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled">;
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  loading = false,
+  icon,
+  iconPosition = "start",
+  disabled,
+  disabledReason,
+  type = "button",
+  className,
+  children,
+  onClick,
+  ...rest
+}: ButtonProps) {
+  const reasonId = useId();
+  const blocked = Boolean(disabled) || loading;
+  function handleClick(e: MouseEvent<HTMLButtonElement>) {
+    if (blocked) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    onClick?.(e);
+  }
+  return (
+    <>
+      <button
+        type={type}
+        aria-disabled={blocked || undefined}
+        aria-busy={loading || undefined}
+        aria-describedby={disabled ? reasonId : rest["aria-describedby"]}
+        className={cn(buttonClass(variant, size, className), disabled && "cursor-not-allowed opacity-60")}
+        onClick={handleClick}
+        {...rest}
+      >
+        <span className={cn("inline-flex items-center gap-2", loading && "opacity-0")}>
+          {icon && iconPosition === "start" ? icon : null}
+          {children}
+          {icon && iconPosition === "end" ? icon : null}
+        </span>
+        {loading ? (
+          <span className="absolute inset-0 flex items-center justify-center" aria-hidden>
+            <IconLoader2 size={18} className="turning" />
+          </span>
+        ) : null}
+      </button>
+      {disabled ? (
+        <span id={reasonId} className="sr-only">
+          {disabledReason}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/** Navigation is an anchor, even when it looks like a button. Middle-click and open-in-new-tab keep working. */
+export function LinkButton({
+  href,
+  variant = "primary",
+  size = "md",
+  className,
+  children,
+  icon,
+  iconPosition = "start",
+  prefetch,
+}: {
+  href: string;
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+  children: ReactNode;
+  icon?: ReactNode;
+  iconPosition?: "start" | "end";
+  prefetch?: boolean;
+}) {
+  return (
+    <Link href={href} prefetch={prefetch} className={buttonClass(variant, size, className)}>
+      {icon && iconPosition === "start" ? icon : null}
+      {children}
+      {icon && iconPosition === "end" ? icon : null}
+    </Link>
+  );
+}

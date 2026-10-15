@@ -1,0 +1,52 @@
+// No "server-only" here on purpose: scripts/seed.ts imports this module directly under Node.
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { migrate } from "./migrate.ts";
+
+type Row = Record<string, unknown>;
+
+/** One connection per process, kept on globalThis so dev-server reloads reuse it. */
+const g = globalThis as unknown as { __bostinDb?: DatabaseSync };
+
+export function db(): DatabaseSync {
+  if (g.__bostinDb) return g.__bostinDb;
+  const path = resolve(/* turbopackIgnore: true */ process.env.DATABASE_PATH ?? "./data/app.db");
+  mkdirSync(dirname(path), { recursive: true });
+  const conn = new DatabaseSync(path);
+  conn.exec("PRAGMA journal_mode = WAL");
+  conn.exec("PRAGMA foreign_keys = ON");
+  conn.exec("PRAGMA busy_timeout = 5000");
+  migrate(conn);
+  g.__bostinDb = conn;
+  return conn;
+}
+
+type Param = string | number | null;
+
+export function one<T extends Row>(sql: string, ...params: Param[]): T | undefined {
+  return db().prepare(sql).get(...params) as T | undefined;
+}
+
+export function all<T extends Row>(sql: string, ...params: Param[]): T[] {
+  return db().prepare(sql).all(...params) as T[];
+}
+
+export function run(sql: string, ...params: Param[]): { changes: number | bigint } {
+  const r = db().prepare(sql).run(...params);
+  return { changes: r.changes };
+}
+
+/** Runs fn inside one transaction; rolls back on throw. */
+export function transaction<T>(fn: () => T): T {
+  const conn = db();
+  conn.exec("BEGIN IMMEDIATE");
+  try {
+    const out = fn();
+    conn.exec("COMMIT");
+    return out;
+  } catch (e) {
+    conn.exec("ROLLBACK");
+    throw e;
+  }
+}

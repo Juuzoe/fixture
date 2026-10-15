@@ -1,0 +1,36 @@
+# STACK.md
+
+| Layer | Choice | Why this, here |
+|---|---|---|
+| Framework | Next.js 16.4, App Router, Turbopack | One deploy carries the public landing page (needs SEO and server rendering) and the authenticated app with server actions. The house deploy shape on the VPS is a Node service on a loopback port, which `next start` is. |
+| Styling | Tailwind v4 through `@tailwindcss/turbopack`, framework palette deleted (`--color-*: initial`), tokens as CSS custom properties in `src/styles/tokens.css` | Utilities for layout speed; the deletion makes `bg-blue-500` fail the build so every colour is a token from DESIGN.md. |
+| Components | Eight primitives written here: button, field, select, dialog (native `<dialog>`), table, status, feedback, skeleton | The design is far from the shadcn shape (yellow black-text accent, 6px radius, no shadows), so an install would be overwritten line by line. The platform covers dialog, popover and details. |
+| Icons | `@tabler/icons-react`, named imports | One set at one stroke width; tree-shaken per icon. The Bostin tick is the one glyph drawn here. |
+| Data | Server components read; server actions write; no client fetching library | Every read is a server render and every list state lives in the URL. There are no client-side polling reads in v1. |
+| Forms | Native `<form>` + server actions with `useActionState`; one zod schema per feature shared by client hints and server parse | Largest form has nine fields. The server parses every submission regardless of the client. |
+| Validation | zod 4 | One schema module per feature, imported on both sides, so client and server cannot drift. |
+| Auth | Own sessions table, Lucia-style: 32-byte random token, SHA-256 at rest, 30-day sliding expiry, `httpOnly secure sameSite=lax` cookie; passwords with Node `crypto.scrypt` (N=16384, r=8, p=1) and `timingSafeEqual` | No email provider and no OAuth in v1, which is the case the Credentials flow of NextAuth fights. Node's scrypt is a standard KDF, not hand-rolled crypto. Every mutation calls `requireUser(role)` first. |
+| DB | SQLite through `node:sqlite` (`DatabaseSync`), raw SQL, migrations as numbered files applied at boot, file at `DATABASE_PATH` | Five tables, one process, one server. Embedded SQLite is the under-chosen right answer. Needs Node 22.13 or later. |
+| Fonts | `next/font/google`: Bricolage Grotesque, Atkinson Hyperlegible | Self-hosted at build, no third-party request at runtime, no layout shift. |
+| Dates | ISO 8601 UTC strings in SQLite; `Intl.DateTimeFormat` with `Europe/London` to display | No date arithmetic beyond session expiry and "waiting for N days". |
+| Money | Integer pence everywhere; one `formatPence` helper | Floating-point money is a bug waiting for a 2.5-hour booking. |
+| Testing | `node:test` for matching, postcode and money; Playwright for one end-to-end run of the primary task | One real path through "find, ask, accept" is worth more than component tests. |
+| Deploy | server-kit: `new-app bostin <domain> 3200 --health /api/health`, `npm ci && npm run build`, `npm start`; `DATABASE_PATH=/var/lib/bostin/app.db` | Matches the shape every other product on the VPS has. |
+
+## Not installing
+| Rejected | Because |
+|---|---|
+| Prisma / Drizzle | Five tables and a dozen queries. A migration runner is 30 lines. |
+| NextAuth / Auth.js | Credentials-only sign-in with no email provider is its worst-supported path. |
+| Clerk / Supabase Auth | Zero-cost pilot; no external identity, no second system to keep in sync. |
+| shadcn/ui | Would be overwritten variable by variable; see Components. |
+| react-hook-form | No form has async validation or more than nine fields. |
+| TanStack Query / SWR | No client-side reads. |
+| date-fns / dayjs | `Intl` formats; nothing computes calendars. |
+| lucide-react | Second icon set; one is enough. |
+| Stripe SDK | Payments are out of scope for v1 (PRODUCT.md). |
+| Resend / Nodemailer | No email in v1. |
+| Analytics or session replay | Nothing in the critical path during a pilot; the admin board is the analytics. |
+| `middleware.ts` / `proxy.ts` | Redirects happen in the server layouts where the session is already resolved; the security boundary is `requireUser` inside each action and page. |
+
+Rule: a row with an empty "why" does not get installed.

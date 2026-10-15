@@ -1,0 +1,184 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Button } from "@/components/button";
+import { EmptyState, Notice } from "@/components/feedback";
+import { ChoiceTile, Field, Select } from "@/components/field";
+import { SlotGrid } from "@/components/slot-grid";
+import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
+import { listApprovedCleaners, rankCleaners, toMatchCleaner } from "@/features/cleaners";
+import { getHouseholdWithUser } from "@/features/households";
+import { introduceFromBoard, listForHousehold } from "@/features/introductions";
+import { districtLabel } from "@/lib/districts";
+import { formatPence } from "@/lib/money";
+import { HOURS_OPTIONS, parseSlotsParam, slotKey, slotShort, slotsToParam, type Frequency } from "@/lib/slots";
+import { requireUser } from "@/server/auth/session";
+
+export const metadata: Metadata = { title: "Match" };
+
+/** The board. The named exception: compact density, because the admin reads forty rows here and nowhere else. */
+export default async function MatchBoard({ params, searchParams }: PageProps<"/admin/match/[id]">) {
+  const { id } = await params;
+  await requireUser(`/admin/match/${id}`);
+  const h = getHouseholdWithUser(id);
+  if (!h) notFound();
+  const sp = await searchParams;
+  const slotsFromUrl = parseSlotsParam(sp.slots);
+  const slots = slotsFromUrl.length ? slotsFromUrl : h.slots;
+  const hours = Number(sp.hours) || h.hours;
+  const frequency: Frequency = sp.frequency === "fortnightly" ? "fortnightly" : sp.frequency === "weekly" ? "weekly" : h.frequency;
+  const relaxed = sp.relaxed === "1";
+  const approved = listApprovedCleaners().map(toMatchCleaner);
+  const matches = rankCleaners({ district: h.district, slots, hours, frequency }, approved, { relaxed });
+  const existing = listForHousehold(id).filter((i) => i.status === "requested" || i.status === "accepted");
+  const openWith = new Map(existing.map((i) => [i.cleaner_id, i]));
+  const toggleRelaxedHref = `/admin/match/${id}?${new URLSearchParams({ slots: slotsToParam(slots), hours: String(hours), frequency, ...(relaxed ? {} : { relaxed: "1" }) })}`;
+
+  return (
+    <div className="flex flex-col gap-6" data-density="compact">
+      <header className="flex flex-col gap-1">
+        <p className="text-xs tracking-label text-text-2">
+          <Link href={`/admin/clients/${id}`}>{h.name}</Link>
+        </p>
+        <h1 className="text-3xl">Match {h.name.split(" ")[0]} in {districtLabel(h.district)}</h1>
+        <p className="text-text-2">
+          {h.slots.length ? `Usual slots: ${h.slots.map(slotShort).join(", ")}.` : "No slots set on their profile; pick some below."} {hours} hours {frequency === "weekly" ? "weekly" : "fortnightly"}.
+        </p>
+      </header>
+
+      {sp.introduced ? (
+        <Notice tone="ok" title="Introduction sent.">
+          The cleaner is asked to accept. <Link href={`/introductions/${sp.introduced}`}>Open it</Link>.
+        </Notice>
+      ) : null}
+      {sp.already ? (
+        <Notice tone="info" title="Already open with that cleaner.">
+          <Link href={`/introductions/${sp.already}`}>Open the existing introduction</Link>.
+        </Notice>
+      ) : null}
+
+      <form method="get" action={`/admin/match/${id}`} className="flex flex-col gap-4 rounded border border-border bg-surface p-4">
+        <SlotGrid selected={slots} legend="Slots to match on" compact />
+        <div className="flex flex-wrap items-end gap-4">
+          <Field label="Hours" className="w-32">
+            {(a) => (
+              <Select {...a} name="hours" defaultValue={String(hours)}>
+                {HOURS_OPTIONS.map((x) => (
+                  <option key={x} value={x}>
+                    {x}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="font-bold">Frequency</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <ChoiceTile type="radio" name="frequency" value="weekly" label="Weekly" defaultChecked={frequency === "weekly"} />
+              <ChoiceTile type="radio" name="frequency" value="fortnightly" label="Fortnightly" defaultChecked={frequency === "fortnightly"} />
+            </div>
+          </fieldset>
+          <label className="flex items-center gap-2 pb-3">
+            <input type="checkbox" name="relaxed" value="1" defaultChecked={relaxed} className="size-5 accent-accent" />
+            Also show same-day and nearby cleaners
+          </label>
+          <Button type="submit" variant="secondary">
+            Rank
+          </Button>
+        </div>
+      </form>
+
+      <Table
+        status={matches.length ? "ready" : "empty"}
+        loading={null}
+        error={null}
+        compact
+        caption="Ranked cleaners"
+        empty={
+          <EmptyState title={relaxed ? `No approved cleaner works anywhere near ${h.district}.` : `No approved cleaner covers ${h.district} in these slots.`}>
+            {relaxed ? (
+              <p>Recruit in {h.district}: the waitlist on the board shows how many others are waiting there.</p>
+            ) : (
+              <p>
+                <Link href={toggleRelaxedHref}>Show same-day and nearby cleaners</Link> to see who could stretch.
+              </p>
+            )}
+          </EmptyState>
+        }
+      >
+        <THead>
+          <tr>
+            <Th numeric>Score</Th>
+            <Th>Cleaner</Th>
+            <Th>Why</Th>
+            <Th numeric>Cover</Th>
+            <Th numeric>Avail</Th>
+            <Th numeric>Exp</Th>
+            <Th numeric>Rate</Th>
+            <Th>Introduce for</Th>
+          </tr>
+        </THead>
+        <TBody>
+          {matches.map((m) => {
+            const open = openWith.get(m.cleaner.id);
+            const candidate = m.exactSlots[0] ?? m.sameDaySlots[0];
+            return (
+              <Tr key={m.cleaner.id} highlight={Boolean(open)}>
+                <Td numeric>
+                  <strong>{m.score}</strong>
+                </Td>
+                <Td>
+                  <Link href={`/admin/cleaners/${m.cleaner.id}`} className="font-bold">
+                    {m.cleaner.name}
+                  </Link>
+                  <span className="block max-w-xs truncate text-xs text-muted" title={m.cleaner.headline}>
+                    {m.cleaner.headline}
+                  </span>
+                </Td>
+                <Td className="text-xs text-text-2">{m.reasons.join(". ")}</Td>
+                <Td numeric>{m.parts.coverage}</Td>
+                <Td numeric>{m.parts.availability}</Td>
+                <Td numeric>{m.parts.experience}</Td>
+                <Td numeric>{formatPence(m.cleaner.rate_pence)}</Td>
+                <Td>
+                  {open ? (
+                    <Link href={`/introductions/${open.id}`} className="text-xs">
+                      {open.status === "accepted" ? "Already their cleaner" : "Request open"}
+                    </Link>
+                  ) : (
+                    <form action={introduceFromBoard} className="flex items-center gap-2">
+                      <input type="hidden" name="householdId" value={id} />
+                      <input type="hidden" name="cleanerId" value={m.cleaner.id} />
+                      <input type="hidden" name="hours" value={hours} />
+                      <input type="hidden" name="frequency" value={frequency} />
+                      <select name="slot" defaultValue={candidate ? slotKey(candidate) : ""} aria-label={`Slot to introduce ${m.cleaner.name} for`} className="h-8 rounded border border-border-strong bg-surface px-2 text-xs">
+                        {m.exactSlots.map((s) => (
+                          <option key={slotKey(s)} value={slotKey(s)}>
+                            {slotShort(s)}
+                          </option>
+                        ))}
+                        {m.sameDaySlots.map((s) => (
+                          <option key={slotKey(s)} value={slotKey(s)} disabled>
+                            {slotShort(s)} (not free)
+                          </option>
+                        ))}
+                        {!m.exactSlots.length && m.cleaner.availability.map((s) => (
+                          <option key={slotKey(s)} value={slotKey(s)}>
+                            {slotShort(s)} (their free slot)
+                          </option>
+                        ))}
+                      </select>
+                      <Button type="submit" size="sm">
+                        Introduce
+                      </Button>
+                    </form>
+                  )}
+                </Td>
+              </Tr>
+            );
+          })}
+        </TBody>
+      </Table>
+    </div>
+  );
+}

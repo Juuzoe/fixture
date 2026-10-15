@@ -1,0 +1,57 @@
+import { FEE_PENCE_PER_HOUR } from "@/lib/brand";
+import { cn } from "@/lib/cn";
+import { cleanerSharePence, feePence, formatPence, pricePerHourPence, visitPricePence } from "@/lib/money";
+import { frequencyLabel, hoursLabel, type Frequency } from "@/lib/slots";
+
+/** The split, published. Every price in the app shows the cleaner’s share beside it. */
+export function PriceSplit({
+  ratePence,
+  hours,
+  frequency,
+  size = "md",
+  animate = false,
+  className,
+}: {
+  ratePence: number;
+  hours?: number;
+  frequency?: Frequency;
+  size?: "md" | "lg";
+  /** The one landing-page moment: the bar grows once on load. */
+  animate?: boolean;
+  className?: string;
+}) {
+  const price = pricePerHourPence(ratePence);
+  const sharePct = Math.round((ratePence / price) * 100);
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <p className={cn("font-display font-bold leading-none tnum", size === "lg" ? "text-4xl" : "text-2xl")}>
+        {formatPence(price)} <span className={cn("font-sans font-normal text-text-2", size === "lg" ? "text-lg" : "text-base")}>an hour</span>
+      </p>
+      <div className="flex h-3 w-full overflow-hidden rounded bg-surface-2" aria-hidden>
+        <div
+          className={cn("h-full origin-left bg-accent", animate && "split-grow")}
+          style={{ width: `${sharePct}%` }}
+        />
+      </div>
+      <p className="tnum text-text-2">
+        <strong className="text-text">{formatPence(ratePence)}</strong> to your cleaner, <strong className="text-text">{formatPence(FEE_PENCE_PER_HOUR)}</strong> to Bostin
+      </p>
+      {hours && frequency ? (
+        <p className="tnum text-text-2">
+          {hoursLabel(hours)} {frequencyLabel(frequency)}: <strong className="text-text">{formatPence(visitPricePence(ratePence, hours))}</strong> a visit, of which{" "}
+          {formatPence(cleanerSharePence(ratePence, hours))} to your cleaner and {formatPence(feePence(hours))} to Bostin.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Compact line for tiles and tables: "£18.50/h · £14.50 to the cleaner". */
+export function PriceLine({ ratePence, className }: { ratePence: number; className?: string }) {
+  return (
+    <span className={cn("tnum", className)}>
+      <strong>{formatPence(pricePerHourPence(ratePence))}</strong>
+      <span className="text-text-2"> an hour, {formatPence(ratePence)} to the cleaner</span>
+    </span>
+  );
+}

@@ -1,0 +1,62 @@
+# PRODUCT.md
+
+SUBJECT:      Bostin matches households in south-west Birmingham, Sutton Coldfield and Solihull with vetted self-employed cleaners for a fixed weekly or fortnightly slot, at a published hourly price that shows the cleaner's share.
+AUDIENCE:     Three people. A household (two earners, owner-occupied, B13 to B17, B28 to B30, B72 to B76, B90 to B94) uses it three times at the start, on a phone in the evening, after a cleaner stopped turning up. A self-employed cleaner uses it on a phone between jobs to fill gaps in a weekly rota and to answer requests. One admin (the founder) uses it daily on a laptop during the 12-week pilot to vet cleaners and match by hand.
+PRIMARY TASK: A household enters its postcode and slot and chooses a vetted cleaner who is free then, in under five minutes.
+SUCCESS:      At week 12 of the pilot, 60% of households that asked for an introduction still have a recurring slot, and the admin can match a new household from the board in under two minutes.
+
+## Domain vocabulary
+household     = the client account, and the home being cleaned          <- route /account, column "Household"
+cleaner       = a self-employed cleaner with a public profile           <- routes /find, /cleaners/[id], /admin/cleaners
+slot          = weekday + window (morning 8 to 12, afternoon 12 to 4, evening 4 to 8) + hours + frequency   <- the URL of /find
+district      = the outward half of a postcode: B15, B91, WS9           <- column "District", cleaner coverage
+rate          = what the cleaner charges per hour, set by the cleaner inside the band £13.50 to £16.50
+fee           = Bostin's fixed £4.00 per hour on top of the rate
+price         = rate + fee, what the household pays per hour
+introduction  = a household asking one cleaner for one slot; the agencies' word, kept   <- route /introductions
+vetting       = the admin check before a cleaner is listed: ID, Basic DBS, public liability insurance, six months' experience
+board         = the admin's matching view for one household              <- route /admin/match/[id]
+find          = what a household does on /find                           <- nav "Find a cleaner"
+ask           = "Ask for an introduction", the primary button on a cleaner profile
+accept / decline = the cleaner's two answers to a request, with no penalty for declining
+withdraw      = the household cancelling a request it made
+approve / pause / reject = the admin's three decisions on a cleaner profile
+introduce     = the admin sending an introduction on a household's behalf from the board
+end           = either side closing an active introduction
+
+## Screens
+| Route | The one job of this screen | Primary action | Empty state says |
+|---|---|---|---|
+| / | Make a household in a covered district type its postcode | Check my postcode | n/a (static) |
+| /for-cleaners | Make a self-employed cleaner apply | Apply to join | n/a (static) |
+| /sign-up | Create a household or cleaner account | Create account | n/a |
+| /sign-in | Get back in | Sign in | n/a |
+| /home (household) | Show where their introductions stand and push them to /find if they have none | Find a cleaner | "You have not asked anyone yet. Pick a slot and see who is free." |
+| /home (cleaner) | Show requests waiting for an answer and their vetting status | Accept / Decline per request | "No requests yet. Households see you once your profile is approved and your districts and availability are set." |
+| /find | Rank approved cleaners who cover the district and are free in the slot, with the weekly price | Ask for an introduction | "No cleaner covers B45 on Tuesday mornings yet. Try another window, or leave your details and we will tell you when one joins." |
+| /cleaners/[id] | Let a household decide on one cleaner | Ask for an introduction | n/a (404 if not approved) |
+| /introductions | List every introduction for this account by status | Open one | per role, above |
+| /introductions/[id] | Show one introduction and the next action for this side | Accept / Decline / Withdraw / End | n/a |
+| /account (household) | Keep the home details and preferred slots current | Save changes | n/a |
+| /account (cleaner) | Set rate, districts, availability and document status | Save changes | n/a |
+| /admin | Show what needs the admin today: profiles to vet, requests waiting over 48 hours | Vet next | "Nothing waiting. Every profile is decided and every request has an answer." |
+| /admin/cleaners | Filter and find any cleaner profile | Open one | "No cleaners match these filters." with counts |
+| /admin/cleaners/[id] | Approve, pause or reject with a reason | Approve | n/a |
+| /admin/clients | Find any household | Match | "No households yet." |
+| /admin/clients/[id] | See a household and start matching | Match this household | n/a |
+| /admin/match/[id] | Rank cleaners for this household's slots with the score breakdown | Introduce | "No approved cleaner covers this district." |
+| /admin/introductions | See every introduction and its age | Open one | "No introductions yet." |
+| /terms, /privacy | Say what Bostin is and is not responsible for | n/a | n/a |
+
+## Out of scope for v1
+- Card payments and payouts. The pilot takes payment with Stripe payment links sent by hand and pays cleaners by bank transfer.
+- Reviews and star ratings.
+- In-app messaging. An introduction shows the other side's phone number once accepted, and that is the channel.
+- Photo uploads. Profiles show initials.
+- Email sending of any kind: no verification, no notifications, no password reset. The admin resets a password by hand.
+- Automatic cover when a cleaner is ill. The admin rematches from the board.
+- DBS or identity API checks. The cleaner states what they hold; the admin sees the certificate in person before approving.
+- Dark mode. A second city. A native app.
+
+## COMPETENCE MOMENT
+Slot-first matching. The household names its slot before it sees a single cleaner, so the list only ever contains cleaners who cover that district and are free in that window, and every tile shows the price for that exact booking: hours x price per week, with the cleaner's share beside it. A directory first and availability later is how the agencies lose people; anyone who has run one knows the whole job is the slot.

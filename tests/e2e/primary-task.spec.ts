@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * The primary task, end to end: a new household signs up in B15, sets a Tuesday-morning slot, finds a cleaner
+ * who is free then, asks for an introduction; the cleaner signs in, accepts; both sides see the phone number.
+ * Needs the seed (npm run seed): it relies on the seeded cleaner agnieszka@bostin.local, approved, living in B15, free Tuesday mornings.
+ */
+test("a household finds a free cleaner, asks, and the cleaner accepts", async ({ page, context }) => {
+  const stamp = Date.now();
+  const email = `e2e.household.${stamp}@bostin.local`;
+
+  // Sign up as a household in B15.
+  await page.goto("/sign-up?role=household");
+  await page.getByLabel("Your name").fill("Edie Testwood");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mobile number").fill("07700 900123");
+  await page.getByLabel("Postcode").fill("b15 2tt");
+  await page.getByLabel("Password").fill("bostin-e2e-2026");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/account\?welcome=1/);
+
+  // Set a Tuesday-morning slot and save; the welcome flow sends us to /find.
+  // The checkbox sits visually hidden behind its tile, so click the tile.
+  await page.locator("label", { has: page.locator('input[name="slots"][value="2am"]') }).click();
+  await expect(page.locator('input[name="slots"][value="2am"]')).toBeChecked();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/find/);
+
+  // The ranked list shows the seeded B15 cleaner, who lives there and is free Tuesday mornings.
+  await expect(page.getByRole("heading", { name: /Cleaners free for B15/ })).toBeVisible();
+  const tile = page.locator("article", { hasText: "Agnieszka Nowak" }).first();
+  await expect(tile).toBeVisible();
+  await expect(tile).toContainText("Lives in B15");
+  await expect(tile).toContainText("£46.25 a visit");
+  await tile.getByRole("link", { name: "See profile and ask" }).click();
+
+  // Ask for the introduction. The slot picker only offers the Tuesday morning the cleaner is free for.
+  await expect(page.getByRole("heading", { name: "Agnieszka Nowak" })).toBeVisible();
+  // Role locators ignore the previous route, which Cache Components keeps mounted but hidden.
+  await expect(page.getByRole("radio", { name: /Tuesday mornings, 8 to 12/ })).toBeChecked();
+  await page.getByLabel("A note for them").fill("Two cats, both friendly.");
+  await page.getByRole("button", { name: "Ask for an introduction" }).click();
+  await expect(page).toHaveURL(/\/introductions\/[a-z0-9]+\?sent=1/);
+  const introUrl = page.url().split("?")[0]!;
+  await expect(page.getByText("Sent to Agnieszka Nowak.")).toBeVisible();
+  await expect(page.getByText("Waiting")).toBeVisible();
+
+  // The cleaner signs in and accepts.
+  await context.clearCookies();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill("agnieszka@bostin.local");
+  await page.getByLabel("Password").fill("bostin-cleaner-2026");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/home/);
+  await page.goto(introUrl);
+  await page.getByLabel(/A line back to Edie/).fill("Happy to. I will text you about the first visit.");
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page).toHaveURL(/accepted=1/);
+  await expect(page.getByText("Accepted.", { exact: false })).toBeVisible();
+  await expect(page.getByText("07700 900123")).toBeVisible();
+
+  // The household sees the cleaner's number too.
+  await context.clearCookies();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("bostin-e2e-2026");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/home/);
+  await page.goto(introUrl);
+  await expect(page.getByRole("heading", { name: "Get in touch" })).toBeVisible();
+});
+
+test("a signed-out visitor is sent to sign in and comes back", async ({ page }) => {
+  await page.goto("/find");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Ffind/);
+});
+
+test("the states page renders every primitive", async ({ page }) => {
+  await page.goto("/states");
+  await expect(page.getByRole("heading", { name: "Primitives, every state" })).toBeVisible();
+  await expect(page.getByText("Disabled with reason").first()).toBeVisible();
+});

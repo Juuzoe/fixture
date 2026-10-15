@@ -1,0 +1,336 @@
+{
+ "question": "Cleaning and home-services platforms in Birmingham, UK and the surrounding West Midlands (Solihull, Sutton Coldfield, Wolverhampton, Coventry, Dudley, Walsall, West Bromwich). Map the existing marketplaces and SaaS tools used to find and book freelance/independent cleaners, home-service providers (handymen, gardeners, etc.) and moving/removal companies (e.g. Helpling, Checkatrade, Bark, MyBuilder, TaskRabbit, Rated People, AnyVan, Fantastic Services, Yell, Facebook groups, Nextdoor). Identify the market gaps and pain points for both customers (trust/vetting, pricing transparency, availability, rebooking, reviews) and independent/freelance providers (lead fees, commissions, admin, payments, scheduling, insurance, DBS checks, self-employment/IR35 rules). Estimate market size and demand signals for Birmingham/West Midlands, and recommend what kind of SaaS or platform (marketplace vs vertical SaaS vs hybrid, business model, pricing, go-to-market) could realistically fill the gap.",
+ "summary": "The verified evidence describes Birmingham's demand base: 423,500 households and 1,144,900 residents in the 2021 Census. It also describes several incumbents, none of which serves independent domestic providers well on their terms: TaskRabbit (IKEA-owned) for odd jobs since 2018, Fantastic Services as a branded franchise network rather than an open marketplace, and directories such as Checkatrade that lock trades into 12-month auto-renewing contracts at a reported £100-£300/month all-in. Two verified points shape the business model. Recurring bookings dominate cleaning economics (Helpling said 85% of its business was recurring in 2017), but recurring relationships are also where customers and cleaners leave the platform. Since January 2024, any marketplace that facilitates services must also report its sellers' income to HMRC, while the three-tier employment-status regime (employee, worker, self-employed) stays in place for the near term. The most defensible gap is a hybrid, analyst-inferred rather than verified: vertical SaaS for independent cleaners and home-service providers covering recurring scheduling, client management, invoicing and payments, and compliance documents. It would be sold on rolling monthly terms with no lead fees, with an optional Birmingham-first discovery layer that charges on acquisition rather than per booking. Market sizing is weak. The only verified national figures are £19.5bn for cleaning, mostly commercial with no domestic split, and £1.4bn for removals. Scaling removals by household share gives a rough Birmingham figure of about £20-25m, and no verified domestic-cleaning penetration rate survived.",
+ "findings": [
+  {
+   "claim": "Birmingham's addressable base is about 423,500 households and 1,144,900 residents (2021 Census). The population is up 6.7% (71,900) since 2011 and households are up about 3% from 410,700. The wider ONS West Midlands region has 2,429,500 households and 5,950,800 residents, up 6.2%. Each 1 percentage point of Birmingham households buying a service equals about 4,235 households.",
+   "confidence": "high",
+   "vote": "3-0 (two claims merged, both 3-0)",
+   "sources": [
+    "https://www.birmingham.gov.uk/download/downloads/id/26348/first_results_for_2021_census.pdf"
+   ],
+   "evidence": "Birmingham City Council Demographic Brief 2022/01 restates ONS Census 2021 first results. The ONS Birmingham area page independently confirms the population and the 6.7% rise, and the England household figure reconciles with ONS (24,782,800 for England and Wales minus 1,347,100 for Wales). Qualifications: the data is from March 2021, and the same brief says council-tax occupied-dwelling counts were nearly 4% higher. The 'West Midlands' figures cover the whole ONS region (including Staffordshire, Shropshire, Herefordshire, Worcestershire and Warwickshire), not the 7-borough metropolitan area (Birmingham, Solihull, Coventry, Dudley, Sandwell, Walsall, Wolverhampton), which the verifier puts at about 2.9m people. Using the regional figure as 'surrounding areas' would overstate the local market. The 4,235-households-per-point figure is simple arithmetic on the census count."
+  },
+  {
+   "claim": "The only verified market-size figures are national modelled estimates from IBISWorld. UK Cleaning Services (UK-N812) is £19.5bn in 2026, mostly commercial or contract cleaning with no residential split, down at a 2.7% CAGR over 2021-2026. UK Removal Services is about £1.4bn (2025, with the same level shown for 2026). Neither has a free Birmingham or West Midlands breakdown.",
+   "confidence": "medium",
+   "vote": "3-0 (two claims merged, both 3-0)",
+   "sources": [
+    "https://www.ibisworld.com/united-kingdom/industry/cleaning-services/200310/",
+    "https://www.ibisworld.com/united-kingdom/market-size/removal-services/3200"
+   ],
+   "evidence": "The verifiers fetched both IBISWorld pages and confirmed the figures word for word. The cleaning scope (offices, hotels, transport contracts, street cleaning, with Rentokil Initial and Mitie as the largest operators) shows the £19.5bn mostly reflects commercial cleaning, so it cannot stand in for the domestic or freelance cleaning market. IBISWorld's two removals pages disagree on the trend (one shows -6.7% in 2025 and a -0.3% CAGR, the other a +1.1% CAGR), so only the roughly £1.4bn level is reliable. A regional breakdown probably sits behind IBISWorld's paywall. Both are secondary, modelled estimates."
+  },
+  {
+   "claim": "A rough Birmingham removals market estimate is about £20-25m a year. It comes from scaling IBISWorld's £1.4bn UK figure by Birmingham's share of UK households or population (about 1.5-1.7%). The West Midlands metropolitan area (about 2.9m people) would be roughly £60m on the same basis. No comparable domestic-cleaning estimate can be built from verified data.",
+   "confidence": "low",
+   "vote": "analyst derivation from 3-0 inputs",
+   "sources": [
+    "https://www.ibisworld.com/united-kingdom/market-size/removal-services/3200",
+    "https://www.birmingham.gov.uk/download/downloads/id/26348/first_results_for_2021_census.pdf"
+   ],
+   "evidence": "This is a derived calculation, not a sourced figure. It assumes removal spend scales with households or population. The UK household total of about 28m used here is approximate and was not among the verified claims. The domestic-cleaning penetration and value figures from the Molly Maid/YouGov research (17% of households paying a cleaner, a household cleaning market over £8bn) were refuted 0-3, so no verified penetration rate exists to size Birmingham domestic cleaning. Any cleaning TAM has to be built bottom-up: households multiplied by an assumed penetration rate, visit frequency and hourly rate, with each input labelled as an assumption."
+  },
+  {
+   "claim": "Two large incumbents already cover parts of the Birmingham market, and neither is an open marketplace of independent domestic cleaners. TaskRabbit (IKEA-owned since September 2017) expanded beyond London in 2018 and was set to launch in Birmingham on 7 March 2018, after Bristol and before Manchester (14 March). It still has a live Birmingham page. Fantastic Services runs a branded franchise network of 500-530+ franchisees worldwide, and customers book Fantastic-branded jobs rather than choosing independent providers.",
+   "confidence": "medium",
+   "vote": "3-0 and 3-0 (two claims grouped)",
+   "sources": [
+    "https://www.campaignlive.co.uk/article/ikeas-taskrabbit-launch-birmingham-bristol-manchester/1457535",
+    "https://elitefranchisemagazine.co.uk/opportunities/fantastic-services"
+   ],
+   "evidence": "The TaskRabbit dates come from Campaign, corroborated by Prolific North, UKTN, TaskRabbit's own 13 Feb 2018 press release, and an HTTP 200 on taskrabbit.co.uk/locations/birmingham. That the 7 March go-live actually happened is unconfirmed. The Fantastic Services figure is confirmed by the company's own franchise page ('530+ franchisees across 3 continents'). That count is global, not UK or Birmingham. Many workers are probably self-employed sub-contractors operating under the brand. The refuted claim that the franchise 'bundles admin and lead generation' (1-2) means that interpretation is unverified. Helpling, Bark, MyBuilder, Rated People, AnyVan, Yell, Facebook groups and Nextdoor have no surviving verified claims about their Birmingham presence or terms."
+  },
+  {
+   "claim": "Contract lock-in is a confirmed provider pain point on the largest UK trade directory. Checkatrade memberships typically run a fixed 12-month term, renew automatically, and can only be cancelled by phone within 0-35 days before renewal. Cancelling the direct debit does not end the contract, and members stay liable for the rest of the term. Apart from a 2-business-day cooling-off period, members have no general right to leave mid-term. Trustpilot's business plans are also 12-month commitments billed annually upfront.",
+   "confidence": "high",
+   "vote": "3-0 (lock-in claim), merged with the contract-term part of a 2-1 claim",
+   "sources": [
+    "https://whito.co.uk/tools/checkatrade-cost-uk/",
+    "https://whito.co.uk/trades/research/uk-trade-directory-costs/"
+   ],
+   "evidence": "The blog source is weak, but Checkatrade's own Master Service Terms (updated 4 Oct 2025) confirm every element: automatic renewal (clause 10(a)), a phone-only notice no earlier than 35 days before renewal, a direct-debit cancellation not ending the contract and the member remaining liable for full fees (clause 34), termination limited to material breach or adverse changes (clause 64), and fee increases on renewal with 30 days' notice (clause 10(c)). Join pages from October 2026 state 'Memberships are for 12 months'. Free Profile and PAYG products exist outside this model. TrustATrader's contract term is disputed (annual upfront per older sources, rolling monthly per a 2026 source). Calling lock-in the most common complaint is the blog's own view and was not checked against review data."
+  },
+  {
+   "claim": "Directory costs for active trades run well above the advertised entry price. Checkatrade advertises from £30 + VAT/month, but that tier gives no leads and no trade or location search visibility. Active members report about £100-£300/month all-in once lead fees are included, which fits urban, high-demand areas like Birmingham.",
+   "confidence": "medium",
+   "vote": "2-1",
+   "sources": [
+    "https://whito.co.uk/trades/research/uk-trade-directory-costs/"
+   ],
+   "evidence": "The £30 + VAT figure is corroborated by Markel UK (Oct 2025) and Checkatrade's own blog. The £100-£300 range is Whito's summary of member reports, not a primary survey. Trade2base (Jun 2026) gives £120-£200+/month plus £5-£30 per lead for urban trades, one worked example comes to about £270/month, and rural or low-competition trades pay £50-£80/month. A near-duplicate version of this claim that added specific Growth-tier pricing was refuted 0-3, so tier-level prices beyond the £30 entry point are not reliable. Specific per-lead economics for Bark (£1.80/credit, shared with up to 5 pros) and MyBuilder (£3-£20/lead), and the lead-conversion claim (1 in 8-12), were all refuted 0-3. The size of lead-fee waste is therefore unverified."
+  },
+  {
+   "claim": "Recurring bookings drive the economics of a cleaning marketplace, but they also create the main risk of customers and cleaners leaving the platform (disintermediation). Helpling told TechCrunch in January 2017 that 85% of its business was already recurring. That matches its co-founder's 2015 figure of 80% and Handy's reported roughly 80% of weekly bookings from repeat customers.",
+   "confidence": "medium",
+   "vote": "2-1",
+   "sources": [
+    "https://techcrunch.com/?p=1439348"
+   ],
+   "evidence": "The quote is verified word for word, but the figure is self-reported, relayed secondhand ('I'm told'), never defines 'recurring', and is over 9 years old. Corroborating evidence: a Point Nine Capital interview (2015, 80%), Sacra's analysis that one-off cleans often lose money once acquisition costs are counted, and Harvard D3 post-mortems tying Homejoy's shutdown to failure to convert discount-driven one-off customers into recurring ones. A high recurring share did not make Helpling profitable. It exited several countries in 2015, and its Irish entity lost €549k in 2017. Homejoy and Sacra both describe customers and cleaners moving off-platform once they trust each other. The practical consequence is that a per-booking commission on recurring cleans is fragile."
+  },
+  {
+   "claim": "Any Birmingham marketplace that facilitates cleaning, handyman or removal services is in scope of HMRC's digital platform reporting rules. These have applied since 1 January 2024, with first reports due January 2025, and require platforms to report sellers' income to HMRC. Services have no small-seller de minimis exemption. Sites that only list or advertise, only redirect users elsewhere, or only process payments are excluded.",
+   "confidence": "high",
+   "vote": "3-0",
+   "sources": [
+    "https://www.gov.uk/government/publications/reporting-rules-for-digital-platforms/reporting-rules-for-digital-platforms"
+   ],
+   "evidence": "Primary GOV.UK/HMRC publication and guidance, corroborated by HMRC manual IEIM900000 and commentary from Taylor Wessing and Ashurst. Personal services provided at the user's request, including cleaning, are in scope, and the €2,000 / 30-sales de minimis applies only to goods. This shapes the model choice: a facilitating marketplace takes on reporting obligations, while a pure provider-side SaaS tool or listing directory may fall outside them. A related claim setting out specific seller-identity and bank-detail verification duties was refuted 0-3, so exact onboarding and KYC requirements need checking against HMRC guidance directly."
+  },
+  {
+   "claim": "Employment-status reform will not change how platforms classify freelance cleaners and handymen in the near term. Single worker status was left out of the Employment Rights Act, and its consultation, due by end-2025, had still not launched as of October 2026. The three-tier system (employee, limb (b) worker, self-employed) therefore still governs gig and freelance platforms.",
+   "confidence": "high",
+   "vote": "3-0",
+   "sources": [
+    "https://www.osborneclarke.com/employment-law-reforms-horizon/employment-status"
+   ],
+   "evidence": "Osborne Clarke's tracker lists it under 'longer term delivery'. Primary sources confirm it. The gov.uk ERA timeline (updated 25 Sep 2026) lists no employment-status measure for 2026-2027. No status consultation appears in the Make Work Pay collection or in a gov.uk search up to 9 Oct 2026. A DBT written answer (UIN 17854, 16 Jul 2026) restates the three-tier position and commits to consult 'as soon as possible'. A separate claim describing the proposed reform as a two-tier worker/self-employed framework was refuted 1-2, so the design of any future regime is uncertain. Practical implication (inference): platforms that set prices, assign jobs or control how work is done face higher limb (b) worker-status risk than tools providers use to run their own businesses."
+  },
+  {
+   "claim": "Recommended opportunity (analyst synthesis, not directly verified): a hybrid with a SaaS core. The core is vertical SaaS for independent cleaners, gardeners, handymen and small removal firms in Birmingham: recurring-job scheduling, client CRM, invoicing and card or direct-debit collection, portable reviews, and storage of insurance and DBS documents. Sell it on a rolling monthly subscription with no lead fees and no annual lock-in, priced well below the £100-£300/month that active directory members report. Add an optional local demand layer that charges once per new recurring client instead of a per-booking commission. Launch with recurring domestic cleaning in Birmingham and the affluent adjacent areas (Solihull, Sutton Coldfield), then extend to end-of-tenancy cleaning, removals and handyman services.",
+   "confidence": "low",
+   "vote": "inference from the findings above",
+   "sources": [
+    "https://techcrunch.com/?p=1439348",
+    "https://whito.co.uk/tools/checkatrade-cost-uk/",
+    "https://www.gov.uk/government/publications/reporting-rules-for-digital-platforms/reporting-rules-for-digital-platforms",
+    "https://www.osborneclarke.com/employment-law-reforms-horizon/employment-status",
+    "https://elitefranchisemagazine.co.uk/opportunities/fantastic-services"
+   ],
+   "evidence": "The reasoning links verified findings: (1) Recurring bookings make up most cleaning value but drive leakage, so monetising the provider's tooling, which they keep paying for whether or not the client came from the platform, is sturdier than a take rate on each clean. (2) Checkatrade's verified 12-month, phone-only, auto-renewing lock-in makes 'monthly, cancel online, no lead fees' a concrete point of difference. (3) HMRC reporting applies to service-facilitating marketplaces but excludes pure listing and payment-only tools, so a SaaS-first design may reduce compliance burden. Adding payments and matching should be checked against the exclusions. (4) Under the persisting three-tier status rules, a tool providers use to run their own businesses carries less worker-status risk than a platform that controls pricing and dispatch. (5) Incumbents are either odd-job focused (TaskRabbit) or franchise-branded (Fantastic Services), leaving the independent recurring-cleaner segment without a verified dominant tool. Demand evidence for this design (provider willingness to pay, current acquisition channels such as Facebook groups and Nextdoor) was not verified, so it should be tested with Birmingham provider interviews and a paid pilot before building a marketplace."
+  }
+ ],
+ "caveats": "Coverage is thin compared with the research question. Only 11 claims survived verification. No verified evidence covers customer-side pain points: the AXA 'cowboys' survey and the 'ripped off' statistic were both refuted 0-3, so the trust, pricing-transparency and availability gaps rest on inference. There is also no verified data on Bark, MyBuilder, Rated People, AnyVan, Yell, Helpling's current UK status, Facebook groups or Nextdoor in Birmingham. Every per-lead and conversion-rate figure was refuted, as were the domestic-cleaning penetration and market-value figures from Molly Maid/YouGov. Insurance, DBS-check norms and IR35 were not verified. IR35 probably matters little for sole traders paid by private households, but this was not checked. Source quality is mixed. Census and HMRC findings rest on primary government sources. Checkatrade contract terms are confirmed by Checkatrade's own Master Service Terms, but the £100-£300/month spend range comes from a blog summary of member reports (2-1 vote). IBISWorld figures are commercial modelled estimates whose removals growth rates contradict each other. Time sensitivity: census data is from March 2021 (about 5.5 years old), the Helpling recurring figure is from 2017, and the TaskRabbit launch details are from 2018. Checkatrade pricing and terms changed in 2025-2026 and may change again, and the employment-status position is current only as of October 2026. Geography: the 'West Midlands' census figures cover the whole ONS region, not the 7-borough metropolitan area. The Birmingham removals estimate (about £20-25m) is a simple household-share derivation, and the platform recommendation is analyst synthesis, not a verified finding.",
+ "openQuestions": [
+  "What share of Birmingham and West Midlands metro households pay for domestic cleaning, how often, and at what hourly rates? The national Molly Maid/YouGov figures were refuted, and a bottom-up TAM needs local survey or search-volume data.",
+  "Where do Birmingham's independent cleaners and handymen get clients today (Facebook groups, Nextdoor, word of mouth, Bark, Checkatrade, Helpling), what do they actually pay per acquired recurring client, and would they pay a monthly SaaS fee instead?",
+  "Where exactly is the line between an excluded tool and an in-scope digital platform under HMRC's reporting rules for a hybrid that offers both payment processing and demand matching, and what seller-verification steps would that require? The specific KYC claim was refuted."
+ ],
+ "refuted": [
+  {
+   "claim": "In-scope platforms must collect each seller's identity details (name, address and tax identification number), plus bank account information where they hold it, and must verify that information before reporting it. This sets a mandatory KYC/onboarding requirement for any platform that lists independent cleaners, handymen or movers.",
+   "vote": "0-3",
+   "source": "https://www.gov.uk/government/publications/reporting-rules-for-digital-platforms/reporting-rules-for-digital-platforms"
+  },
+  {
+   "claim": "Bark charges £1.80 + VAT per credit, a lead costs roughly 4 to 30 credits (about £5 to £40+), and each lead is shared with up to 5 professionals. A £30 lead can therefore earn Bark about £150 from one enquiry.",
+   "vote": "0-3",
+   "source": "https://whito.co.uk/trades/research/uk-trade-directory-costs/"
+  },
+  {
+   "claim": "Profiles and reviews on Checkatrade and similar directories disappear when a tradesperson stops paying, so providers do not own their reputation data. This is a lock-in pain point for independent providers.",
+   "vote": "1-2",
+   "source": "https://whito.co.uk/trades/research/uk-trade-directory-costs/"
+  },
+  {
+   "claim": "In January 2017 Helpling (Rocket Internet) expanded beyond home cleaning to window cleaning, furniture assembly and painting, starting in 15 German cities. A global launch, including the UK through its subsidiary Hassle (merged in 2015), was planned for later in 2017. This is dated evidence that cleaning marketplaces move toward multi-service home platforms.",
+   "vote": "0-3",
+   "source": "https://techcrunch.com/?p=1439348"
+  },
+  {
+   "claim": "The Fantastic Services 'working franchise' model has head office handle marketing, SEO, customer service and accounting for small local teams. This shows that admin and lead generation are bundled into the franchise offer, and those are the same pain points independent providers face.",
+   "vote": "1-2",
+   "source": "https://elitefranchisemagazine.co.uk/opportunities/fantastic-services"
+  },
+  {
+   "claim": "In AXA Insurance's UK consumer survey (reported January 2016, not a Which? Trusted Traders survey as the search title suggested), 60% of respondents said it is fair to call tradespeople 'cowboys' or 'rogue traders', which points to a broad trust deficit in UK home services.",
+   "vote": "0-3",
+   "source": "https://phpionline.co.uk/?p=4127"
+  },
+  {
+   "claim": "20% of UK consumers surveyed said they fear being 'ripped off' when they need work done on their home, a pain point about pricing transparency and trust.",
+   "vote": "0-3",
+   "source": "https://phpionline.co.uk/?p=4127"
+  },
+  {
+   "claim": "In YouGov research commissioned by Molly Maid, the share of UK households paying someone to clean their home rose from about 10% in 2018 (before COVID) to 17%, a 70% increase. This is national data with no Birmingham or West Midlands breakdown. The live URL now 301-redirects to mollymaidfranchise.co.uk, so this quote comes from the search-indexed copy of the original article.",
+   "vote": "0-3",
+   "source": "https://www.mollymaid.co.uk/franchise/?p=1393"
+  },
+  {
+   "claim": "The survey results put the indicative value of the UK household cleaning market at over £8 billion, up from £3 billion in 2018. The current Molly Maid franchise homepage, where the URL now lands, says the UK cleaning industry is worth over £8.5 billion.",
+   "vote": "0-3",
+   "source": "https://www.mollymaid.co.uk/franchise/?p=1393"
+  },
+  {
+   "claim": "The UK government's proposed 'single worker status' would replace today's three-tier employment status system (employee, worker, self-employed) with a two-tier framework of workers and the genuinely self-employed. This bears on how platforms can classify freelance cleaners and handymen.",
+   "vote": "1-2",
+   "source": "https://www.osborneclarke.com/employment-law-reforms-horizon/employment-status"
+  },
+  {
+   "claim": "Checkatrade uses an annual subscription (directory listing) model costing tradespeople about £400-£900 per year, varying by trade and location.",
+   "vote": "0-3",
+   "source": "https://www.trade2base.com/blog/checkatrade-vs-mybuilder-vs-rated-people-uk"
+  },
+  {
+   "claim": "MyBuilder charges tradespeople pay-per-lead fees of roughly £3 to £20 per lead to express interest in and access contact details for customer-posted jobs.",
+   "vote": "0-3",
+   "source": "https://www.trade2base.com/blog/checkatrade-vs-mybuilder-vs-rated-people-uk"
+  },
+  {
+   "claim": "Tradespeople on pay-per-lead platforms typically convert only about 1 in 8 to 1 in 12 paid leads into jobs, so at a £20 lead and ~10% conversion they spend about £200 to win one job.",
+   "vote": "0-3",
+   "source": "https://www.trade2base.com/blog/checkatrade-vs-mybuilder-vs-rated-people-uk"
+  },
+  {
+   "claim": "Active Checkatrade members typically spend £100-£300 a month all-in. Listed tiers are £30/month for Approved (no search visibility) and from £59/month for Growth, with the actual Growth price quoted privately by trade and postcode.",
+   "vote": "0-3",
+   "source": "https://whito.co.uk/tools/checkatrade-cost-uk/"
+  }
+ ],
+ "unverified": [],
+ "sources": [
+  {
+   "url": "https://whito.co.uk/trades/research/uk-trade-directory-costs/",
+   "quality": "secondary",
+   "angle": "Competitive landscape / existing platforms",
+   "claimCount": 5
+  },
+  {
+   "url": "https://techcrunch.com/?p=1439348",
+   "quality": "secondary",
+   "angle": "Competitive landscape / existing platforms",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.campaignlive.co.uk/article/ikeas-taskrabbit-launch-birmingham-bristol-manchester/1457535",
+   "quality": "secondary",
+   "angle": "Competitive landscape / existing platforms",
+   "claimCount": 5
+  },
+  {
+   "url": "https://elitefranchisemagazine.co.uk/opportunities/fantastic-services",
+   "quality": "secondary",
+   "angle": "Competitive landscape / existing platforms",
+   "claimCount": 5
+  },
+  {
+   "url": "https://uk.trustpilot.com/review/bark.com?page=8",
+   "quality": "forum",
+   "angle": "Provider pain points (lead fees, commissions)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.ukbusinessforums.co.uk/threads/experience-with-bark-com.373033/post-3034182",
+   "quality": "forum",
+   "angle": "Provider pain points (lead fees, commissions)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.ukbusinessforums.co.uk/threads/rated-people.135962/page-3",
+   "quality": "forum",
+   "angle": "Provider pain points (lead fees, commissions)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.trade2base.com/blog/checkatrade-vs-mybuilder-vs-rated-people-uk",
+   "quality": "blog",
+   "angle": "Provider pain points (lead fees, commissions)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://whito.co.uk/tools/checkatrade-cost-uk/",
+   "quality": "blog",
+   "angle": "Provider pain points (lead fees, commissions)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://uk.trustpilot.com/review/helpling.co.uk?page=7",
+   "quality": "forum",
+   "angle": "Provider pain points (lead fees, commissions)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://elec.training/?p=19402",
+   "quality": "blog",
+   "angle": "Customer pain points (trust, vetting, pricing)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://whito.co.uk/for/cleaning-companies/cleaning-industry-trust-claims-undercharging/",
+   "quality": "blog",
+   "angle": "Customer pain points (trust, vetting, pricing)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://uk.trustpilot.com/review/anyvan.com?page=5",
+   "quality": "unreliable",
+   "angle": "Customer pain points (trust, vetting, pricing)",
+   "claimCount": 0
+  },
+  {
+   "url": "https://burkebros.co.uk/how-to-spot-a-rogue-remover-at-fifty-paces/",
+   "quality": "blog",
+   "angle": "Customer pain points (trust, vetting, pricing)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://phpionline.co.uk/?p=4127",
+   "quality": "secondary",
+   "angle": "Customer pain points (trust, vetting, pricing)",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.ibisworld.com/united-kingdom/industry/cleaning-services/200310/",
+   "quality": "secondary",
+   "angle": "Market size and demand signals",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.mollymaid.co.uk/franchise/?p=1393",
+   "quality": "secondary",
+   "angle": "Market size and demand signals",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.ibisworld.com/united-kingdom/market-size/removal-services/3200",
+   "quality": "secondary",
+   "angle": "Market size and demand signals",
+   "claimCount": 4
+  },
+  {
+   "url": "https://www.birmingham.gov.uk/download/downloads/id/26348/first_results_for_2021_census.pdf",
+   "quality": "primary",
+   "angle": "Market size and demand signals",
+   "claimCount": 5
+  },
+  {
+   "url": "https://openviewpartners.com/blog/overview-growing-saas-enabled-marketplace-ecosystem",
+   "quality": "blog",
+   "angle": "Regulation and SaaS/business model options",
+   "claimCount": 5
+  },
+  {
+   "url": "https://g2.com/compare/jobber-vs-zenmaid-software",
+   "quality": "unreliable",
+   "angle": "Regulation and SaaS/business model options",
+   "claimCount": 0
+  },
+  {
+   "url": "https://www.gov.uk/government/publications/reporting-rules-for-digital-platforms/reporting-rules-for-digital-platforms",
+   "quality": "primary",
+   "angle": "Regulation and SaaS/business model options",
+   "claimCount": 5
+  },
+  {
+   "url": "https://www.osborneclarke.com/employment-law-reforms-horizon/employment-status",
+   "quality": "secondary",
+   "angle": "Regulation and SaaS/business model options",
+   "claimCount": 5
+  }
+ ],
+ "stats": {
+  "angles": 5,
+  "sourcesFetched": 23,
+  "claimsExtracted": 104,
+  "claimsVerified": 25,
+  "confirmed": 11,
+  "killed": 14,
+  "unverified": 0,
+  "afterSynthesis": 10,
+  "urlDupes": 1,
+  "budgetDropped": 6,
+  "agentCalls": 105
+ }
+}
