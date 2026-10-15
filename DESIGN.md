@@ -1,0 +1,141 @@
+# DESIGN.md
+
+CONCEPT:       The agency's paper introduction card, done honestly: the cleaner's name, what they charge, where they go, when they are free, and what Bostin takes, all on one sheet.
+DIRECTION:     Institutional / trustworthy structure (attribute map) with warm humanist type. Derived from two domain artifacts: the introduction card agencies hand to clients, and the tick list a cleaner leaves on the kitchen table. Not a named shelf direction; both calibration defaults (cream + serif + terracotta, and dark + acid accent) are refused.
+NEVER:         Cards with drop shadows. Gradients anywhere. Uppercase tracked eyebrows. Numbered section markers. Stock photos of smiling cleaners. Stat rows ("10,000 cleans"). Em dashes. A second accent.
+
+## Type
+display:       Bricolage Grotesque, variable (opsz, wght). Headings at 600 to 800, opsz follows size. Chosen for a grotesque with a hand in it; it is not the reflex display face.
+text:          Atkinson Hyperlegible 400 and 700. Chosen because every glyph is distinguishable at small sizes on a phone, and the audience includes older owner-occupiers. Pairs with Bricolage on the quirky-vs-sober axis.
+mono:          ui-monospace system stack. Postcodes, districts and reference numbers only.
+scale:         1.25 from 16px: 12.8 / 16 / 20 / 25 / 31.25 / 39 / 48.8. Hero display clamp(2.25rem, 1.2rem + 4vw, 3.6rem).
+leading:       1.15 headings, 1.55 body, 1.4 inside tables.
+tracking:      -0.02em above 31px, 0 body, +0.04em on the one 12.8px label style (table headers).
+measure:       62ch on prose.
+details:       text-wrap: balance on h1 to h3; pretty on paragraphs; tabular-nums on every number in a column.
+
+## Color
+Hue sourced from the Marigold rubber glove (artifact ladder), H = 95. Competitors cluster at blue 250 (Housekeep, Maid2Clean, Bark, eMop) and green 150 to 160 (TaskRabbit, Helpling); 95 sits in the largest empty arc. Yellow peaks at L 0.905 so the brand solid is a black-text surface: primary buttons are ink on yellow, never white on yellow. Neutrals are tinted to 40 (warm), not 95, because grays at 85 to 175 read sickly. Split-complement 250 supplies the one cool tone for links and focus. Every pair below was computed, not eyeballed; ratios are WCAG against --bg.
+
+| token | value | hex | job | contrast |
+|---|---|---|---|---|
+| --bg | oklch(0.985 0.006 40) | #fef9f7 | page | |
+| --surface | oklch(0.992 0.002 40) | #fefcfb | inputs, raised rows | |
+| --surface-2 | oklch(0.955 0.010 40) | #f7eeeb | table header, quiet panels | |
+| --text | oklch(0.22 0.015 40) | #211815 | body | 16.6 |
+| --text-2 | oklch(0.38 0.015 40) | #4a403c | secondary | 9.6 |
+| --text-muted | oklch(0.47 0.015 40) | #635855 | labels, hints, placeholders | 6.6 (6.0 on surface-2) |
+| --border | oklch(0.89 0.012 40) | #e2d8d5 | hairlines | |
+| --border-strong | oklch(0.78 0.015 40) | #c0b4b0 | input borders | |
+| --accent | oklch(0.90 0.149 95) | #fddd5c | primary fill, tick, price highlight, selected slot | ink on it 12.9 |
+| --accent-hover | oklch(0.86 0.160 95) | #f2cf3b | primary hover | |
+| --accent-tint | oklch(0.965 0.050 95) | #fef4ce | selected row, highlighted figure background | |
+| --accent-ink | oklch(0.46 0.090 80) | #72510d | text on accent-tint, the price figure | 6.9 (6.5 on tint) |
+| --link | oklch(0.46 0.13 250) | #005a9d | links, interactive text | 6.8 |
+| --focus | oklch(0.50 0.14 250) | #0465af | the ring | 5.7 vs bg, 4.5 vs accent |
+| --ok | oklch(0.50 0.13 150) | #137738 | approved, accepted, active | 5.4 (5.1 on its tint) |
+| --ok-tint | oklch(0.96 0.04 150) | #e0fae4 | | |
+| --warn | oklch(0.54 0.125 60) | #a25a05 | pending, waiting, paused | 5.0 (4.7 on its tint) |
+| --warn-tint | oklch(0.965 0.022 70) | #fdf1e4 | | |
+| --danger | oklch(0.50 0.17 28) | #af2b25 | rejected, declined, ended, destructive | 6.3 (5.8 on its tint); surface on it 6.4 |
+| --danger-tint | oklch(0.96 0.018 28) | #feeeeb | | |
+
+Accent roles, the complete list: primary button fill; the Bostin tick; the price figure on the landing hero and on cleaner tiles; the selected state of slot and district pickers; the active nav underline. Nowhere else.
+Dark mode: none in v1. color-scheme: light on :root. See Open.
+
+## Geometry
+radius:        6px. One value: buttons, inputs, tiles, dialogs, avatars-as-squares. Not 0.625rem.
+border:        1px --border for separation, 1px --border-strong for inputs, 2px --text for the one selected tile.
+grid:          4px base. Page gutter 16px at phone, 24px at tablet, 32px at desktop. Content max 72rem; prose 62ch.
+
+## Space
+scale:         4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 (--sp-1 to --sp-9). No off-scale values.
+rhythm:        within a group at most --sp-4; between sections at least --sp-8 (--sp-9 on the landing page).
+
+## Motion
+durations:     --dur-fast 120ms (press, hover), --dur 180ms (reveal, dialog), --dur-slow 280ms (the one hero moment).
+ease:          cubic-bezier(0.23, 1, 0.32, 1), ease-out only. Nothing bounces.
+properties:    transform and opacity only.
+the one moment: on the landing hero, the price split bar grows from 0 to the cleaner's share once, 280ms, on load. Nothing else animates on entry. Lists never animate.
+reduced motion: all durations become 0.01ms at the token layer.
+
+## Copy
+voice:         Plain, first person plural for Bostin, second person for the reader. Sentence case. Local but not in dialect: the name carries the Brummie, the sentences do not.
+register:      The same in errors as in marketing. No apologies, no exclamation marks, no "please".
+numbers:       Money always as £18.50, never £18.5 or 18.50. Hours as 2.5 hours. Windows by their name and clock: "mornings, 8 to 12".
+never:         utilise, seamless, effortless, trusted by, hassle-free, premium, we're excited.
+
+## Density
+default:       comfortable
+row height:    44px comfortable / 32px compact
+toggle:        no. Compact exists only on the admin board (the named exception); nobody else sees enough rows to want it.
+
+## Elevation
+base:          no shadow, border only. Tiles, rows, panels, inputs.
+raised:        --elev-1: 0 4px 12px -4px oklch(0.22 0.015 40 / 0.18). Popovers, the district picker list.
+overlay:       --elev-2: 0 16px 40px -12px oklch(0.22 0.015 40 / 0.28). Dialogs only.
+Rule: nothing renders a shadow that is not on this scale.
+
+## Status encoding
+pending:       --warn + clock glyph + the word "Waiting" (introductions) / "Being vetted" (cleaners)
+approved:      --ok + tick glyph + "Approved"
+accepted:      --ok + tick glyph + "Accepted"
+active:        --ok + tick glyph + "Active"
+paused:        --warn + pause glyph + "Paused"
+declined:      --danger + cross glyph + "Declined"
+rejected:      --danger + cross glyph + "Not approved"
+withdrawn:     --text-muted + cross glyph + "Withdrawn"
+ended:         --text-muted + cross glyph + "Ended"
+Rule: never colour alone. The Status primitive takes the kind and renders all three channels.
+
+## Tables
+numbers:       right-aligned, tabular-nums
+empty cell:    —
+truncation:    ellipsis with title on names; districts wrap
+row separator: hairline, one only
+sticky header: yes
+
+## Forms
+labels:        above, always; "optional" in the label for optional fields, required ones unmarked, one legend at the top says so
+validate:      on submit server-side always; client hints before failure; errors below the field wired with aria-describedby
+dirty guard:   none in v1 (forms are short and save in one action); recorded in Open
+primary:       left-aligned under the last field, filled accent, one per form
+
+## Keyboard map
+Escape:        closes the topmost dialog, then clears the search box on admin lists
+Enter:         submits single-line forms (sign in, postcode check, admin search)
+Cmd+Enter:     submits the introduction note textarea (Ctrl+Enter on Windows)
+/:             focuses the search box on admin lists
+
+## Commitments
+1. FOCAL POINT:        the price unit in the hero: "£18.50 an hour" with "your cleaner keeps £14.50" set as one typographic block, the split bar under it
+2. TENSION:            the hero's price panel sits across the hero's bottom edge, overlapping into the next section by --sp-7; the only element off the section grid
+3. SIGNATURE ASSET:    the Bostin tick (one hand-set SVG path with a heavier right stroke) as the wordmark's mark, as the glyph for every ok-status, and as the bullet on landing-page lists
+4. UNCOMMON DECISION:  the split is published. Every price in the app shows the cleaner's share beside it, including on the cleaner's own rate control, where moving the rate shows what the household will pay
+5. NAMED EXCEPTION:    the admin board at /admin/match/[id] runs compact density; the only data-density="compact" in the app
+6. COMPETENCE MOMENT:  slot-first matching, from PRODUCT.md
+
+## Kept
+- Light mode only. The pilot audience uses it three times; a second theme is a full verify pass for no user.
+- Blue links on a yellow-accent brand. Derived as the split-complement, documented, and the only cool tone. It is not the browser default blue.
+- Two button text colours: ink on yellow (primary) and off-white on brick (danger). Yellow cannot carry white text; the derivation says so, and the danger button must not be yellow.
+- The tick is drawn by hand. Everything else comes from one icon set at one stroke width.
+- Initials in a square instead of a photo. No uploads in v1, and no SVG egg avatars.
+- Prices with the fee broken out on every tile. Busier than a single number, and the point.
+- No optimistic updates. Every mutation is a server action that redirects to the result; the button's loading state covers the wait, and the result page is the confirmation. Rollback has nothing to roll back.
+- The slot grid's checkboxes and the choice tiles' radios are visually hidden behind their tiles. They stay in the tab order and announce their full label ("Tuesday mornings, 8 to 12"); the tile is the visible state.
+- The states page lives at /states, not /_states: Next.js treats an underscore folder as private and never routes it.
+- The hero shows the product's own object: a cleaner tile rendered by the real component and scored by the real matcher, with example details and a caption saying so. Not a screenshot, not a fake UI of divs.
+- A dated price comparison on the landing page. The figures are the research's (agency pages, Housekeep's quote tool, lead-site pricing), with the check date printed, because a comparison without a date is a claim.
+- A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
+
+## Open
+- Payments in-app. Trigger: pilot retention at or above 60% at week 12.
+- Sign-in rate limiting. Trigger: before the first public link goes out; Caddy's rate limit on /sign-in is the cheap version.
+- Validation on blur. Today every form validates on the server at submit and echoes the input back; the zod schemas are shared, so a blur pass is wiring, not design. Trigger: the first household who abandons sign-up at a validation error.
+- JSON-LD on the landing page. Trigger: a search console account; the only way to inline it is the API the gates forbid, so it needs a documented exception.
+- HMRC platform-reporting fields on the cleaner profile (address, date of birth, National Insurance number). Trigger: the first paid clean; before 31 January.
+- Dark mode. Trigger: cleaners say they use it at night; they are the phone-at-11pm audience.
+- Dirty-form guard. Trigger: the cleaner profile form grows past one screen.
+- Email. Trigger: more than 30 households, when the admin can no longer WhatsApp every change.
+- Photos. Trigger: households ask who is coming before they accept.

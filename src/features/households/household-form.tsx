@@ -1,0 +1,90 @@
+"use client";
+
+import { useActionState } from "react";
+import { Button } from "@/components/button";
+import { useFocusFirstError } from "@/components/use-focus-first-error";
+import { Notice } from "@/components/feedback";
+import { ChoiceTile, Field, Input, Select, Textarea } from "@/components/field";
+import { SlotGrid } from "@/components/slot-grid";
+import { HOURS_OPTIONS, type Slot } from "@/lib/slots";
+import { saveHousehold, type FormState } from "./actions";
+import type { HouseholdProfile } from "./queries";
+
+export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | null; next?: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveHousehold, {});
+  useFocusFirstError(state.fieldErrors);
+  const v = state.values ?? {};
+  const slots: Slot[] = profile?.slots ?? [];
+  return (
+    <form action={action} className="flex max-w-2xl flex-col gap-8" noValidate>
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {state.saved ? <Notice tone="ok" title="Saved.">Your slots and home details are what cleaners see on a request.</Notice> : null}
+      <p className="text-xs text-muted">Every field is needed unless it says optional.</p>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Field label="Postcode" hint="Cleaners are matched by the district: B15, B91." error={state.fieldErrors?.postcode}>
+          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" defaultValue={v.postcode ?? profile?.postcode ?? ""} required />}
+        </Field>
+        <Field label="First line of address" hint="Shown to your cleaner only once an introduction is accepted." optional error={state.fieldErrors?.address_line}>
+          {(a) => <Input {...a} name="address_line" autoComplete="address-line1" defaultValue={v.address_line ?? profile?.address_line ?? ""} />}
+        </Field>
+        <Field label="Bedrooms" error={state.fieldErrors?.bedrooms}>
+          {(a) => (
+            <Select {...a} name="bedrooms" defaultValue={v.bedrooms ?? String(profile?.bedrooms ?? 2)} className="w-32">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? "Studio" : n}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Bathrooms" error={state.fieldErrors?.bathrooms}>
+          {(a) => (
+            <Select {...a} name="bathrooms" defaultValue={v.bathrooms ?? String(profile?.bathrooms ?? 1)} className="w-32">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Hours per visit" hint="A two-bed with one bathroom is usually 2.5 hours." error={state.fieldErrors?.hours}>
+          {(a) => (
+            <Select {...a} name="hours" defaultValue={v.hours ?? String(profile?.hours ?? 2.5)} className="w-40">
+              {HOURS_OPTIONS.map((h) => (
+                <option key={h} value={h}>
+                  {h} hours
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="font-bold">How often</legend>
+          <div className="grid grid-cols-2 gap-3">
+            <ChoiceTile type="radio" name="frequency" value="weekly" label="Every week" defaultChecked={(v.frequency ?? profile?.frequency ?? "weekly") === "weekly"} />
+            <ChoiceTile type="radio" name="frequency" value="fortnightly" label="Every two weeks" defaultChecked={(v.frequency ?? profile?.frequency) === "fortnightly"} />
+          </div>
+          {state.fieldErrors?.frequency ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.frequency}</p> : null}
+        </fieldset>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SlotGrid selected={slots} legend="When could the clean happen?" hint="Tick every window you could do. The more you tick, the more cleaners you will see. One fixed slot is agreed at the introduction." />
+        {state.fieldErrors?.slots ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.slots}</p> : null}
+      </div>
+
+      <Field label="Anything your cleaner should know" hint="Pets, parking, products you prefer, a room to skip." optional error={state.fieldErrors?.notes}>
+        {(a) => <Textarea {...a} name="notes" maxLength={500} defaultValue={v.notes ?? profile?.notes ?? ""} />}
+      </Field>
+
+      <div>
+        <Button type="submit" loading={pending}>
+          Save changes
+        </Button>
+      </div>
+    </form>
+  );
+}
