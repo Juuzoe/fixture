@@ -1,6 +1,6 @@
 # PRODUCT.md
 
-SUBJECT:      Bostin matches households in south-west Birmingham, Sutton Coldfield and Solihull with vetted self-employed cleaners for a fixed weekly or fortnightly slot, at a published hourly price that shows the cleaner's share.
+SUBJECT:      Fixture matches households in south-west Birmingham, Sutton Coldfield and Solihull with vetted self-employed cleaners for a fixed weekly or fortnightly slot, at a published hourly price that shows the cleaner's share.
 AUDIENCE:     Three people. A household (two earners, owner-occupied, B13 to B17, B28 to B30, B72 to B76, B90 to B94) uses it three times at the start, on a phone in the evening, after a cleaner stopped turning up. A self-employed cleaner uses it on a phone between jobs to fill gaps in a weekly rota and to answer requests. One admin (the founder) uses it daily on a laptop during the 12-week pilot to vet cleaners and match by hand.
 PRIMARY TASK: A household enters its postcode and slot and chooses a vetted cleaner who is free then, in under five minutes.
 SUCCESS:      At week 12 of the pilot, 60% of households that asked for an introduction still have a recurring slot, and the admin can match a new household from the board in under two minutes.
@@ -11,7 +11,7 @@ cleaner       = a self-employed cleaner with a public profile           <- route
 slot          = weekday + window (morning 8 to 12, afternoon 12 to 4, evening 4 to 8) + hours + frequency   <- the URL of /find
 district      = the outward half of a postcode: B15, B91, WS9           <- column "District", cleaner coverage
 rate          = what the cleaner charges per hour, set by the cleaner inside the band £13.50 to £16.50
-fee           = Bostin's fixed £4.00 per hour on top of the rate
+fee           = Fixture's fixed £4.00 per hour on top of the rate
 price         = rate + fee, what the household pays per hour
 introduction  = a household asking one cleaner for one slot; the agencies' word, kept   <- route /introductions
 vetting       = the admin check before a cleaner is listed: ID, Basic DBS, public liability insurance, six months' experience
@@ -46,7 +46,7 @@ end           = either side closing an active introduction
 | /admin/clients/[id] | See a household and start matching | Match this household | n/a |
 | /admin/match/[id] | Rank cleaners for this household's slots with the score breakdown | Introduce | "No approved cleaner covers this district." |
 | /admin/introductions | See every introduction and its age | Open one | "No introductions yet." |
-| /terms, /privacy | Say what Bostin is and is not responsible for | n/a | n/a |
+| /terms, /privacy | Say what Fixture is and is not responsible for | n/a | n/a |
 
 ## Out of scope for v1
 - Card payments and payouts. The pilot takes payment with Stripe payment links sent by hand and pays cleaners by bank transfer.

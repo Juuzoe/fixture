@@ -1,13 +1,13 @@
 /** The one place the product's name and public facts live. Rename here, nowhere else. */
 export const BRAND = {
-  name: "Bostin",
-  tagline: "A bostin clean, every week.",
-  url: process.env.NEXT_PUBLIC_APP_URL ?? "https://bostin.example",
+  name: "Fixture",
+  tagline: "Your cleaner, every week, same slot.",
+  url: process.env.NEXT_PUBLIC_APP_URL ?? "https://fixture.example",
   city: "Birmingham",
-  supportEmail: "hello@bostin.example",
+  supportEmail: "hello@fixture.example",
 } as const;
 
-/** Bostin's fixed fee on top of the cleaner's rate, in pence per hour. */
+/** Fixture's fixed fee on top of the cleaner's rate, in pence per hour. */
 export const FEE_PENCE_PER_HOUR = 400;
 
 /** The band a cleaner may set their hourly rate within, in pence. */

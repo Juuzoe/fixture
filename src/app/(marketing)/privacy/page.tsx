@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         <h3 className="text-lg text-text">Waitlist</h3>
         <p>If you leave your postcode and email because we do not cover your district yet, we keep those two things until we do, or for 12 months, whichever is first.</p>
         <h3 className="text-lg text-text">Automatically</h3>
-        <p>One cookie, named bostin_session, that keeps you signed in. It is strictly necessary for the service to work and holds a random token, nothing about you. The web server keeps standard access logs (your IP address, the page requested, the time, your browser) for 30 days for security. [VERIFY: log retention on the server.] We use no analytics, no advertising scripts, no social media embeds and no tracking pixels. Fonts are served from our own server, so no font provider sees your visit.</p>
+        <p>One cookie, named fixture_session, that keeps you signed in. It is strictly necessary for the service to work and holds a random token, nothing about you. The web server keeps standard access logs (your IP address, the page requested, the time, your browser) for 30 days for security. [VERIFY: log retention on the server.] We use no analytics, no advertising scripts, no social media embeds and no tracking pixels. Fonts are served from our own server, so no font provider sees your visit.</p>
       </section>
 
       <section className="flex flex-col gap-3 text-text-2">
@@ -137,7 +137,7 @@ export default function PrivacyPage() {
 
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">8. Cookies</h2>
-        <p>One strictly necessary cookie, bostin_session, set when you sign in and removed when you sign out or after 30 days. No consent banner is needed for a strictly necessary cookie under the Privacy and Electronic Communications Regulations, and we set no others. If that ever changes, this page changes first.</p>
+        <p>One strictly necessary cookie, fixture_session, set when you sign in and removed when you sign out or after 30 days. No consent banner is needed for a strictly necessary cookie under the Privacy and Electronic Communications Regulations, and we set no others. If that ever changes, this page changes first.</p>
       </section>
 
       <section className="flex flex-col gap-3 text-text-2">

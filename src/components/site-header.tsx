@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LinkButton } from "./button";
 import { IconMenu2 } from "./icons";
-import { Wordmark } from "./tick";
+import { Logo } from "./logo";
 
 const LINKS = [
   { href: "/#how-it-works", label: "How it works" },
@@ -14,7 +14,7 @@ export function SiteHeader() {
   return (
     <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
-        <Wordmark />
+        <Logo capHeight={22} />
         <nav aria-label="Site" className="hidden items-center gap-6 md:flex">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="text-text no-underline hover:underline">

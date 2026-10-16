@@ -3,11 +3,11 @@ import { expect, test } from "@playwright/test";
 /**
  * The primary task, end to end: a new household signs up in B15, sets a Tuesday-morning slot, finds a cleaner
  * who is free then, asks for an introduction; the cleaner signs in, accepts; both sides see the phone number.
- * Needs the seed (npm run seed): it relies on the seeded cleaner agnieszka@bostin.local, approved, living in B15, free Tuesday mornings.
+ * Needs the seed (npm run seed): it relies on the seeded cleaner agnieszka@fixture.local, approved, living in B15, free Tuesday mornings.
  */
 test("a household finds a free cleaner, asks, and the cleaner accepts", async ({ page, context }) => {
   const stamp = Date.now();
-  const email = `e2e.household.${stamp}@bostin.local`;
+  const email = `e2e.household.${stamp}@fixture.local`;
 
   // Sign up as a household in B15.
   await page.goto("/sign-up?role=household");
@@ -15,7 +15,7 @@ test("a household finds a free cleaner, asks, and the cleaner accepts", async ({
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mobile number").fill("07700 900123");
   await page.getByLabel("Postcode").fill("b15 2tt");
-  await page.getByLabel("Password").fill("bostin-e2e-2026");
+  await page.getByLabel("Password").fill("fixture-e2e-2026");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/account\?welcome=1/);
 
@@ -48,8 +48,8 @@ test("a household finds a free cleaner, asks, and the cleaner accepts", async ({
   // The cleaner signs in and accepts.
   await context.clearCookies();
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill("agnieszka@bostin.local");
-  await page.getByLabel("Password").fill("bostin-cleaner-2026");
+  await page.getByLabel("Email").fill("agnieszka@fixture.local");
+  await page.getByLabel("Password").fill("fixture-cleaner-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/home/);
   await page.goto(introUrl);
@@ -63,7 +63,7 @@ test("a household finds a free cleaner, asks, and the cleaner accepts", async ({
   await context.clearCookies();
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("bostin-e2e-2026");
+  await page.getByLabel("Password").fill("fixture-e2e-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/home/);
   await page.goto(introUrl);

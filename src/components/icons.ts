@@ -1,4 +1,4 @@
-// One icon set, one stroke width, imported per icon. The Bostin tick lives in tick.tsx and is not from this set.
+// One icon set, one stroke width, imported per icon. The Fixture tick lives in tick.tsx and is not from this set.
 export { default as IconAlertTriangle } from "@tabler/icons-react/dist/esm/icons/IconAlertTriangle.mjs";
 export { default as IconArrowRight } from "@tabler/icons-react/dist/esm/icons/IconArrowRight.mjs";
 export { default as IconCalendar } from "@tabler/icons-react/dist/esm/icons/IconCalendar.mjs";

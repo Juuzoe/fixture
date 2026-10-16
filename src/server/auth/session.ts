@@ -8,7 +8,7 @@ import { one, run } from "../db/connection";
 import { nowIso } from "../../lib/ids";
 import { isProduction } from "../env";
 
-export const SESSION_COOKIE = "bostin_session";
+export const SESSION_COOKIE = "fixture_session";
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type Role = "household" | "cleaner" | "admin";

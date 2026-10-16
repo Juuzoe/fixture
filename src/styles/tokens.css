@@ -1,4 +1,4 @@
-/* Bostin token layer. Every value here comes from DESIGN.md; nothing outside this file
+/* Fixture token layer. Every value here comes from DESIGN.md; nothing outside this file
    names a colour, radius, shadow, size, spacing or duration directly.
 
    Tier 1 (--c-*) is the paint chart. Tier 2 is the only set of names a component may use. */

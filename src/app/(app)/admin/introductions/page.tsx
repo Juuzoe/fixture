@@ -87,7 +87,7 @@ export default async function AdminIntroductions({ searchParams }: PageProps<"/a
                   <Status kind={i.status} />
                 </Link>
               </Td>
-              <Td className="text-xs text-text-2">{i.created_by === "admin" ? "Bostin" : "Household"}</Td>
+              <Td className="text-xs text-text-2">{i.created_by === "admin" ? "Fixture" : "Household"}</Td>
               <Td numeric>{daysSince(i.created_at)}d</Td>
               <Td>
                 <span title={formatDateTime(i.created_at)}>{relativeTime(i.created_at)}</span>

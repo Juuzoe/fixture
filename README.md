@@ -1,4 +1,4 @@
-# Bostin
+# Fixture
 
 Vetted, self-employed cleaners for a fixed weekly or fortnightly slot in south-west Birmingham, Sutton Coldfield and Solihull. A household names its slot, sees who covers its district and is free then, and asks one. The cleaner accepts or declines. The price is published with the cleaner's share beside it.
 

@@ -4,7 +4,7 @@ import { Button } from "@/components/button";
 import { IconLogout } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { OfflineBanner } from "@/components/offline-banner";
-import { Wordmark } from "@/components/tick";
+import { Logo } from "@/components/logo";
 import { signOut } from "@/features/auth/actions";
 import { NavLinks, type NavItem } from "@/features/auth/app-nav";
 import { currentUser } from "@/server/auth/session";
@@ -45,7 +45,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
       <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
           <div className="flex items-center gap-6">
-            <Wordmark href={user?.role === "admin" ? "/admin" : "/home"} />
+            <Logo href={user?.role === "admin" ? "/admin" : "/home"} capHeight={20} />
             {user ? <NavLinks items={NAV[user.role]} className="hidden md:flex" /> : null}
           </div>
           {user ? (
@@ -80,7 +80,7 @@ function ShellFallback() {
     <>
       <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center">
-          <Wordmark />
+          <Logo capHeight={20} />
         </div>
       </header>
       <main id="main" className="gutter mx-auto w-full max-w-6xl flex-1 py-8">

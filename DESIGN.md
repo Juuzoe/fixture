@@ -1,8 +1,8 @@
 # DESIGN.md
 
-CONCEPT:       The agency's paper introduction card, done honestly: the cleaner's name, what they charge, where they go, when they are free, and what Bostin takes, all on one sheet.
+CONCEPT:       The agency's paper introduction card, done honestly: the cleaner's name, what they charge, where they go, when they are free, and what Fixture takes, all on one sheet.
 DIRECTION:     Institutional / trustworthy structure (attribute map) with warm humanist type. Derived from two domain artifacts: the introduction card agencies hand to clients, and the tick list a cleaner leaves on the kitchen table. Not a named shelf direction; both calibration defaults (cream + serif + terracotta, and dark + acid accent) are refused.
-NEVER:         Cards with drop shadows. Gradients anywhere. Uppercase tracked eyebrows. Numbered section markers. Stock photos of smiling cleaners. Stat rows ("10,000 cleans"). Em dashes. A second accent.
+NEVER:         Sparkles, bubbles, droplets, mops, brooms, house outlines or leaves anywhere near the brand. Cards with drop shadows. Gradients anywhere. Uppercase tracked eyebrows. Numbered section markers. Stock photos of smiling cleaners. Stat rows ("10,000 cleans"). Em dashes. A second accent.
 
 ## Type
 display:       Bricolage Grotesque, variable (opsz, wght). Headings at 600 to 800, opsz follows size. Chosen for a grotesque with a hand in it; it is not the reflex display face.
@@ -40,7 +40,7 @@ Hue sourced from the Marigold rubber glove (artifact ladder), H = 95. Competitor
 | --danger | oklch(0.50 0.17 28) | #af2b25 | rejected, declined, ended, destructive | 6.3 (5.8 on its tint); surface on it 6.4 |
 | --danger-tint | oklch(0.96 0.018 28) | #feeeeb | | |
 
-Accent roles, the complete list: primary button fill; the Bostin tick; the price figure on the landing hero and on cleaner tiles; the selected state of slot and district pickers; the active nav underline. Nowhere else.
+Accent roles, the complete list: primary button fill; the hallmark punch behind the F; the price figure on the landing hero and on cleaner tiles; the selected state of slot and district pickers; the active nav underline. Nowhere else.
 Dark mode: none in v1. color-scheme: light on :root. See Open.
 
 ## Geometry
@@ -60,7 +60,7 @@ the one moment: on the landing hero, the price split bar grows from 0 to the cle
 reduced motion: all durations become 0.01ms at the token layer.
 
 ## Copy
-voice:         Plain, first person plural for Bostin, second person for the reader. Sentence case. Local but not in dialect: the name carries the Brummie, the sentences do not.
+voice:         Plain, first person plural for Fixture, second person for the reader. Sentence case. Local, never in dialect. The name is ordinary British English; Birmingham shows up in the facts (districts, the Assay Office), not in put-on slang.
 register:      The same in errors as in marketing. No apologies, no exclamation marks, no "please".
 numbers:       Money always as £18.50, never £18.5 or 18.50. Hours as 2.5 hours. Windows by their name and clock: "mornings, 8 to 12".
 never:         utilise, seamless, effortless, trusted by, hassle-free, premium, we're excited.
@@ -110,16 +110,54 @@ Cmd+Enter:     submits the introduction note textarea (Ctrl+Enter on Windows)
 ## Commitments
 1. FOCAL POINT:        the price unit in the hero: "£18.50 an hour" with "your cleaner keeps £14.50" set as one typographic block, the split bar under it
 2. TENSION:            the hero's price panel sits across the hero's bottom edge, overlapping into the next section by --sp-7; the only element off the section grid
-3. SIGNATURE ASSET:    the Bostin tick (one hand-set SVG path with a heavier right stroke) as the wordmark's mark, as the glyph for every ok-status, and as the bullet on landing-page lists
+3. SIGNATURE ASSET:    the hallmark punch (a square with 15% clipped corners) as the logo's monogram and favicon, as the Vetted stamp on every cleaner tile and profile, and as the stamp heading the landing page's vetting section
 4. UNCOMMON DECISION:  the split is published. Every price in the app shows the cleaner's share beside it, including on the cleaner's own rate control, where moving the rate shows what the household will pay
 5. NAMED EXCEPTION:    the admin board at /admin/match/[id] runs compact density; the only data-density="compact" in the app
 6. COMPETENCE MOMENT:  slot-first matching, from PRODUCT.md
+
+## Brand
+
+### The name: Fixture
+
+"She's become a fixture" is what people say about a cleaner who has come every Tuesday for six years. That is the product's whole promise, and it answers the complaint that runs through every agency's reviews: the cleaner stopped turning up. It is a real word, so nobody has to be taught it, and it is ordinary British English, so it reads the same in Edgbaston, Solihull and Sutton Coldfield.
+
+How it was chosen, 15 October 2026:
+
+1. Rules from the research. Avoid what AI naming tools converge on: dropped vowels, "-ly" and "-ify" endings, Latin-ish inventions, compound mashups, and the "X & Y" pattern that dominates 2025 and 2026 company registrations. Prefer a suggestive real word over an invented one, because it is registrable and needs no teaching. Say it aloud in a sentence. Check availability before falling for it.
+2. Candidates came from the product's promise and the region's own vocabulary, not from a generator: fettle (Midlands and Northern dialect for putting a house in order, and the foundry word for cleaning a casting), hob (the Midlands household spirit that does the chores), grafter, turnout, latch, standing, scullery, pinny, the usual, and the old name, Bostin.
+3. Bostin was dropped: it is Black Country dialect, not Brummie, which is a mismatch for the districts served, and it says nothing about the service.
+4. Clearance, as far as public registers go:
+
+| Name | Companies House, active names starting with it | Cleaning conflicts | Free domains |
+|---|---|---|---|
+| Fettle | 20 or more | Fettle Facilities Ltd, Fettle Homes Ltd, Fettled Edge Cleaning (Bradford) | fettle.cleaning |
+| Hob | 20 or more | Hob Cleaning Ltd (Sheffield, June 2026) | hob.cleaning |
+| Grafter | 9 | none found | graftercleaning.co.uk, grafterhome.co.uk |
+| Turnout | 3 | none found | turnoutcleaning.co.uk, turnouthome.co.uk |
+| **Fixture** | **8, none in cleaning** | **none found** | **fixturehome.co.uk, getfixture.co.uk, fixturecleaning.co.uk, fixture.cleaning, fixture.homes** |
+
+Not done, and needed before money is spent on the name: a UK IPO search in classes 37 and 35, and a solicitor's view. fixture.co.uk is registered to someone else.
+
+### The mark: a hallmark
+
+Birmingham has stamped what it has checked since Matthew Boulton opened the Assay Office in 1773, and a maker's mark is initials in a punch. The Fixture mark is that: an F in a square punch with clipped corners. It means checked, which is the promise to households, and it comes from the city, not from the cleaning aisle.
+
+Construction, reproducible with `python scripts/brand/build_mark.py`:
+
+- Wordmark: Bricolage Grotesque at opsz 96, weight 720, width 88, outlined, overlaps removed, tracked -6 units with six hand-set pairs (Fi -14, ix +6, xt -4, ur +2, re -10).
+- Monogram: the F at weight 800, width 92, cap height 60% of the punch, nudged 3.5% right and 1% down to centre its mass. Corners cut at 15% of the side: less reads as a rounded app icon, more reads as a stop sign.
+- Lockup: mark at 1.2 times the cap height, centred on the cap middle, gap 0.32 times the mark.
+- Colour: marigold punch, ink F. One colour: ink punch, paper F. Reversed: paper wordmark on ink, punch stays marigold.
+- Tested at 16, 32, 64 and 128 px, in one colour and reversed. The favicon is the monogram alone.
+
+Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/ai-brand-name), [trademark strength by name type](https://www.bitlaw.com/trademark/degrees.html), [why AI logos look like AI logos](https://www.lovart.ai/blog/trendy-vs-timeless-ai-logo-wont-look-dated), [testing a mark small and in one colour](https://inkbotdesign.com/logo-testing), [fettle](https://en.wiktionary.com/wiki/fettle), [hob](https://en.wikipedia.org/wiki/Hob_(folklore)), [the Birmingham Assay Office](https://en.wikipedia.org/wiki/Birmingham_Assay_Office), [Black Country dialect](https://en.wikipedia.org/wiki/Black_Country_dialect).
 
 ## Kept
 - Light mode only. The pilot audience uses it three times; a second theme is a full verify pass for no user.
 - Blue links on a yellow-accent brand. Derived as the split-complement, documented, and the only cool tone. It is not the browser default blue.
 - Two button text colours: ink on yellow (primary) and off-white on brick (danger). Yellow cannot carry white text; the derivation says so, and the danger button must not be yellow.
-- The tick is drawn by hand. Everything else comes from one icon set at one stroke width.
+- The tick is drawn by hand and stays as the status and bullet glyph. It is no longer the brand mark: a tick in a rounded yellow square is every task app's icon.
+- The Vetted stamp is the one uppercase, tracked label in the app. It is a stamp, not an eyebrow, and it appears only where vetting is the point.
 - Initials in a square instead of a photo. No uploads in v1, and no SVG egg avatars.
 - Prices with the fee broken out on every tile. Busier than a single number, and the point.
 - No optimistic updates. Every mutation is a server action that redirects to the result; the button's loading state covers the wait, and the result page is the confirmation. Rollback has nothing to roll back.
@@ -130,6 +168,7 @@ Cmd+Enter:     submits the introduction note textarea (Ctrl+Enter on Windows)
 - A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
 
 ## Open
+- Trademark clearance for Fixture. Trigger: before any spend on signage, domain or print.
 - Payments in-app. Trigger: pilot retention at or above 60% at week 12.
 - Sign-in rate limiting. Trigger: before the first public link goes out; Caddy's rate limit on /sign-in is the cheap version.
 - Validation on blur. Today every form validates on the server at submit and echoes the input back; the zod schemas are shared, so a blur pass is wiring, not design. Trigger: the first household who abandons sign-up at a validation error.

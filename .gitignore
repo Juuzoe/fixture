@@ -45,3 +45,7 @@ data/
 /test-results/
 /playwright-report/
 !.env.example
+
+# brand build cache (the downloaded font) and proof render
+/scripts/brand/.cache/
+/scripts/brand/proof.png

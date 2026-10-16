@@ -32,7 +32,7 @@ export function FindFilters({ slots, hours, frequency, maxRatePence, district }:
             <ChoiceTile type="radio" name="frequency" value="fortnightly" label="Fortnightly" defaultChecked={frequency === "fortnightly"} />
           </div>
         </fieldset>
-        <Field label="Most you would pay an hour" hint="Including Bostin’s £4.00.">
+        <Field label="Most you would pay an hour" hint="Including Fixture’s £4.00.">
           {(a) => (
             <Select {...a} name="max" defaultValue={maxRatePence ? String(maxRatePence) : ""}>
               <option value="">Any</option>

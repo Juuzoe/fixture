@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LinkButton } from "@/components/button";
 import { PriceSplit } from "@/components/price";
+import { Stamp } from "@/components/stamp";
 import { Tick } from "@/components/tick";
 import { ExampleIntroduction } from "@/features/cleaners/example-introduction";
 import { PostcodeCheck } from "@/features/households/postcode-check";
@@ -9,7 +10,7 @@ import { BRAND, RATE_DEFAULT_PENCE } from "@/lib/brand";
 import { DISTRICT_GROUPS, LAUNCH_DISTRICTS } from "@/lib/districts";
 
 export const metadata: Metadata = {
-  title: `${BRAND.name}: a vetted cleaner, every week, in Birmingham`,
+  title: { absolute: `${BRAND.name}: a vetted cleaner, every week, in Birmingham` },
   description: "Weekly and fortnightly home cleaning in south-west Birmingham, Sutton Coldfield and Solihull. £18.50 an hour, your cleaner keeps £14.50, no contract.",
   alternates: { canonical: "/" },
 };
@@ -123,8 +124,9 @@ export default function LandingPage() {
       <section className="gutter border-y border-border bg-surface py-24">
         <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2">
           <div className="flex flex-col gap-4">
-            <h2 className="text-3xl">What vetted means here</h2>
-            <p className="text-text-2">Not a tick box on a form. Before a cleaner appears on this site, the person running {BRAND.name} has met them and seen three things.</p>
+            <Stamp className="self-start">Vetted</Stamp>
+            <h2 className="text-3xl">What the stamp means</h2>
+            <p className="text-text-2">Birmingham has stamped what it has checked since the Assay Office opened in 1773. Ours is smaller. Before a cleaner appears on this site, the person running {BRAND.name} has met them and seen three things.</p>
             <ul className="flex flex-col gap-3">
               <Bullet>Photo ID, in person.</Bullet>
               <Bullet>A Basic DBS certificate, the criminal record check anyone can apply for on gov.uk.</Bullet>

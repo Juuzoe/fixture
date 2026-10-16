@@ -36,7 +36,7 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
             <Status kind={intro.status} />
             <span className="text-text-2" title={formatDateTime(intro.created_at)}>
               Sent {relativeTime(intro.created_at)}
-              {intro.created_by === "admin" ? " by Bostin" : ""}
+              {intro.created_by === "admin" ? " by Fixture" : ""}
               {intro.decided_at ? `, answered ${relativeTime(intro.decided_at)}` : ""}
             </span>
           </div>
@@ -86,9 +86,9 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
           <section className="rounded border border-ok/30 bg-ok-tint p-4">
             <h2 className="text-lg">Get in touch</h2>
             <p className="text-text-2">
-              {other}: <strong className="font-mono text-text">{(isCleaner ? intro.household_phone : intro.cleaner_phone) || "no number given, Bostin will pass a message"}</strong>
+              {other}: <strong className="font-mono text-text">{(isCleaner ? intro.household_phone : intro.cleaner_phone) || "no number given, Fixture will pass a message"}</strong>
             </p>
-            <p className="pt-2 text-xs text-muted">Agree the first visit between you. Payment is by the card link Bostin sends after each clean.</p>
+            <p className="pt-2 text-xs text-muted">Agree the first visit between you. Payment is by the card link Fixture sends after each clean.</p>
           </section>
         ) : null}
       </article>

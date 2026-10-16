@@ -147,6 +147,8 @@
 }
 
 @utility tnum { font-variant-numeric: tabular-nums; }
+/* The hallmark punch: a rectangle with clipped corners. The logo's shape, reused for stamps. */
+@utility punch { --cut: 5px; clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
 @utility measure { max-width: var(--measure); }
 @utility control-h { height: var(--control-h); }
 @utility row-h { height: var(--row-h); }

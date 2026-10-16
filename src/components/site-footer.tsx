@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
-import { Wordmark } from "./tick";
+import { Logo } from "./logo";
 
 export function SiteFooter() {
   return (
     <footer className="gutter mt-24 border-t border-border py-12">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-3">
-          <Wordmark />
+          <Logo capHeight={16} />
           <p className="measure text-text-2">
             Weekly and fortnightly home cleaning in south-west Birmingham, Sutton Coldfield and Solihull. The cleaner is self-employed; {BRAND.name} introduces, takes payment as their agent, and keeps £4.00 an hour.
           </p>

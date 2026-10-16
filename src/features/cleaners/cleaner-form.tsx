@@ -58,9 +58,9 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
             <p className="text-text-2">A household pays</p>
             <p className="font-display text-2xl font-bold">{formatPence(pricePerHourPence(rate))} an hour</p>
             <p className="text-text-2">
-              <strong className="text-text">{formatPence(rate)}</strong> is yours. {formatPence(FEE_PENCE_PER_HOUR)} is {"Bostin’s"}, fixed, whatever you charge.
+              <strong className="text-text">{formatPence(rate)}</strong> is yours. {formatPence(FEE_PENCE_PER_HOUR)} is {"Fixture’s"}, fixed, whatever you charge.
             </p>
-            <p className="mt-2 text-xs text-muted">Your regulars stay yours. If a household leaves Bostin with you, nothing is owed.</p>
+            <p className="mt-2 text-xs text-muted">Your regulars stay yours. If a household leaves Fixture with you, nothing is owed.</p>
           </div>
         </div>
       </section>
