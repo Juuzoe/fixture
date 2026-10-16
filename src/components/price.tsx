@@ -34,12 +34,12 @@ export function PriceSplit({
         />
       </div>
       <p className="tnum text-text-2">
-        <strong className="text-text">{formatPence(ratePence)}</strong> to your cleaner, <strong className="text-text">{formatPence(FEE_PENCE_PER_HOUR)}</strong> to Bostin
+        <strong className="text-text">{formatPence(ratePence)}</strong> to your cleaner, <strong className="text-text">{formatPence(FEE_PENCE_PER_HOUR)}</strong> to Fixture
       </p>
       {hours && frequency ? (
         <p className="tnum text-text-2">
           {hoursLabel(hours)} {frequencyLabel(frequency)}: <strong className="text-text">{formatPence(visitPricePence(ratePence, hours))}</strong> a visit, of which{" "}
-          {formatPence(cleanerSharePence(ratePence, hours))} to your cleaner and {formatPence(feePence(hours))} to Bostin.
+          {formatPence(cleanerSharePence(ratePence, hours))} to your cleaner and {formatPence(feePence(hours))} to Fixture.
         </p>
       ) : null}
     </div>

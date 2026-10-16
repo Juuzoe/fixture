@@ -14,9 +14,9 @@ const DB_PATH = resolve(process.env.DATABASE_PATH ?? "./data/app.db");
 const RESET = process.argv.includes("--reset");
 
 const TEST = {
-  admin: { email: (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim().toLowerCase() || "admin@bostin.local", password: "bostin-admin-2026", name: "Bostin admin" },
-  household: { email: "priya@bostin.local", password: "bostin-household-2026", name: "Priya Chauhan" },
-  cleaner: { email: "agnieszka@bostin.local", password: "bostin-cleaner-2026", name: "Agnieszka Nowak" },
+  admin: { email: (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim().toLowerCase() || "admin@fixture.local", password: "fixture-admin-2026", name: "Fixture admin" },
+  household: { email: "priya@fixture.local", password: "fixture-household-2026", name: "Priya Chauhan" },
+  cleaner: { email: "agnieszka@fixture.local", password: "fixture-cleaner-2026", name: "Agnieszka Nowak" },
 };
 
 // Deterministic so a reseed produces the same pilot.
@@ -126,7 +126,7 @@ async function main() {
     admin: await hashPassword(TEST.admin.password),
     household: await hashPassword(TEST.household.password),
     cleaner: await hashPassword(TEST.cleaner.password),
-    shared: await hashPassword("bostin-seed-2026"),
+    shared: await hashPassword("fixture-seed-2026"),
   };
 
   const cleanerIds: Array<{ id: string; home: string; districts: string[]; availability: Slot[]; rate: number; status: string }> = [];
@@ -141,7 +141,7 @@ async function main() {
     CLEANER_NAMES.forEach((name, i) => {
       const id = newId();
       const isTest = i === 0;
-      const email = isTest ? TEST.cleaner.email : `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@bostin.local`;
+      const email = isTest ? TEST.cleaner.email : `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@fixture.local`;
       const status = isTest ? "approved" : statuses[i] ?? "approved";
       const home = isTest ? "B15" : pick(LAUNCH_DISTRICTS).code;
       const districts = isTest ? ["B15", "B13", "B14", "B17", "B29", "B30"] : neighbours(home);
@@ -181,7 +181,7 @@ async function main() {
     HOUSEHOLD_NAMES.forEach((name, i) => {
       const id = newId();
       const isTest = i === 0;
-      const email = isTest ? TEST.household.email : `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@bostin.local`;
+      const email = isTest ? TEST.household.email : `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@fixture.local`;
       const district = isTest ? "B15" : pick(LAUNCH_DISTRICTS).code;
       const slots: Slot[] = isTest ? [{ day: 2, window: "am" }, { day: 4, window: "am" }, { day: 6, window: "am" }] : chance(0.1) ? [] : randomSlots(1, 4);
       const hours = isTest ? 2.5 : pick([2, 2.5, 2.5, 3, 3, 3.5, 4]);
@@ -250,7 +250,7 @@ async function main() {
 
     // Waitlist: districts nobody covers yet.
     for (const d of ["B45", "B45", "B45", "B27", "B27", "B38", "B38", "B23", "WS9"]) {
-      run("INSERT INTO waitlist (id, email, postcode, district, created_at) VALUES (?, ?, ?, ?, ?)", newId(), `${pick(HOUSEHOLD_NAMES).toLowerCase().replace(/[^a-z]+/g, ".")}@bostin.local`, postcodeIn(d), d, daysAgo(int(1, 40)));
+      run("INSERT INTO waitlist (id, email, postcode, district, created_at) VALUES (?, ?, ?, ?, ?)", newId(), `${pick(HOUSEHOLD_NAMES).toLowerCase().replace(/[^a-z]+/g, ".")}@fixture.local`, postcodeIn(d), d, daysAgo(int(1, 40)));
     }
   });
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import { Stamp } from "@/components/stamp";
 import { LinkButton } from "@/components/button";
 import { IconArrowRight } from "@/components/icons";
 import { Tick } from "@/components/tick";
@@ -16,11 +17,14 @@ export function CleanerTile({ match, hours, frequency, href }: { match: Match; h
       <div className="flex items-start gap-3">
         <Avatar name={c.name} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg leading-tight">
-            <Link href={href} className="text-text no-underline hover:underline">
-              {c.name}
-            </Link>
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg leading-tight">
+              <Link href={href} className="text-text no-underline hover:underline">
+                {c.name}
+              </Link>
+            </h2>
+            <Stamp title="ID, Basic DBS and liability insurance seen in person" />
+          </div>
           <p className="text-text-2">{c.headline}</p>
         </div>
       </div>

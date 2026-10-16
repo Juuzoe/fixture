@@ -7,10 +7,10 @@ import { migrate } from "./migrate.ts";
 type Row = Record<string, unknown>;
 
 /** One connection per process, kept on globalThis so dev-server reloads reuse it. */
-const g = globalThis as unknown as { __bostinDb?: DatabaseSync };
+const g = globalThis as unknown as { __fixtureDb?: DatabaseSync };
 
 export function db(): DatabaseSync {
-  if (g.__bostinDb) return g.__bostinDb;
+  if (g.__fixtureDb) return g.__fixtureDb;
   const path = resolve(/* turbopackIgnore: true */ process.env.DATABASE_PATH ?? "./data/app.db");
   mkdirSync(dirname(path), { recursive: true });
   const conn = new DatabaseSync(path);
@@ -18,7 +18,7 @@ export function db(): DatabaseSync {
   conn.exec("PRAGMA foreign_keys = ON");
   conn.exec("PRAGMA busy_timeout = 5000");
   migrate(conn);
-  g.__bostinDb = conn;
+  g.__fixtureDb = conn;
   return conn;
 }
 

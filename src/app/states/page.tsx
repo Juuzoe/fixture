@@ -7,7 +7,9 @@ import { PriceSplit } from "@/components/price";
 import { Skeleton } from "@/components/skeleton";
 import { Status, type StatusKind } from "@/components/status";
 import { Dash, Table, TBody, Td, Th, THead, Tr } from "@/components/table";
-import { Mark, Tick, Wordmark } from "@/components/tick";
+import { Lockup, Logo, Monogram, Wordmark } from "@/components/logo";
+import { Stamp } from "@/components/stamp";
+import { Tick } from "@/components/tick";
 import { StatesClient } from "./states-client";
 
 const STATUSES: StatusKind[] = ["requested", "vetting", "approved", "accepted", "active", "paused", "declined", "rejected", "withdrawn", "ended", "held", "applied", "none"];
@@ -18,16 +20,23 @@ export default function StatesPage() {
   return (
     <main id="main" className="gutter mx-auto flex w-full max-w-6xl flex-col gap-16 py-12">
       <header className="flex flex-col gap-2">
-        <Wordmark />
+        <Logo capHeight={18} />
         <h1 className="text-3xl">Primitives, every state</h1>
         <p className="text-text-2">The regression page. If a state is missing here, it is missing everywhere.</p>
       </header>
 
       <section className="flex flex-col gap-4">
         <h2 className="text-xl">Signature</h2>
-        <div className="flex items-center gap-6">
-          <Tick size={48} className="text-text" />
-          <Mark size={48} />
+        <div className="flex flex-wrap items-center gap-6">
+          <Lockup capHeight={40} />
+          <Monogram size={48} />
+          <Monogram size={32} tone="ink" />
+          <Monogram size={16} />
+          <span className="rounded bg-text p-3 text-bg">
+            <Wordmark capHeight={20} />
+          </span>
+          <Stamp />
+          <Tick size={24} className="text-text" />
           <Status kind="approved" />
           <ul className="list-none">
             <li className="flex items-center gap-2">

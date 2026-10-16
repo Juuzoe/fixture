@@ -5,7 +5,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="en-GB">
       <body style={{ fontFamily: "system-ui, sans-serif", padding: 32, maxWidth: 640 }}>
-        <h1>Bostin could not load.</h1>
+        <h1>Fixture could not load.</h1>
         <p>The page hit a problem on our side. Your data is not affected.</p>
         <button type="button" onClick={reset} style={{ padding: "12px 20px", fontWeight: 700 }}>
           Try again

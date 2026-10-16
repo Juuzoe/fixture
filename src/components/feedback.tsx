@@ -79,7 +79,7 @@ export function NoMatches({ what, filters, total, clearHref, children }: { what:
 export function Forbidden({ requiredRole, backHref = "/home" }: { requiredRole: "household" | "cleaner" | "admin"; backHref?: string }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded border border-border bg-surface px-6 py-8">
-      <h1 className="text-xl">This page is for {requiredRole === "admin" ? "the Bostin admin" : `${requiredRole}s`}.</h1>
+      <h1 className="text-xl">This page is for {requiredRole === "admin" ? "the Fixture admin" : `${requiredRole}s`}.</h1>
       <p className="measure text-text-2">You are signed in, but with a different kind of account. If you think you should see this, email hello at the address in the footer and say which page.</p>
       <Link href={backHref} className="font-bold">
         Back to your home

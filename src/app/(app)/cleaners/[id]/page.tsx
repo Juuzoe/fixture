@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { LinkButton } from "@/components/button";
 import { Forbidden, Notice } from "@/components/feedback";
 import { PriceSplit } from "@/components/price";
+import { Stamp } from "@/components/stamp";
 import { Status } from "@/components/status";
 import { Tick } from "@/components/tick";
 import { getPublicCleaner } from "@/features/cleaners";
@@ -38,7 +39,10 @@ export default async function CleanerPage({ params, searchParams }: PageProps<"/
         <header className="flex items-start gap-4">
           <Avatar name={cleaner.name} size="lg" />
           <div className="flex flex-col gap-1">
-            <h1 className="text-3xl">{cleaner.name}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-3xl">{cleaner.name}</h1>
+              <Stamp>Vetted in person</Stamp>
+            </div>
             <p className="text-lg text-text-2">{cleaner.headline}</p>
             <p className="text-text-2">
               Lives in {districtLabel(cleaner.home_district)}. {cleaner.years_experience} {cleaner.years_experience === 1 ? "year" : "years"} cleaning homes.
