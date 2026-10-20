@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ToConfirm } from "@/components/to-confirm";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Privacy", description: `What ${BRAND.name} collects, why, who sees it and how long it is kept.` };
@@ -14,14 +15,14 @@ export default function PrivacyPage() {
         <h1 className="text-3xl">Privacy notice</h1>
         <p className="text-text-2">Last updated {UPDATED}.</p>
         <p className="rounded border border-warn/30 bg-warn-tint px-4 py-3 text-xs text-text-2">
-          Draft for the pilot. Written from what the service actually does today, to be reviewed by a solicitor. Items marked [VERIFY] are facts the owner must confirm.
+          Draft for the pilot. Written from what the service actually does today, to be reviewed by a solicitor. Highlighted items are facts the owner must confirm before launch.
         </p>
       </header>
 
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">1. Who is responsible</h2>
         <p>
-          {BRAND.name} ([VERIFY: legal name and address]) is the data controller for the personal data described here. Contact: {BRAND.supportEmail}. [VERIFY: ICO data protection fee paid and registration number.]
+          {BRAND.name} (<ToConfirm>legal name and address</ToConfirm>) is the data controller for the personal data described here. Contact: {BRAND.supportEmail}. <ToConfirm>ICO data protection fee paid and registration number.</ToConfirm>
         </p>
       </section>
 
@@ -34,12 +35,12 @@ export default function PrivacyPage() {
         <h3 className="text-lg text-text">Cleaners</h3>
         <p>A headline and a description you write, years of experience, your hourly rate, the district you live in, the districts you cover, the windows you are free, and whether you hold a Basic DBS certificate and public liability insurance, with their dates. We do not store copies of the documents; we look at them in person. Every request you receive and your answers.</p>
         <p>
-          Because the service arranges paid work and takes payment on your behalf, the UK&rsquo;s reporting rules for digital platforms require us to collect your full name, home address, date of birth and National Insurance number, and to report the payments made to you through the service to HMRC by 31 January each year. [VERIFY: collected at vetting during the pilot; add the fields to the profile before the first reporting deadline.]
+          Because the service arranges paid work and takes payment on your behalf, the UK&rsquo;s reporting rules for digital platforms require us to collect your full name, home address, date of birth and National Insurance number, and to report the payments made to you through the service to HMRC by 31 January each year. <ToConfirm>collected at vetting during the pilot; add the fields to the profile before the first reporting deadline.</ToConfirm>
         </p>
         <h3 className="text-lg text-text">Waitlist</h3>
         <p>If you leave your postcode and email because we do not cover your district yet, we keep those two things until we do, or for 12 months, whichever is first.</p>
         <h3 className="text-lg text-text">Automatically</h3>
-        <p>One cookie, named fixture_session, that keeps you signed in. It is strictly necessary for the service to work and holds a random token, nothing about you. The web server keeps standard access logs (your IP address, the page requested, the time, your browser) for 30 days for security. [VERIFY: log retention on the server.] We use no analytics, no advertising scripts, no social media embeds and no tracking pixels. Fonts are served from our own server, so no font provider sees your visit.</p>
+        <p>One cookie, named fixture_session, that keeps you signed in. It is strictly necessary for the service to work and holds a random token, nothing about you. The web server keeps standard access logs (your IP address, the page requested, the time, your browser) for 30 days for security. <ToConfirm>log retention on the server.</ToConfirm> We use no analytics, no advertising scripts, no social media embeds and no tracking pixels. Fonts are served from our own server, so no font provider sees your visit.</p>
       </section>
 
       <section className="flex flex-col gap-3 text-text-2">
@@ -87,7 +88,7 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">4. Who sees it</h2>
         <p>A household sees a cleaner&rsquo;s name, headline, description, districts, free windows, rate and whether they hold the documents. A cleaner sees a household&rsquo;s name, district, home details and notes when asked for an introduction, and the postcode, address line and phone number only once they accept. The person running {BRAND.name} sees everything in order to vet, match and handle payments.</p>
-        <p>We share data with: HMRC, as required by law; our payment provider, for card payments [VERIFY: Stripe, once card payments are built in]; and our hosting provider, on whose server the service runs [VERIFY: Contabo, server location]. We do not sell personal data and we do not share it with advertisers. Data stays in the UK or the EEA. [VERIFY: confirm server region; if outside the UK/EEA, add the transfer safeguard.]</p>
+        <p>We share data with: HMRC, as required by law; our payment provider, for card payments <ToConfirm>Stripe, once card payments are built in</ToConfirm>; and our hosting provider, on whose server the service runs <ToConfirm>Contabo, server location</ToConfirm>. We do not sell personal data and we do not share it with advertisers. Data stays in the UK or the EEA. <ToConfirm>confirm server region; if outside the UK/EEA, add the transfer safeguard.</ToConfirm></p>
       </section>
 
       <section className="flex flex-col gap-3 text-text-2">
@@ -118,7 +119,7 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td className="py-2 pr-4">Server logs</td>
-              <td className="py-2">30 days [VERIFY]</td>
+              <td className="py-2">30 days <ToConfirm>on the server</ToConfirm></td>
             </tr>
           </tbody>
         </table>
@@ -132,7 +133,7 @@ export default function PrivacyPage() {
 
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">7. Security</h2>
-        <p>The site is served over HTTPS only. Passwords are hashed with scrypt and never stored or seen in clear. Sessions are random tokens stored hashed, in an HTTP-only cookie. The database lives on one server with nightly backups kept for 14 days. [VERIFY: off-site backup copy configured.]</p>
+        <p>The site is served over HTTPS only. Passwords are hashed with scrypt and never stored or seen in clear. Sessions are random tokens stored hashed, in an HTTP-only cookie. The database lives on one server with nightly backups kept for 14 days. <ToConfirm>off-site backup copy configured.</ToConfirm></p>
       </section>
 
       <section className="flex flex-col gap-3 text-text-2">

@@ -22,7 +22,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <p className="mx-auto mt-8 max-w-6xl text-xs text-muted">
-        {BRAND.name} is a pilot. Write to {BRAND.supportEmail} with anything at all.
+        {BRAND.name} is a pilot. Write to <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> with anything at all.
       </p>
     </footer>
   );

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/button";
 import { EmptyState, NoMatches } from "@/components/feedback";
 import { Field, Input, Select } from "@/components/field";
-import { Status } from "@/components/status";
+import { Status, statusWord } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { listCleaners, type CleanerSort, type CleanerStatus } from "@/features/cleaners";
 import { formatDateTime, relativeTime } from "@/lib/dates";
@@ -44,7 +44,8 @@ export default async function AdminCleaners({ searchParams }: PageProps<"/admin/
     p.set("page", String(n));
     return `/admin/cleaners?${p}`;
   };
-  const filters = [status ? `Status: ${status}` : "", district ? `District: ${district}` : "", q ? `Search: ${q}` : ""].filter(Boolean);
+  const statusLabel = (s: CleanerStatus) => statusWord(s === "pending" ? "vetting" : s);
+  const filters = [status ? `Status: ${statusLabel(status)}` : "", district ? `District: ${district}` : "", q ? `Search: ${q}` : ""].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,7 +67,7 @@ export default async function AdminCleaners({ searchParams }: PageProps<"/admin/
               <option value="">Any</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {statusLabel(s)}
                 </option>
               ))}
             </Select>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState, NoMatches, Notice } from "@/components/feedback";
-import { Status } from "@/components/status";
+import { Status, statusWord } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { listAllIntroductions, type IntroductionStatus } from "@/features/introductions";
 import { daysSince, formatDateTime, relativeTime } from "@/lib/dates";
@@ -44,7 +44,7 @@ export default async function AdminIntroductions({ searchParams }: PageProps<"/a
         </Link>
         {STATUSES.map((s) => (
           <Link key={s} href={href(s)} aria-current={status === s ? "page" : undefined} className={`rounded border px-3 py-1 no-underline hover:no-underline ${status === s ? "border-text bg-accent-tint font-bold text-text" : "border-border-strong text-text hover:bg-surface-2"}`}>
-            {s}
+            {statusWord(s)}
           </Link>
         ))}
       </nav>
@@ -54,7 +54,7 @@ export default async function AdminIntroductions({ searchParams }: PageProps<"/a
         loading={null}
         error={null}
         caption="All introductions"
-        empty={totalUnfiltered ? <NoMatches what="introductions" filters={[`Status: ${status}`]} total={totalUnfiltered} clearHref="/admin/introductions" /> : <EmptyState title="No introductions yet.">They appear when a household asks a cleaner, or when you introduce from a board.</EmptyState>}
+        empty={totalUnfiltered ? <NoMatches what="introductions" filters={status ? [`Status: ${statusWord(status)}`] : []} total={totalUnfiltered} clearHref="/admin/introductions" /> : <EmptyState title="No introductions yet.">They appear when a household asks a cleaner, or when you introduce from a board.</EmptyState>}
       >
         <THead>
           <tr>

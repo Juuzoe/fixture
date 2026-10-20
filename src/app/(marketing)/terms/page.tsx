@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ToConfirm } from "@/components/to-confirm";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Terms", description: `The terms for households and cleaners using ${BRAND.name}, in plain words.` };
@@ -27,7 +28,7 @@ function Section({ n, title, summary, children }: { n: number; title: string; su
   );
 }
 
-/** Drafted to the legal-terms skill’s structure, adapted to a UK consumer service. Every [VERIFY] is a fact only the owner can confirm. */
+/** Drafted to the legal-terms skill’s structure, adapted to a UK consumer service. Every highlighted ToConfirm is a fact only the owner can confirm. */
 export default function TermsPage() {
   return (
     <main id="main" className="gutter mx-auto flex w-full max-w-3xl flex-col gap-10 py-16">
@@ -35,13 +36,13 @@ export default function TermsPage() {
         <h1 className="text-3xl">Terms</h1>
         <p className="text-text-2">Last updated {UPDATED}. These apply to households and cleaners using {BRAND.name}.</p>
         <p className="rounded border border-warn/30 bg-warn-tint px-4 py-3 text-xs text-text-2">
-          Draft for the pilot. Written to be reviewed by a solicitor before {BRAND.name} takes money. Items marked [VERIFY] are facts the owner must confirm.
+          Draft for the pilot. Written to be reviewed by a solicitor before {BRAND.name} takes money. Highlighted items are facts the owner must confirm before launch.
         </p>
       </header>
 
       <Section n={1} title="Who we are and what this is" summary={<>{BRAND.name} introduces households to self-employed cleaners and takes payment on the cleaner’s behalf. The cleaner does the cleaning. We do not employ them and we do not clean.</>}>
         <p>
-          {BRAND.name} is run by [VERIFY: legal name and trading address] (&ldquo;we&rdquo;). We operate the website and app at {BRAND.url} (the &ldquo;service&rdquo;). The service introduces people who want a regular home clean (&ldquo;households&rdquo;) to self-employed cleaners (&ldquo;cleaners&rdquo;), and collects payment for cleans as the cleaner’s agent.
+          {BRAND.name} is run by <ToConfirm>legal name and trading address</ToConfirm> (&ldquo;we&rdquo;). We operate the website and app at {BRAND.url} (the &ldquo;service&rdquo;). The service introduces people who want a regular home clean (&ldquo;households&rdquo;) to self-employed cleaners (&ldquo;cleaners&rdquo;), and collects payment for cleans as the cleaner’s agent.
         </p>
         <p>The cleaning contract is between the household and the cleaner. We are not a party to it. We act as a disclosed agent for the cleaner in taking payment and we are an employment agency for the purposes of the Employment Agencies Act 1973 and the Conduct of Employment Agencies and Employment Businesses Regulations 2003.</p>
         <p>By creating an account you agree to these terms. You must be 18 or over.</p>
@@ -54,14 +55,14 @@ export default function TermsPage() {
       </Section>
 
       <Section n={3} title="Paying for cleans" summary={<>During the pilot we send a card payment link after each clean. Pay it within three days. We pass the cleaner’s share on by bank transfer.</>}>
-        <p>After each completed clean we send the household a payment link for that visit, showing the cleaner’s share and our fee. Payment is due within three days of the link being sent. [VERIFY: payment provider and whether payment is taken before or after the clean once card payments are built in.]</p>
-        <p>We hold the cleaner’s share on their behalf as their agent and pay it to them within [VERIFY: number] working days of receiving it. VAT, where applicable, is charged on our fee only. [VERIFY with an accountant: VAT position of the fee and of the agency structure.]</p>
-        <p>If a household does not pay for a completed clean, we may pause their account and recover the amount owed. The cleaner is paid for completed work regardless of whether the household has paid us, provided the clean was arranged through the service. [VERIFY: whether the owner wants to carry this risk during the pilot.]</p>
+        <p>After each completed clean we send the household a payment link for that visit, showing the cleaner’s share and our fee. Payment is due within three days of the link being sent. <ToConfirm>payment provider and whether payment is taken before or after the clean once card payments are built in.</ToConfirm></p>
+        <p>We hold the cleaner’s share on their behalf as their agent and pay it to them within <ToConfirm>how many</ToConfirm> working days of receiving it. VAT, where applicable, is charged on our fee only. <ToConfirm>the VAT position of the fee and of the agency structure, with an accountant.</ToConfirm></p>
+        <p>If a household does not pay for a completed clean, we may pause their account and recover the amount owed. The cleaner is paid for completed work regardless of whether the household has paid us, provided the clean was arranged through the service. <ToConfirm>whether the owner wants to carry this risk during the pilot.</ToConfirm></p>
       </Section>
 
       <Section n={4} title="Introductions, cancelling and ending" summary={<>Ask a cleaner, they accept or decline within two days. Either side can end a slot at any time. No notice period, no fee.</>}>
         <p>A household asks a named cleaner for a named slot. The cleaner may accept or decline for any reason and is not penalised for declining. An introduction becomes a regular arrangement when accepted.</p>
-        <p>Either side may end an accepted arrangement at any time through the service. Ending takes effect from the next visit. There is no notice period and no cancellation fee. A household who cancels a single visit with less than 24 hours' notice may be asked to pay for that visit. [VERIFY: whether to apply a late-cancellation charge in the pilot.]</p>
+        <p>Either side may end an accepted arrangement at any time through the service. Ending takes effect from the next visit. There is no notice period and no cancellation fee. A household who cancels a single visit with less than 24 hours' notice may be asked to pay for that visit. <ToConfirm>whether to apply a late-cancellation charge in the pilot.</ToConfirm></p>
         <p>If a cleaner is unable to attend, we try to arrange cover from another vetted cleaner. We do not guarantee cover.</p>
       </Section>
 
@@ -93,7 +94,7 @@ export default function TermsPage() {
 
       <section className="flex flex-col gap-2 text-text-2">
         <h2 className="text-xl">Contact</h2>
-        <p>{BRAND.name}, [VERIFY: trading address], Birmingham. {BRAND.supportEmail}.</p>
+        <p>{BRAND.name}, <ToConfirm>trading address</ToConfirm>, Birmingham. {BRAND.supportEmail}.</p>
       </section>
     </main>
   );

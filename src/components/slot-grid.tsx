@@ -35,7 +35,7 @@ export function SlotGrid({
                 Window
               </th>
               {DAYS.map((d) => (
-                <th key={d.n} scope="col" className="pb-1 text-center font-bold text-text-2">
+                <th key={d.n} scope="col" className="w-1/8 pb-1 text-center font-bold text-text-2">
                   <abbr title={d.long} className="no-underline">
                     {d.short}
                   </abbr>
