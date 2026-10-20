@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
 import { env } from "@/server/env";
+import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { safeNext, SignInSchema, SignUpSchema } from "./schema";
 
@@ -31,12 +32,21 @@ function fieldErrors(issues: Array<{ path: PropertyKey[]; message: string }>): P
   return out;
 }
 
+const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
+const MINUTE = 60_000;
+
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const existing = await getSession();
   const raw = values(formData, ["email", "password", "next"]);
   if (existing) redirect(safeNext(raw.next));
   const parsed = SignInSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: { email: raw.email, next: raw.next } };
+
+  const ip = await clientKey();
+  // Per address stops one machine guessing widely; per email stops many machines guessing one account.
+  if (!allow("signin-ip", ip, 20, 15 * MINUTE) || !allow("signin-email", parsed.data.email.toLowerCase(), 8, 15 * MINUTE)) {
+    return { error: TOO_MANY, values: { email: raw.email, next: raw.next } };
+  }
 
   const user = findUserByEmail(parsed.data.email);
   const ok = user ? await verifyPassword(parsed.data.password, user.password_hash) : false;
@@ -54,6 +64,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const echo = { ...raw, password: "" };
   const parsed = SignUpSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: echo };
+
+  if (!allow("signup-ip", await clientKey(), 5, 60 * MINUTE)) return { error: TOO_MANY, values: echo };
 
   if (findUserByEmail(parsed.data.email)) {
     return { fieldErrors: { email: "There is already an account with this email. Sign in instead." }, values: echo };
