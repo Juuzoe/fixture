@@ -1,4 +1,4 @@
-// Seeds a realistic pilot: 40 cleaners, 60 households, 80 introductions, a waitlist, one admin and two test accounts.
+// Seeds a realistic pilot: 40 cleaners, 60 households, 80 introductions plus two waiting on the test cleaner, a waitlist, one admin and two test accounts.
 // Run: npm run seed            (refuses if users exist)
 //      npm run seed -- --reset (deletes the database file first)
 // Test credentials live here and nowhere else.
@@ -47,7 +47,7 @@ const HOUSEHOLD_NAMES = [
   "Matthew Hickman", "Simran Gill", "Jonathan Edgbaston", "Grace Ikande", "Neil Hadley", "Priyanka Rao", "Stephen Lacey",
   "Amelia Round", "Tariq Aziz", "Helen Marchant", "Robert Lenton", "Chloe Blakeway", "Vikram Nair", "Sarah Hollis",
   "Andrew Peplow", "Leila Haddad", "Ian Smallwood", "Bethany Cooke", "Yusuf Demir", "Megan Taylor-Gee", "Patrick Ennis",
-  "Anjali Desai", "Liam Guest", "Farida Begum",
+  "Anjali Desai", "Liam Guest", "Farida Begum", "Owen Hackett",
 ];
 const HEADLINES = [
   "Thorough, quiet, and I always do the skirting boards.",
@@ -246,6 +246,36 @@ async function main() {
         decided,
       );
       made++;
+    }
+
+    // Two requests waiting on the test cleaner, so signing in as her shows accept and decline straight away.
+    // Never from the test household, whose account stays empty for the primary task.
+    const testCleaner = cleanerIds[0]!;
+    let waiting = 0;
+    for (const h of householdIds.slice(1)) {
+      if (waiting === 2) break;
+      if (!testCleaner.districts.includes(h.district) || openPairs.has(`${h.id}:${testCleaner.id}`)) continue;
+      const slot = h.slots.find((s) => testCleaner.availability.some((a) => slotKey(a) === slotKey(s)));
+      if (!slot) continue;
+      const created = daysAgo(waiting === 0 ? 0 : 1, 6);
+      run(
+        `INSERT INTO introductions (id, household_id, cleaner_id, day, window, hours, frequency, rate_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', 'household', ?, ?, NULL)`,
+        newId(),
+        h.id,
+        testCleaner.id,
+        slot.day,
+        slot.window,
+        h.hours,
+        h.frequency,
+        testCleaner.rate,
+        NOTES[waiting + 1]!,
+        "",
+        created,
+        created,
+      );
+      openPairs.add(`${h.id}:${testCleaner.id}`);
+      waiting++;
     }
 
     // Waitlist: districts nobody covers yet.
