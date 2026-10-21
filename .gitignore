@@ -49,3 +49,7 @@ data/
 # brand build cache (the downloaded font) and proof render
 /scripts/brand/.cache/
 /scripts/brand/proof.png
+
+# deep-research working folders (the finished copies live in research/)
+/reports/
+/research_notes/
