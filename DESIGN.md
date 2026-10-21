@@ -1,14 +1,15 @@
 # DESIGN.md
 
-CONCEPT:       The agency's paper introduction card, done honestly: the cleaner's name, what they charge, where they go, when they are free, and what Fixture takes, all on one sheet.
+CONCEPT:       The agency's paper introduction card, done honestly: the pro's name, what they charge, where they go, when they are free, and what Fixture takes, all on one sheet.
+FRAME:         From October 2026, laid out after Thumbtack, the best-designed home-services marketplace in the four markets researched (research/home-services-design-and-channels.md): its homepage order (search bar with service and postcode, a trade tab strip, value props, price-anchored job cards, how it works, area links), its type ramp, 8px cards, pill buttons and pro-card anatomy. Fixture keeps its own name, hallmark, marigold, copy and the published split. Booking stays slot-first: the household names the slot before it sees a pro.
 DIRECTION:     Institutional / trustworthy structure (attribute map) with warm humanist type. Derived from two domain artifacts: the introduction card agencies hand to clients, and the tick list a cleaner leaves on the kitchen table. Not a named shelf direction; both calibration defaults (cream + serif + terracotta, and dark + acid accent) are refused.
 NEVER:         Sparkles, bubbles, droplets, mops, brooms, house outlines or leaves anywhere near the brand. Cards with drop shadows. Gradients anywhere. Uppercase tracked eyebrows. Numbered section markers. Stock photos of smiling cleaners. Stat rows ("10,000 cleans"). Em dashes. A second accent.
 
 ## Type
-display:       Bricolage Grotesque, variable (opsz, wght). Headings at 600 to 800, opsz follows size. Chosen for a grotesque with a hand in it; it is not the reflex display face.
-text:          Atkinson Hyperlegible 400 and 700. Chosen because every glyph is distinguishable at small sizes on a phone, and the audience includes older owner-occupiers. Pairs with Bricolage on the quirky-vs-sober axis.
+display:       Figtree, variable, headings at 650. A geometric humanist sans in the family of the marketplace faces (Thumbtack's Rise, Avenir); one family for everything, as Thumbtack does.
+text:          Figtree 400 and 700. The hallmark and wordmark stay Bricolage Grotesque outlines, built once into logo-paths.ts, so the brand mark does not change with the UI face.
 mono:          ui-monospace system stack. Postcodes, districts and reference numbers only.
-scale:         1.25 from 16px: 12.8 / 16 / 20 / 25 / 31.25 / 39 / 48.8. Hero display clamp(2.25rem, 1.2rem + 4vw, 3.6rem).
+scale:         The Thumbprint ramp: 14 / 16 / 20 / 22 / 28 / 36 / 48. Hero display clamp(2.5rem, 1.6rem + 3.2vw, 4rem), 48 to 64. Thumbtack's 10px size is not used.
 leading:       1.15 headings, 1.55 body, 1.4 inside tables.
 tracking:      -0.02em above 31px, 0 body, +0.04em on the one 12.8px label style (table headers).
 measure:       62ch on prose.
@@ -19,9 +20,11 @@ Hue sourced from the Marigold rubber glove (artifact ladder), H = 95. Competitor
 
 | token | value | hex | job | contrast |
 |---|---|---|---|---|
-| --bg | oklch(0.985 0.006 40) | #fef9f7 | page | |
-| --surface | oklch(0.992 0.002 40) | #fefcfb | inputs, raised rows | |
-| --surface-2 | oklch(0.955 0.010 40) | #f7eeeb | table header, quiet panels | |
+| --bg | oklch(1 0 0) | #ffffff | page | |
+| --surface | oklch(1 0 0) | #ffffff | cards, inputs | |
+| --surface-2 | oklch(0.975 0.003 40) | #f8f6f5 | table header, quiet bands | |
+| --surface-3 | oklch(0.955 0.004 40) | #f2f0ef | chips, avatars, secondary buttons | |
+| --night | oklch(0.21 0.008 40) | #1d1a19 | primary button, hero and pro bands | marigold on it 13+ |
 | --text | oklch(0.22 0.015 40) | #211815 | body | 16.6 |
 | --text-2 | oklch(0.38 0.015 40) | #4a403c | secondary | 9.6 |
 | --text-muted | oklch(0.47 0.015 40) | #635855 | labels, hints, placeholders | 6.6 (6.0 on surface-2) |
@@ -40,11 +43,11 @@ Hue sourced from the Marigold rubber glove (artifact ladder), H = 95. Competitor
 | --danger | oklch(0.50 0.17 28) | #af2b25 | rejected, declined, ended, destructive | 6.3 (5.8 on its tint); surface on it 6.4 |
 | --danger-tint | oklch(0.96 0.018 28) | #feeeeb | | |
 
-Accent roles, the complete list: primary button fill; the hallmark punch behind the F; the price figure on the landing hero and on cleaner tiles; the selected state of slot and district pickers; the active nav underline. Nowhere else.
+Accent roles, the complete list: the primary button's label (ink pill, marigold text, Thumbtack's dark-pill-light-label pattern); the accent button on the ink bands; the hallmark punch behind the F; the split bar; the selected state of slot, service and district pickers; the active tab and nav underline; tinted icon discs. Nowhere else.
 Dark mode: none in v1. color-scheme: light on :root. See Open.
 
 ## Geometry
-radius:        6px. One value: buttons, inputs, tiles, dialogs, avatars-as-squares. Not 0.625rem.
+radius:        8px for cards, inputs, panels and dialogs; full pills for buttons and chips; circles for avatars. Replaces the single 6px value (October 2026, Thumbtack frame). Buttons stay at least 44px tall, above Thumbtack's 40px.
 border:        1px --border for separation, 1px --border-strong for inputs, 2px --text for the one selected tile.
 grid:          4px base. Page gutter 16px at phone, 24px at tablet, 32px at desktop. Content max 72rem; prose 62ch.
 
@@ -155,10 +158,10 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 ## Kept
 - Light mode only. The pilot audience uses it three times; a second theme is a full verify pass for no user.
 - Blue links on a yellow-accent brand. Derived as the split-complement, documented, and the only cool tone. It is not the browser default blue.
-- Two button text colours: ink on yellow (primary) and off-white on brick (danger). Yellow cannot carry white text; the derivation says so, and the danger button must not be yellow.
+- Button colours: marigold on ink (primary), ink on marigold (accent, on dark bands), ink on grey (secondary), white on brick (danger). Yellow never carries white text.
 - The tick is drawn by hand and stays as the status and bullet glyph. It is no longer the brand mark: a tick in a rounded yellow square is every task app's icon.
 - The Vetted stamp is the one uppercase, tracked label in the app. It is a stamp, not an eyebrow, and it appears only where vetting is the point.
-- Initials in a square instead of a photo. No uploads in v1, and no SVG egg avatars.
+- Initials in a circle instead of a photo. No uploads in v1, and no SVG egg avatars. The pro card shows only true fields (reasons, real regular-household counts); no ratings until verified reviews exist.
 - Prices with the fee broken out on every tile. Busier than a single number, and the point.
 - No optimistic updates. Every mutation is a server action that redirects to the result; the button's loading state covers the wait, and the result page is the confirmation. Rollback has nothing to roll back.
 - The slot grid's checkboxes and the choice tiles' radios are visually hidden behind their tiles. They stay in the tab order and announce their full label ("Tuesday mornings, 8 to 12"); the tile is the visible state.
@@ -168,6 +171,7 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
 
 ## Open
+- Rate bands. Each service has a band the pro must set a rate inside. The October 2026 research flags a platform-set band as the clearest control signal under Uber v Aslam and recommends guidance instead of a rule. Trigger: the solicitor's review, before launch.
 - Trademark clearance for Fixture. Trigger: before any spend on signage, domain or print.
 - Payments in-app. Trigger: pilot retention at or above 60% at week 12.
 - Sign-in rate limiting. Trigger: before the first public link goes out; Caddy's rate limit on /sign-in is the cheap version.

@@ -3,6 +3,15 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
+  // Cleaning-only routes from before multi-service; old links and bookmarks keep working.
+  async redirects() {
+    return [
+      { source: "/cleaners/:id", destination: "/pros/:id", permanent: true },
+      { source: "/admin/cleaners", destination: "/admin/pros", permanent: true },
+      { source: "/admin/cleaners/:id", destination: "/admin/pros/:id", permanent: true },
+      { source: "/for-cleaners", destination: "/for-pros", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

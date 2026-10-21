@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { serviceById } from "@/lib/services";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
@@ -16,11 +17,11 @@ import { sortDistricts } from "@/lib/postcode";
 import { DAYS, slotShort, WINDOWS } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Vet a cleaner" };
+export const metadata: Metadata = { title: "Vet a pro" };
 
-export default async function AdminCleaner({ params, searchParams }: PageProps<"/admin/cleaners/[id]">) {
+export default async function AdminPro({ params, searchParams }: PageProps<"/admin/pros/[id]">) {
   const { id } = await params;
-  await requireUser(`/admin/cleaners/${id}`);
+  await requireUser(`/admin/pros/${id}`);
   const c = getCleanerProfile(id);
   if (!c) notFound();
   const sp = await searchParams;
@@ -34,7 +35,7 @@ export default async function AdminCleaner({ params, searchParams }: PageProps<"
           <Avatar name={c.name} size="lg" />
           <div className="flex flex-col gap-1">
             <p className="text-xs tracking-label text-text-2">
-              <Link href="/admin/cleaners">Cleaners</Link>
+              <Link href="/admin/pros">Pros</Link>
             </p>
             <h1 className="text-3xl">{c.name}</h1>
             <p className="text-text-2">{c.headline || "No headline yet"}</p>
@@ -57,7 +58,7 @@ export default async function AdminCleaner({ params, searchParams }: PageProps<"
           <dt className="font-bold">Joined</dt>
           <dd>{formatDate(c.created_at)}</dd>
           <dt className="font-bold">Rate</dt>
-          <dd className="tnum">{formatPence(c.rate_pence)} an hour to them</dd>
+          <dd className="tnum">{c.services.map((o) => `${serviceById(o.id).name} ${formatPence(o.rate_pence)}`).join("; ") || "None set"}, an hour to them</dd>
           <dt className="font-bold">Experience</dt>
           <dd>{c.years_experience} years</dd>
           <dt className="font-bold">Lives in</dt>
@@ -87,7 +88,7 @@ export default async function AdminCleaner({ params, searchParams }: PageProps<"
 
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Introductions</h2>
-          <Table status={intros.length ? "ready" : "empty"} loading={null} error={null} caption="This cleaner’s introductions" empty={<p className="text-text-2">None yet.</p>}>
+          <Table status={intros.length ? "ready" : "empty"} loading={null} error={null} caption="This pro’s introductions" empty={<p className="text-text-2">None yet.</p>}>
             <THead>
               <tr>
                 <Th>Household</Th>
@@ -121,7 +122,7 @@ export default async function AdminCleaner({ params, searchParams }: PageProps<"
         <p className="text-text-2">Approve only after seeing ID, the DBS certificate and the insurance schedule in person.</p>
         <form action={decideCleaner} className="flex flex-col gap-4">
           <input type="hidden" name="cleanerId" value={c.user_id} />
-          <Field label="Reason" hint="Shown to the cleaner for pause and reject. Keep it plain." optional>
+          <Field label="Reason" hint="Shown to the pro for pause and reject. Keep it plain." optional>
             {(a) => <Textarea {...a} name="reason" rows={3} maxLength={300} />}
           </Field>
           <div className="flex flex-col gap-2">

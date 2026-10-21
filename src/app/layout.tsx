@@ -1,20 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
 import { THEME_COLOR } from "@/styles/theme";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
-  axes: ["opsz", "wdth"],
-  display: "swap",
-});
-
-const atkinson = Atkinson_Hyperlegible({
-  variable: "--font-atkinson",
-  subsets: ["latin"],
-  weight: ["400", "700"],
   display: "swap",
 });
 
@@ -33,7 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" data-scroll-behavior="smooth" className={`${bricolage.variable} ${atkinson.variable} h-full`}>
+    <html lang="en-GB" data-scroll-behavior="smooth" className={`${figtree.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

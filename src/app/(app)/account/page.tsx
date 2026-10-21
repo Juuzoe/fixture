@@ -52,11 +52,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl">Your home</h1>
-        <p className="text-text-2">What cleaners see on a request, and what we match on.</p>
+        <p className="text-text-2">What pros see on a request, and what we match on.</p>
       </header>
       {welcome ? (
         <Notice tone="info" title={`Welcome, ${user.name.split(" ")[0]}.`}>
-          Tick the windows a clean could happen in and save. Then Find a cleaner shows only people who cover {profile?.district || "your district"} and are free then.
+          Tick the windows the work could happen in and save. Then Find a pro shows only people who cover {profile?.district || "your district"} and are free then.
         </Notice>
       ) : null}
       <HouseholdForm profile={profile} next={next ?? (welcome ? "/find" : undefined)} />

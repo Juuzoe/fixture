@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { serviceById } from "@/lib/services";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/button";
@@ -45,16 +46,18 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {sp.sent ? <Notice tone="ok" title={`Sent to ${intro.cleaner_name}.`}>They answer within two days. You will see it here and on your home.</Notice> : null}
         {sp.accepted ? <Notice tone="ok" title="Accepted.">Numbers are now shown on both sides. Agree the first visit by text or a call.</Notice> : null}
         {sp.declined ? <Notice tone="info" title="Declined.">The household can ask someone else straight away.</Notice> : null}
-        {sp.withdrawn ? <Notice tone="info" title="Withdrawn.">The cleaner has been told it is no longer needed.</Notice> : null}
+        {sp.withdrawn ? <Notice tone="info" title="Withdrawn.">The pro has been told it is no longer needed.</Notice> : null}
         {sp.ended ? <Notice tone="info" title="Ended.">The slot stops from the next visit.</Notice> : null}
         {sp.already ? <Notice tone="info" title="You had already asked.">This is the request that is still open.</Notice> : null}
 
         <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
+          <dt className="font-bold">Service</dt>
+          <dd>{serviceById(intro.service).name}</dd>
           <dt className="font-bold">Slot</dt>
           <dd>{slot}</dd>
           <dt className="font-bold">Visit</dt>
           <dd>
-            {hoursLabel(intro.hours)} {frequencyLabel(intro.frequency)}
+            {hoursLabel(intro.hours)}, {frequencyLabel(intro.frequency)}
           </dd>
           <dt className="font-bold">Where</dt>
           <dd>
@@ -108,7 +111,7 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {intro.status === "accepted" ? <EndForm id={intro.id} otherName={other.split(" ")[0]} slot={slot} /> : null}
         {intro.status === "declined" && !isCleaner ? (
           <p className="text-text-2">
-            <Link href="/find">Find another cleaner</Link> who is free then.
+            <Link href={`/find?service=${intro.service}`}>Find another pro</Link> who is free then.
           </p>
         ) : null}
       </aside>

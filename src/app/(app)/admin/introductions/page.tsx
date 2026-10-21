@@ -6,6 +6,7 @@ import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { listAllIntroductions, type IntroductionStatus } from "@/features/introductions";
 import { daysSince, formatDateTime, relativeTime } from "@/lib/dates";
 import { formatPence } from "@/lib/money";
+import { serviceById } from "@/lib/services";
 import { slotShort } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
 
@@ -54,12 +55,13 @@ export default async function AdminIntroductions({ searchParams }: PageProps<"/a
         loading={null}
         error={null}
         caption="All introductions"
-        empty={totalUnfiltered ? <NoMatches what="introductions" filters={status ? [`Status: ${statusWord(status)}`] : []} total={totalUnfiltered} clearHref="/admin/introductions" /> : <EmptyState title="No introductions yet.">They appear when a household asks a cleaner, or when you introduce from a board.</EmptyState>}
+        empty={totalUnfiltered ? <NoMatches what="introductions" filters={status ? [`Status: ${statusWord(status)}`] : []} total={totalUnfiltered} clearHref="/admin/introductions" /> : <EmptyState title="No introductions yet.">They appear when a household asks a pro, or when you introduce from a board.</EmptyState>}
       >
         <THead>
           <tr>
             <Th>Household</Th>
-            <Th>Cleaner</Th>
+            <Th>Pro</Th>
+            <Th>Service</Th>
             <Th>Slot</Th>
             <Th numeric>Hours</Th>
             <Th numeric>Rate</Th>
@@ -77,8 +79,9 @@ export default async function AdminIntroductions({ searchParams }: PageProps<"/a
                 <span className="block font-mono text-xs text-muted">{i.household_district}</span>
               </Td>
               <Td>
-                <Link href={`/admin/cleaners/${i.cleaner_id}`}>{i.cleaner_name}</Link>
+                <Link href={`/admin/pros/${i.cleaner_id}`}>{i.cleaner_name}</Link>
               </Td>
+              <Td>{serviceById(i.service).short}</Td>
               <Td>{slotShort({ day: i.day, window: i.window })}</Td>
               <Td numeric>{i.hours}</Td>
               <Td numeric>{formatPence(i.rate_pence)}</Td>

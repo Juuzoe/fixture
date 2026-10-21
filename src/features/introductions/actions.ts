@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAuth } from "@/server/auth/session";
-import { FrequencySchema, HoursSchema, slotKey, type Slot } from "@/lib/slots";
+import { isServiceId, rateFor, serviceById, type Service, type ServiceId } from "@/lib/services";
+import { FrequencySchema, HoursSchema, slotKey, type Frequency, type Slot } from "@/lib/slots";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households/queries";
 import { getPublicCleaner } from "@/features/cleaners/queries";
 import { createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
@@ -18,8 +19,18 @@ function parseSlotKey(k: string): Slot {
   return { day: Number(m[1]) as Slot["day"], window: m[2] as Slot["window"] };
 }
 
+const ServiceSchema = z.string().refine(isServiceId, "Pick a service").transform((v) => v as ServiceId);
+
+/** A visit shape the service allows: hours inside its band, a rhythm it offers. */
+function shapeError(s: Service, hours: number, frequency: Frequency): Partial<Record<string, string>> | null {
+  if (hours < s.hours.min || hours > s.hours.max) return { hours: `${s.name} visits are ${s.hours.min} to ${s.hours.max} hours` };
+  if (!s.frequencies.includes(frequency)) return { frequency: `${s.name} is not booked that way` };
+  return null;
+}
+
 const AskSchema = z.object({
   cleanerId: z.string().min(1),
+  service: ServiceSchema,
   slot: SlotKey,
   hours: z.coerce.number().pipe(HoursSchema),
   frequency: FrequencySchema,
@@ -30,6 +41,7 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   const user = await requireAuth("household");
   const raw = {
     cleanerId: String(formData.get("cleanerId") ?? ""),
+    service: String(formData.get("service") ?? ""),
     slot: String(formData.get("slot") ?? ""),
     hours: String(formData.get("hours") ?? ""),
     frequency: String(formData.get("frequency") ?? ""),
@@ -43,8 +55,13 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   }
   const profile = getHouseholdProfile(user.id);
   if (!isHouseholdReady(profile)) return { error: "Tell us your postcode and a slot first, on Your home.", values: raw };
+  const service = serviceById(parsed.data.service);
+  const shape = shapeError(service, parsed.data.hours, parsed.data.frequency);
+  if (shape) return { fieldErrors: shape, values: raw };
   const cleaner = getPublicCleaner(parsed.data.cleanerId);
-  if (!cleaner) return { error: "This cleaner is not taking introductions right now.", values: raw };
+  if (!cleaner) return { error: "This pro is not taking introductions right now.", values: raw };
+  const ratePence = rateFor(cleaner.services, service.id);
+  if (ratePence === undefined) return { error: `${cleaner.name} does not do ${service.name.toLowerCase()}.`, values: raw };
   if (!cleaner.districts.includes(profile.district) && cleaner.home_district !== profile.district) {
     return { error: `${cleaner.name} does not cover ${profile.district}.`, values: raw };
   }
@@ -52,16 +69,17 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   if (!cleaner.availability.some((a) => slotKey(a) === slotKey(slot))) {
     return { fieldErrors: { slot: `${cleaner.name} is not free then. Pick one of the windows marked free.` }, values: raw };
   }
-  const open = findOpenBetween(user.id, cleaner.user_id);
+  const open = findOpenBetween(user.id, cleaner.user_id, service.id);
   if (open) redirect(`/introductions/${open.id}?already=1`);
   const id = createIntroduction({
     householdId: user.id,
     cleanerId: cleaner.user_id,
+    service: service.id,
     day: slot.day,
     window: slot.window,
     hours: parsed.data.hours,
     frequency: parsed.data.frequency,
-    ratePence: cleaner.rate_pence,
+    ratePence,
     note: parsed.data.note,
     createdBy: "household",
   });
@@ -107,6 +125,7 @@ export async function endIntroduction(formData: FormData): Promise<void> {
 const BoardSchema = z.object({
   householdId: z.string().min(1),
   cleanerId: z.string().min(1),
+  service: ServiceSchema,
   slot: SlotKey,
   hours: z.coerce.number().pipe(HoursSchema),
   frequency: FrequencySchema,
@@ -118,6 +137,7 @@ export async function introduceFromBoard(formData: FormData): Promise<void> {
   const parsed = BoardSchema.safeParse({
     householdId: formData.get("householdId"),
     cleanerId: formData.get("cleanerId"),
+    service: formData.get("service"),
     slot: formData.get("slot"),
     hours: formData.get("hours"),
     frequency: formData.get("frequency"),
@@ -126,18 +146,23 @@ export async function introduceFromBoard(formData: FormData): Promise<void> {
   const { householdId, cleanerId } = parsed.data;
   const cleaner = getPublicCleaner(cleanerId);
   const household = getHouseholdProfile(householdId);
-  if (!cleaner || !household) throw new Error("Household or cleaner missing");
-  const open = findOpenBetween(householdId, cleanerId);
+  if (!cleaner || !household) throw new Error("Household or pro missing");
+  const service = serviceById(parsed.data.service);
+  if (shapeError(service, parsed.data.hours, parsed.data.frequency)) throw new Error("That visit shape does not fit the service");
+  const ratePence = rateFor(cleaner.services, service.id);
+  if (ratePence === undefined) throw new Error("This pro does not offer that service");
+  const open = findOpenBetween(householdId, cleanerId, service.id);
   if (open) redirect(`/admin/match/${householdId}?already=${open.id}`);
   const slot = parseSlotKey(parsed.data.slot);
   const id = createIntroduction({
     householdId,
     cleanerId,
+    service: service.id,
     day: slot.day,
     window: slot.window,
     hours: parsed.data.hours,
     frequency: parsed.data.frequency,
-    ratePence: cleaner.rate_pence,
+    ratePence,
     note: "",
     createdBy: "admin",
   });

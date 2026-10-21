@@ -18,6 +18,12 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-night: var(--night);
+  --color-night-hover: var(--night-hover);
+  --color-night-fg: var(--night-fg);
+  --color-on-night: var(--on-night);
+  --color-on-night-2: var(--on-night-2);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-muted: var(--text-muted);
@@ -51,13 +57,13 @@
   --text-xl: var(--fs-xl);
   --text-xl--line-height: 1.25;
   --text-2xl: var(--fs-2xl);
-  --text-2xl--line-height: var(--lh-tight);
+  --text-2xl--line-height: 1.28;
   --text-3xl: var(--fs-3xl);
   --text-3xl--line-height: var(--lh-tight);
   --text-4xl: var(--fs-4xl);
   --text-4xl--line-height: 1.05;
   --text-hero: var(--fs-hero);
-  --text-hero--line-height: 1.02;
+  --text-hero--line-height: 1.05;
 
   --leading-tight: var(--lh-tight);
   --leading-body: var(--lh-body);
@@ -91,7 +97,7 @@
   }
   h1, h2, h3 {
     font-family: var(--ff-display);
-    font-weight: 700;
+    font-weight: var(--fw-heading);
     line-height: var(--lh-tight);
     letter-spacing: var(--ls-display);
     text-wrap: balance;
@@ -130,7 +136,7 @@
   table { border-collapse: collapse; }
   th { text-align: left; font-weight: 700; }
   dialog { color: var(--text); }
-  dialog::backdrop { background: oklch(0.22 0.015 40 / 0.45); }
+  dialog::backdrop { background: oklch(0.21 0.008 40 / 0.45); }
   hr { border: 0; border-top: var(--border-w) solid var(--border); }
   summary { list-style: none; }
   summary::-webkit-details-marker { display: none; }

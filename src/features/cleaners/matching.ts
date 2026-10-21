@@ -1,12 +1,13 @@
 // Pure. No database, no framework. The ranking a household sees on /find and the admin sees on the board.
 import { areaOf } from "../../lib/postcode.ts";
+import { rateFor, type ServiceId, type ServiceOffer } from "../../lib/services.ts";
 import { slotKey, type Frequency, type Slot } from "../../lib/slots.ts";
 
 export type MatchCleaner = {
   id: string;
   name: string;
   headline: string;
-  rate_pence: number;
+  services: ServiceOffer[];
   home_district: string;
   districts: string[];
   availability: Slot[];
@@ -15,11 +16,12 @@ export type MatchCleaner = {
 };
 
 export type MatchQuery = {
+  service: ServiceId;
   district: string;
   slots: Slot[];
   hours: number;
   frequency: Frequency;
-  /** The most the household will pay the cleaner per hour, in pence. Undefined means no limit. */
+  /** The most the household will pay the pro per hour, in pence. Undefined means no limit. */
   maxRatePence?: number;
 };
 
@@ -27,6 +29,8 @@ export type MatchParts = { coverage: number; availability: number; rate: number;
 
 export type Match = {
   cleaner: MatchCleaner;
+  /** The pro's rate for the service asked for, in pence per hour. */
+  ratePence: number;
   /** 0 to 100 */
   score: number;
   parts: MatchParts;
@@ -54,13 +58,15 @@ export function rankCleaners(query: MatchQuery, cleaners: MatchCleaner[], opts: 
     if (m) out.push(m);
   }
   return out.sort(
-    (a, b) => b.score - a.score || a.cleaner.rate_pence - b.cleaner.rate_pence || a.cleaner.name.localeCompare(b.cleaner.name),
+    (a, b) => b.score - a.score || a.ratePence - b.ratePence || a.cleaner.name.localeCompare(b.cleaner.name),
   );
 }
 
 export function scoreOne(query: MatchQuery, c: MatchCleaner, opts: MatchOptions = {}): Match | null {
   if (c.status !== "approved") return null;
-  if (query.maxRatePence !== undefined && c.rate_pence > query.maxRatePence) return null;
+  const ratePence = rateFor(c.services, query.service);
+  if (ratePence === undefined) return null;
+  if (query.maxRatePence !== undefined && ratePence > query.maxRatePence) return null;
 
   const district = query.district.toUpperCase();
   const reasons: string[] = [];
@@ -106,6 +112,7 @@ export function scoreOne(query: MatchQuery, c: MatchCleaner, opts: MatchOptions 
   const raw = coverage + availability + rate + experience;
   return {
     cleaner: c,
+    ratePence,
     score: Math.round((raw / MAX_RAW) * 100),
     parts: { coverage, availability, rate, experience },
     reasons,

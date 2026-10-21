@@ -13,13 +13,15 @@ import { getHouseholdProfile, isHouseholdReady } from "@/features/households";
 import { AskForm, findOpenBetween } from "@/features/introductions";
 import { districtLabel } from "@/lib/districts";
 import { sortDistricts } from "@/lib/postcode";
+import { formatPence, pricePerHourPence, visitPricePence } from "@/lib/money";
+import { hoursOptions, parseServiceParam, rateFor, serviceById } from "@/lib/services";
 import { DAYS, WINDOWS, type Frequency } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Cleaner" };
+export const metadata: Metadata = { title: "Pro profile" };
 
-export default async function CleanerPage({ params, searchParams }: PageProps<"/cleaners/[id]">) {
-  const user = await requireUser(`/cleaners/${(await params).id}`);
+export default async function ProPage({ params, searchParams }: PageProps<"/pros/[id]">) {
+  const user = await requireUser(`/pros/${(await params).id}`);
   if (user.role === "cleaner") return <Forbidden requiredRole="household" />;
   const { id } = await params;
   const cleaner = getPublicCleaner(id);
@@ -27,9 +29,19 @@ export default async function CleanerPage({ params, searchParams }: PageProps<"/
 
   const sp = await searchParams;
   const profile = user.role === "household" ? getHouseholdProfile(user.id) : null;
-  const hours = Number(sp.hours) || profile?.hours || 2.5;
-  const frequency: Frequency = sp.frequency === "fortnightly" ? "fortnightly" : sp.frequency === "weekly" ? "weekly" : (profile?.frequency ?? "weekly");
-  const open = user.role === "household" ? findOpenBetween(user.id, cleaner.user_id) : null;
+  // The service asked for, or the first one this pro offers if they do not offer it.
+  const asked = parseServiceParam(sp.service);
+  const service = rateFor(cleaner.services, asked.id) !== undefined ? asked : serviceById(cleaner.services[0]?.id ?? "cleaning");
+  const ratePence = rateFor(cleaner.services, service.id) ?? cleaner.rate_pence;
+  const askedHours = Number(sp.hours);
+  const hours = hoursOptions(service).includes(askedHours) ? askedHours : service.id === "cleaning" && profile ? profile.hours : service.hours.default;
+  const askedFrequency = String(sp.frequency ?? "") as Frequency;
+  const frequency: Frequency = service.frequencies.includes(askedFrequency)
+    ? askedFrequency
+    : profile && service.frequencies.includes(profile.frequency)
+      ? profile.frequency
+      : service.defaultFrequency;
+  const open = user.role === "household" ? findOpenBetween(user.id, cleaner.user_id, service.id) : null;
   const first = cleaner.name.split(" ")[0];
   const coversYou = profile ? cleaner.districts.includes(profile.district) || cleaner.home_district === profile.district : false;
 
@@ -45,23 +57,50 @@ export default async function CleanerPage({ params, searchParams }: PageProps<"/
             </div>
             <p className="text-lg text-text-2">{cleaner.headline}</p>
             <p className="text-text-2">
-              Lives in {districtLabel(cleaner.home_district)}. {cleaner.years_experience} {cleaner.years_experience === 1 ? "year" : "years"} cleaning homes.
+              Lives in {districtLabel(cleaner.home_district)}. {cleaner.years_experience} {cleaner.years_experience === 1 ? "year" : "years"} doing this work.
             </p>
           </div>
         </header>
 
         {cleaner.bio ? <p className="measure whitespace-pre-line text-text">{cleaner.bio}</p> : null}
 
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Services and prices</h2>
+          <ul className="flex flex-col divide-y divide-border rounded border border-border">
+            {cleaner.services.map((o) => {
+              const s = serviceById(o.id);
+              const on = s.id === service.id;
+              return (
+                <li key={o.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${on ? "bg-accent-tint" : ""}`}>
+                  <span className="flex flex-col">
+                    <span className="font-bold">{s.name}</span>
+                    <span className="tnum text-xs text-text-2">
+                      {formatPence(pricePerHourPence(o.rate_pence))} an hour, {formatPence(o.rate_pence)} of it to {first}. A typical {s.hours.default}-hour visit is {formatPence(visitPricePence(o.rate_pence, s.hours.default))}.
+                    </span>
+                  </span>
+                  {on ? (
+                    <span className="text-xs font-bold">Asking for this</span>
+                  ) : (
+                    <Link href={`/pros/${cleaner.user_id}?service=${s.id}`} className="text-xs">
+                      Ask for this instead
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
         <section className="flex flex-col gap-2">
           <h2 className="text-xl">Vetted</h2>
           <ul className="flex flex-wrap gap-2">
-            <li className="inline-flex items-center gap-2 rounded border border-border px-3 py-1">
-              <Tick size={16} className="text-ok" /> ID checked in person
+            <li className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1">
+              <Tick size={16} className="text-ok" /> ID and right to work checked in person
             </li>
-            <li className="inline-flex items-center gap-2 rounded border border-border px-3 py-1">
+            <li className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1">
               Basic DBS <Status kind={cleaner.dbs_status} />
             </li>
-            <li className="inline-flex items-center gap-2 rounded border border-border px-3 py-1">
+            <li className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1">
               Liability insurance <Status kind={cleaner.insurance_status} />
             </li>
           </ul>
@@ -71,7 +110,7 @@ export default async function CleanerPage({ params, searchParams }: PageProps<"/
           <h2 className="text-xl">Districts</h2>
           <ul className="flex flex-wrap gap-2">
             {sortDistricts(cleaner.districts).map((d) => (
-              <li key={d} className={`rounded px-3 py-1 font-mono ${profile?.district === d ? "bg-accent-tint text-accent-ink" : "bg-surface-2"}`}>
+              <li key={d} className={`rounded-full px-3 py-1 font-mono ${profile?.district === d ? "bg-accent-tint text-accent-ink" : "bg-surface-3"}`}>
                 {districtLabel(d)}
               </li>
             ))}
@@ -79,7 +118,7 @@ export default async function CleanerPage({ params, searchParams }: PageProps<"/
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl">Free for a regular slot</h2>
+          <h2 className="text-xl">When {first} is free</h2>
           <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
             {DAYS.map((d) => {
               const w = WINDOWS.filter((x) => cleaner.availability.some((a) => a.day === d.n && a.window === x.id));
@@ -96,30 +135,32 @@ export default async function CleanerPage({ params, searchParams }: PageProps<"/
       </article>
 
       <aside className="flex h-fit flex-col gap-6 rounded border border-border bg-surface p-6 lg:sticky lg:top-24">
-        {user.role === "admin" || open || !isHouseholdReady(profile) || !coversYou ? <PriceSplit ratePence={cleaner.rate_pence} hours={hours} frequency={frequency} /> : null}
+        {user.role === "admin" || open || !isHouseholdReady(profile) || !coversYou ? <PriceSplit ratePence={ratePence} hours={hours} frequency={frequency} who={first} /> : null}
         {user.role === "admin" ? (
           <p className="text-text-2">
-            Admin view. <Link href={`/admin/cleaners/${cleaner.user_id}`}>Open the vetting page</Link>.
+            Admin view. <Link href={`/admin/pros/${cleaner.user_id}`}>Open the vetting page</Link>.
           </p>
         ) : open ? (
-          <Notice tone="info" title={open.status === "accepted" ? `${first} is already your cleaner.` : `You have already asked ${first}.`}>
+          <Notice tone="info" title={open.status === "accepted" ? `${first} is already your ${service.pro}.` : `You have already asked ${first}.`}>
             <Link href={`/introductions/${open.id}`}>Open that introduction</Link>
           </Notice>
         ) : !isHouseholdReady(profile) ? (
           <Notice tone="warn" title="Set your slots first.">
-            <Link href={`/account?next=/cleaners/${cleaner.user_id}`}>Two minutes on Your home</Link>, then you can ask {first}.
+            <Link href={`/account?next=${encodeURIComponent(`/pros/${cleaner.user_id}?service=${service.id}`)}`}>Two minutes on Your home</Link>, then you can ask {first}.
           </Notice>
         ) : !coversYou ? (
           <Notice tone="warn" title={`${first} does not cover ${profile.district}.`}>
-            <LinkButton href="/find" variant="secondary" size="sm">
-              Back to cleaners who do
+            <LinkButton href={`/find?service=${service.id}`} variant="secondary" size="sm">
+              Back to {service.pros} who do
             </LinkButton>
           </Notice>
         ) : (
           <AskForm
+            key={service.id}
             cleanerId={cleaner.user_id}
             cleanerName={first}
-            ratePence={cleaner.rate_pence}
+            serviceId={service.id}
+            ratePence={ratePence}
             householdSlots={profile.slots}
             cleanerAvailability={cleaner.availability}
             defaultHours={hours}

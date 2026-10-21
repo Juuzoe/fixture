@@ -14,3 +14,13 @@ export { default as IconMenu2 } from "@tabler/icons-react/dist/esm/icons/IconMen
 export { default as IconPlayerPause } from "@tabler/icons-react/dist/esm/icons/IconPlayerPause.mjs";
 export { default as IconSearch } from "@tabler/icons-react/dist/esm/icons/IconSearch.mjs";
 export { default as IconX } from "@tabler/icons-react/dist/esm/icons/IconX.mjs";
+export { default as IconBucket } from "@tabler/icons-react/dist/esm/icons/IconBucket.mjs";
+export { default as IconIroning } from "@tabler/icons-react/dist/esm/icons/IconIroning.mjs";
+export { default as IconPackage } from "@tabler/icons-react/dist/esm/icons/IconPackage.mjs";
+export { default as IconShieldCheck } from "@tabler/icons-react/dist/esm/icons/IconShieldCheck.mjs";
+export { default as IconShovel } from "@tabler/icons-react/dist/esm/icons/IconShovel.mjs";
+export { default as IconSpray } from "@tabler/icons-react/dist/esm/icons/IconSpray.mjs";
+export { default as IconTool } from "@tabler/icons-react/dist/esm/icons/IconTool.mjs";
+export { default as IconReceipt2 } from "@tabler/icons-react/dist/esm/icons/IconReceipt2.mjs";
+export { default as IconUserCheck } from "@tabler/icons-react/dist/esm/icons/IconUserCheck.mjs";
+export { default as IconWindow } from "@tabler/icons-react/dist/esm/icons/IconWindow.mjs";

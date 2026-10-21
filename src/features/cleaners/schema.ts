@@ -1,7 +1,21 @@
 import { z } from "zod";
-import { RATE_MAX_PENCE, RATE_MIN_PENCE, RATE_STEP_PENCE } from "@/lib/brand";
+import { RATE_STEP_PENCE } from "@/lib/brand";
+import { formatPence } from "@/lib/money";
+import { isServiceId, serviceById, type ServiceId } from "@/lib/services";
 import { SlotSchema } from "@/lib/slots";
 import { isDistrict } from "@/lib/postcode";
+
+/** One service a pro offers, at a rate inside that service's band. */
+export const OfferSchema = z
+  .object({ id: z.string().refine(isServiceId).transform((v) => v as ServiceId), rate_pence: z.coerce.number().int() })
+  .superRefine((o, ctx) => {
+    const s = serviceById(o.id);
+    if (o.rate_pence < s.rate.min || o.rate_pence > s.rate.max) {
+      ctx.addIssue({ code: "custom", message: `${s.name} rates run from ${formatPence(s.rate.min)} to ${formatPence(s.rate.max)}` });
+    } else if (o.rate_pence % RATE_STEP_PENCE !== 0) {
+      ctx.addIssue({ code: "custom", message: "Rates go up in 50p steps" });
+    }
+  });
 
 const DistrictCode = z.string().trim().toUpperCase().refine(isDistrict, "Districts look like B15 or WS9");
 
@@ -9,12 +23,7 @@ export const CleanerProfileSchema = z.object({
   headline: z.string().trim().min(10, "A line households will read first, 10 characters or more").max(80, "80 characters at most"),
   bio: z.string().trim().max(600, "600 characters at most").default(""),
   years_experience: z.coerce.number().int().min(0).max(40),
-  rate_pence: z.coerce
-    .number()
-    .int()
-    .min(RATE_MIN_PENCE, `The band starts at £${(RATE_MIN_PENCE / 100).toFixed(2)}`)
-    .max(RATE_MAX_PENCE, `The band ends at £${(RATE_MAX_PENCE / 100).toFixed(2)}`)
-    .refine((p) => p % RATE_STEP_PENCE === 0, "Rates go up in 50p steps"),
+  services: z.array(OfferSchema).min(1, "Tick at least one service you offer"),
   home_district: DistrictCode,
   districts: z.array(DistrictCode).min(1, "Tick at least one district").max(25, "25 districts at most"),
   availability: z.array(SlotSchema).min(1, "Tick at least one window you are free"),

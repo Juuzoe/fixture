@@ -1,4 +1,5 @@
-// Seeds a realistic pilot: 40 cleaners, 60 households, 80 introductions plus two waiting on the test cleaner, a waitlist, one admin and two test accounts.
+// Seeds a realistic pilot: 40 cleaners and 16 trade pros, 60 households, 80 introductions plus two waiting on the test cleaner,
+// a waitlist, one admin and two test accounts.
 // Run: npm run seed            (refuses if users exist)
 //      npm run seed -- --reset (deletes the database file first)
 // Test credentials live here and nowhere else.
@@ -8,6 +9,7 @@ import { db, one, run, transaction } from "../src/server/db/connection.ts";
 import { hashPassword } from "../src/server/auth/password.ts";
 import { newId } from "../src/lib/ids.ts";
 import { LAUNCH_DISTRICTS } from "../src/lib/districts.ts";
+import { hoursOptions, rateOptions, serviceById, type ServiceId, type ServiceOffer } from "../src/lib/services.ts";
 import { slotKey, type Slot } from "../src/lib/slots.ts";
 
 const DB_PATH = resolve(process.env.DATABASE_PATH ?? "./data/app.db");
@@ -38,6 +40,37 @@ const CLEANER_NAMES = [
   "Oluwaseun Bello", "Lisa Hemming", "Rukhsana Malik", "Jade Winterton", "Agata Sobczak", "Janet Follows", "Safia Noor",
   "Karen Tipton", "Esther Mensah", "Nicola Astbury", "Hayley Coombes",
 ];
+/** Pros who do something other than cleaning, with what they offer. */
+const TRADE_PROS: Array<{ name: string; services: ServiceId[] }> = [
+  { name: "Tomasz Wójcik", services: ["handyman", "assembly"] },
+  { name: "Darren Cartwright", services: ["handyman"] },
+  { name: "Andrii Kovalenko", services: ["handyman", "assembly"] },
+  { name: "Imran Siddiqui", services: ["handyman"] },
+  { name: "Lee Parkes", services: ["handyman", "gardening"] },
+  { name: "Mihai Popescu", services: ["handyman", "assembly"] },
+  { name: "Bogdan Ionescu", services: ["assembly"] },
+  { name: "Kieran Doyle", services: ["assembly", "handyman"] },
+  { name: "Yaroslav Shevchenko", services: ["assembly"] },
+  { name: "Gareth Bowen", services: ["gardening"] },
+  { name: "Oksana Melnyk", services: ["gardening", "windows"] },
+  { name: "Winston Campbell", services: ["gardening"] },
+  { name: "Ruth Ashby", services: ["gardening"] },
+  { name: "Craig Mullins", services: ["windows"] },
+  { name: "Paweł Nowicki", services: ["windows", "gardening"] },
+  { name: "Sanjay Patel", services: ["windows"] },
+];
+const TRADE_HEADLINES: Record<Exclude<ServiceId, "cleaning" | "deep-clean" | "ironing">, string[]> = {
+  handyman: ["Shelves level first time, and I hoover up after.", "Twenty years of small jobs. If I cannot fix it I say so.", "Doors, handles, sealant, curtain poles: the list you have been putting off."],
+  assembly: ["Wardrobes up and fixed to the wall, cardboard flattened.", "I have built every IKEA wardrobe there is, some twice.", "Beds, desks and cots, built square and solid."],
+  gardening: ["Regular tidies and the big autumn clear-up.", "Proper edging, clean borders, nothing left on the path.", "I know a weed from a seedling, and I ask before I cut."],
+  windows: ["Water-fed pole, streak-free, every four weeks.", "Frames and sills done too, not just the glass.", "Ground floor inside and out, upstairs with the pole."],
+};
+
+/** A rate inside the service's band, drawn the same way every reseed. */
+function rateIn(id: ServiceId): number {
+  return pick(rateOptions(serviceById(id)));
+}
+
 const HOUSEHOLD_NAMES = [
   "Tom Whitehouse", "Ravinder Sandhu", "Eleanor Fitch", "Jamal Hussain", "Charlotte Beddoes", "Oliver Pountney", "Meera Patel",
   "Daniel Okonkwo", "Hannah Bissell", "Mark Frearson", "Aisha Rahman", "George Tipping", "Rebecca Stanley", "Kwame Asante",
@@ -129,7 +162,7 @@ async function main() {
     shared: await hashPassword("fixture-seed-2026"),
   };
 
-  const cleanerIds: Array<{ id: string; home: string; districts: string[]; availability: Slot[]; rate: number; status: string }> = [];
+  const cleanerIds: Array<{ id: string; home: string; districts: string[]; availability: Slot[]; offers: ServiceOffer[]; status: string }> = [];
   const householdIds: Array<{ id: string; district: string; slots: Slot[]; hours: number; frequency: "weekly" | "fortnightly" }> = [];
 
   transaction(() => {
@@ -149,19 +182,28 @@ async function main() {
         ? [{ day: 2, window: "am" }, { day: 2, window: "pm" }, { day: 3, window: "am" }, { day: 4, window: "am" }, { day: 5, window: "am" }]
         : randomSlots(3, 10);
       const rate = isTest ? 1450 : pick([1350, 1400, 1400, 1450, 1450, 1450, 1500, 1500, 1550, 1600, 1650]);
+      // Most cleaners also take deep cleans; some do ironing in the same visit.
+      const offers: ServiceOffer[] = isTest
+        ? [{ id: "cleaning", rate_pence: 1450 }, { id: "deep-clean", rate_pence: 1650 }, { id: "ironing", rate_pence: 1400 }]
+        : [
+            { id: "cleaning", rate_pence: rate },
+            ...(chance(0.55) ? [{ id: "deep-clean" as const, rate_pence: Math.min(1900, Math.max(1500, rate + 200)) }] : []),
+            ...(chance(0.3) ? [{ id: "ironing" as const, rate_pence: rate }] : []),
+          ];
       const years = isTest ? 6 : int(0, 14);
       const dbs = status === "approved" || status === "paused" ? "held" : pick(["none", "applied", "held"] as const);
       const ins = status === "approved" || status === "paused" ? "held" : chance(0.5) ? "held" : "none";
       const created = daysAgo(int(5, 110));
       run("INSERT INTO users (id, email, password_hash, role, name, phone, created_at, updated_at) VALUES (?, ?, ?, 'cleaner', ?, ?, ?, ?)", id, email, isTest ? hashes.cleaner : hashes.shared, isTest ? TEST.cleaner.name : name, `07${int(100, 999)} ${int(100, 999)} ${int(100, 999)}`, created, created);
       run(
-        `INSERT INTO cleaner_profiles (user_id, headline, bio, years_experience, rate_pence, home_district, districts, availability, dbs_status, dbs_issued_on, insurance_status, insurance_expires_on, status, status_reason, status_changed_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO cleaner_profiles (user_id, headline, bio, years_experience, rate_pence, services, home_district, districts, availability, dbs_status, dbs_issued_on, insurance_status, insurance_expires_on, status, status_reason, status_changed_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         isTest ? HEADLINES[0] : status === "pending" && chance(0.3) ? "" : pick(HEADLINES),
         isTest ? BIOS[0] : pick(BIOS),
         years,
-        rate,
+        Math.min(...offers.map((o) => o.rate_pence)),
+        JSON.stringify(offers),
         home,
         JSON.stringify(districts),
         JSON.stringify(availability),
@@ -174,7 +216,52 @@ async function main() {
         status === "pending" ? null : daysAgo(int(1, 60)),
         created,
       );
-      cleanerIds.push({ id, home, districts, availability, rate, status });
+      cleanerIds.push({ id, home, districts, availability, offers, status });
+    });
+
+    // Trade pros: handymen, flat-pack fitters, gardeners and window cleaners. Mostly approved, a few waiting.
+    TRADE_PROS.forEach((t, i) => {
+      const id = newId();
+      const status = i % 7 === 6 ? "pending" : "approved";
+      const home = pick(LAUNCH_DISTRICTS).code;
+      const districts = neighbours(home);
+      const availability = randomSlots(4, 10);
+      // Half of them cover the test household's district on Saturday mornings, so every trade has someone to show.
+      if (i % 2 === 0) {
+        if (!districts.includes("B15")) districts.push("B15");
+        if (!availability.some((a) => slotKey(a) === "6am")) availability.push({ day: 6, window: "am" });
+      }
+      const offers: ServiceOffer[] = t.services.map((sid) => ({ id: sid, rate_pence: rateIn(sid) }));
+      const main = t.services[0] as keyof typeof TRADE_HEADLINES;
+      const created = daysAgo(int(5, 80));
+      run(
+        "INSERT INTO users (id, email, password_hash, role, name, phone, created_at, updated_at) VALUES (?, ?, ?, 'cleaner', ?, ?, ?, ?)",
+        id,
+        `${t.name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z]+/g, ".")}@fixture.local`,
+        hashes.shared,
+        t.name,
+        `07${int(100, 999)} ${int(100, 999)} ${int(100, 999)}`,
+        created,
+        created,
+      );
+      run(
+        `INSERT INTO cleaner_profiles (user_id, headline, bio, years_experience, rate_pence, services, home_district, districts, availability, dbs_status, dbs_issued_on, insurance_status, insurance_expires_on, status, status_reason, status_changed_at, updated_at)
+         VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, 'held', ?, 'held', ?, ?, '', ?, ?)`,
+        id,
+        pick(TRADE_HEADLINES[main]),
+        int(2, 22),
+        Math.min(...offers.map((o) => o.rate_pence)),
+        JSON.stringify(offers),
+        home,
+        JSON.stringify(districts),
+        JSON.stringify(availability),
+        `2026-0${int(1, 9)}-1${int(0, 9)}`,
+        `2027-0${int(1, 9)}-0${int(1, 9)}`,
+        status,
+        status === "pending" ? null : daysAgo(int(1, 40)),
+        created,
+      );
+      cleanerIds.push({ id, home, districts, availability, offers, status });
     });
 
     // Households
@@ -220,23 +307,26 @@ async function main() {
       const shared = h.slots.filter((s) => c.availability.some((a) => slotKey(a) === slotKey(s)));
       if (!shared.length) continue;
       const status = statusPlan[made]!;
-      const pairKey = `${h.id}:${c.id}`;
+      const offer = pick(c.offers);
+      const svc = serviceById(offer.id);
+      const pairKey = `${h.id}:${c.id}:${svc.id}`;
       if ((status === "requested" || status === "accepted") && openPairs.has(pairKey)) continue;
       if (status === "requested" || status === "accepted") openPairs.add(pairKey);
       const slot = pick(shared);
       const created = daysAgo(status === "requested" ? (chance(0.5) ? int(0, 1) : int(2, 9)) : int(3, 90));
       const decided = status === "requested" ? null : new Date(new Date(created).getTime() + int(2, 40) * 3_600_000).toISOString();
       run(
-        `INSERT INTO introductions (id, household_id, cleaner_id, day, window, hours, frequency, rate_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         newId(),
         h.id,
         c.id,
+        svc.id,
         slot.day,
         slot.window,
-        h.hours,
-        h.frequency,
-        c.rate,
+        svc.id === "cleaning" ? h.hours : pick(hoursOptions(svc)),
+        svc.frequencies.includes(h.frequency) ? h.frequency : svc.defaultFrequency,
+        offer.rate_pence,
         chance(0.5) ? pick(NOTES.filter(Boolean)) : "",
         status === "declined" ? pick(["Sorry, that slot has just gone to someone else.", "Too far for me on a Tuesday, sorry.", ""]) : status === "accepted" ? pick(["Happy to. I’ll text you about the first visit.", "Yes please. Does 9 suit?", ""]) : "",
         status,
@@ -254,13 +344,13 @@ async function main() {
     let waiting = 0;
     for (const h of householdIds.slice(1)) {
       if (waiting === 2) break;
-      if (!testCleaner.districts.includes(h.district) || openPairs.has(`${h.id}:${testCleaner.id}`)) continue;
+      if (!testCleaner.districts.includes(h.district) || openPairs.has(`${h.id}:${testCleaner.id}:cleaning`)) continue;
       const slot = h.slots.find((s) => testCleaner.availability.some((a) => slotKey(a) === slotKey(s)));
       if (!slot) continue;
       const created = daysAgo(waiting === 0 ? 0 : 1, 6);
       run(
-        `INSERT INTO introductions (id, household_id, cleaner_id, day, window, hours, frequency, rate_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', 'household', ?, ?, NULL)`,
+        `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
+         VALUES (?, ?, ?, 'cleaning', ?, ?, ?, ?, ?, ?, ?, 'requested', 'household', ?, ?, NULL)`,
         newId(),
         h.id,
         testCleaner.id,
@@ -268,13 +358,13 @@ async function main() {
         slot.window,
         h.hours,
         h.frequency,
-        testCleaner.rate,
+        1450,
         NOTES[waiting + 1]!,
         "",
         created,
         created,
       );
-      openPairs.add(`${h.id}:${testCleaner.id}`);
+      openPairs.add(`${h.id}:${testCleaner.id}:cleaning`);
       waiting++;
     }
 

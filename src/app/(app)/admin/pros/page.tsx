@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { serviceById } from "@/lib/services";
 import Link from "next/link";
 import { Button } from "@/components/button";
 import { EmptyState, NoMatches } from "@/components/feedback";
@@ -11,12 +12,12 @@ import { formatPence } from "@/lib/money";
 import { requireUser } from "@/server/auth/session";
 import { AdminSearchShortcuts } from "@/features/admin/shortcuts";
 
-export const metadata: Metadata = { title: "Cleaners" };
+export const metadata: Metadata = { title: "Pros" };
 
 const STATUSES: CleanerStatus[] = ["pending", "approved", "paused", "rejected"];
 
-export default async function AdminCleaners({ searchParams }: PageProps<"/admin/cleaners">) {
-  await requireUser("/admin/cleaners");
+export default async function AdminPros({ searchParams }: PageProps<"/admin/pros">) {
+  await requireUser("/admin/pros");
   const sp = await searchParams;
   const status = STATUSES.includes(sp.status as CleanerStatus) ? (sp.status as CleanerStatus) : undefined;
   const district = typeof sp.district === "string" ? sp.district.toUpperCase() : "";
@@ -35,14 +36,14 @@ export default async function AdminCleaners({ searchParams }: PageProps<"/admin/
     const p = new URLSearchParams(base);
     p.set("sort", field);
     p.set("dir", sort === field && dir === "desc" ? "asc" : "desc");
-    return `/admin/cleaners?${p}`;
+    return `/admin/pros?${p}`;
   };
   const pageHref = (n: number) => {
     const p = new URLSearchParams(base);
     p.set("sort", sort);
     p.set("dir", dir);
     p.set("page", String(n));
-    return `/admin/cleaners?${p}`;
+    return `/admin/pros?${p}`;
   };
   const statusLabel = (s: CleanerStatus) => statusWord(s === "pending" ? "vetting" : s);
   const filters = [status ? `Status: ${statusLabel(status)}` : "", district ? `District: ${district}` : "", q ? `Search: ${q}` : ""].filter(Boolean);
@@ -51,13 +52,13 @@ export default async function AdminCleaners({ searchParams }: PageProps<"/admin/
     <div className="flex flex-col gap-6">
       <AdminSearchShortcuts />
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl">Cleaners</h1>
+        <h1 className="text-3xl">Pros</h1>
         <p className="text-text-2 tnum">
           {total} of {totalUnfiltered}
         </p>
       </header>
 
-      <form method="get" action="/admin/cleaners" className="flex flex-wrap items-end gap-4">
+      <form method="get" action="/admin/pros" className="flex flex-wrap items-end gap-4">
         <Field label="Search" className="w-64">
           {(a) => <Input {...a} name="q" type="search" defaultValue={q} placeholder="Name, email, headline" data-search />}
         </Field>
@@ -85,24 +86,25 @@ export default async function AdminCleaners({ searchParams }: PageProps<"/admin/
         status={rows.length ? "ready" : "empty"}
         loading={null}
         error={null}
-        caption="Cleaners"
+        caption="Pros"
         empty={
           totalUnfiltered ? (
-            <NoMatches what="cleaners" filters={filters} total={totalUnfiltered} clearHref="/admin/cleaners" />
+            <NoMatches what="cleaners" filters={filters} total={totalUnfiltered} clearHref="/admin/pros" />
           ) : (
-            <EmptyState title="No cleaners have signed up yet.">They appear here the moment they create an account, with pending status until you vet them.</EmptyState>
+            <EmptyState title="No pros have signed up yet.">They appear here the moment they create an account, with pending status until you vet them.</EmptyState>
           )
         }
       >
         <THead>
           <tr>
             <Th sortHref={sortHref("name")} dir={sort === "name" ? dir : undefined}>
-              Cleaner
+              Pro
             </Th>
+            <Th>Services</Th>
             <Th>District</Th>
             <Th>Covers</Th>
             <Th numeric sortHref={sortHref("rate")} dir={sort === "rate" ? dir : undefined}>
-              Rate
+              From
             </Th>
             <Th>DBS</Th>
             <Th>Insurance</Th>
@@ -118,13 +120,14 @@ export default async function AdminCleaners({ searchParams }: PageProps<"/admin/
           {rows.map((c) => (
             <Tr key={c.user_id}>
               <Td>
-                <Link href={`/admin/cleaners/${c.user_id}`} className="font-bold">
+                <Link href={`/admin/pros/${c.user_id}`} className="font-bold">
                   {c.name}
                 </Link>
                 <span className="block max-w-xs truncate text-xs text-muted" title={c.headline}>
                   {c.headline || "No headline yet"}
                 </span>
               </Td>
+              <Td className="text-xs text-text-2">{c.services.map((o) => serviceById(o.id).short).join(", ") || "—"}</Td>
               <Td className="font-mono">{c.home_district || "—"}</Td>
               <Td className="tnum">{c.districts.length}</Td>
               <Td numeric>{formatPence(c.rate_pence)}</Td>

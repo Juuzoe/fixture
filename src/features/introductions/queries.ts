@@ -1,6 +1,7 @@
 import "server-only";
 import { all, one, run } from "@/server/db/connection";
 import { newId, nowIso } from "@/lib/ids";
+import type { ServiceId } from "@/lib/services";
 import type { Day, Frequency, Window } from "@/lib/slots";
 
 export type IntroductionStatus = "requested" | "accepted" | "declined" | "withdrawn" | "ended";
@@ -9,6 +10,7 @@ export type Introduction = {
   id: string;
   household_id: string;
   cleaner_id: string;
+  service: ServiceId;
   day: Day;
   window: Window;
   hours: number;
@@ -54,13 +56,16 @@ export function listForCleaner(cleanerId: string): Introduction[] {
   return all<Introduction>(`${SELECT} WHERE i.cleaner_id = ? ORDER BY CASE i.status WHEN 'requested' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END, i.created_at DESC`, cleanerId);
 }
 
-export function findOpenBetween(householdId: string, cleanerId: string): Introduction | null {
-  return one<Introduction>(`${SELECT} WHERE i.household_id = ? AND i.cleaner_id = ? AND i.status IN ('requested', 'accepted')`, householdId, cleanerId) ?? null;
+export function findOpenBetween(householdId: string, cleanerId: string, service: ServiceId): Introduction | null {
+  return (
+    one<Introduction>(`${SELECT} WHERE i.household_id = ? AND i.cleaner_id = ? AND i.service = ? AND i.status IN ('requested', 'accepted')`, householdId, cleanerId, service) ?? null
+  );
 }
 
 export function createIntroduction(input: {
   householdId: string;
   cleanerId: string;
+  service: ServiceId;
   day: Day;
   window: Window;
   hours: number;
@@ -72,11 +77,12 @@ export function createIntroduction(input: {
   const id = newId();
   const now = nowIso();
   run(
-    `INSERT INTO introductions (id, household_id, cleaner_id, day, window, hours, frequency, rate_pence, household_note, status, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?)`,
+    `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, household_note, status, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?)`,
     id,
     input.householdId,
     input.cleanerId,
+    input.service,
     input.day,
     input.window,
     input.hours,
@@ -125,4 +131,12 @@ export function listWaitingLongerThan(hours: number, limit = 20): Introduction[]
 
 export function listForCleanerAsAdmin(cleanerId: string): Introduction[] {
   return listForCleaner(cleanerId);
+}
+
+/** How many households each pro has an accepted introduction with: the "regular households" proof point. */
+export function countRegularsByCleaner(): Map<string, number> {
+  const rows = all<{ cleaner_id: string; n: number }>(
+    "SELECT cleaner_id, COUNT(DISTINCT household_id) AS n FROM introductions WHERE status = 'accepted' GROUP BY cleaner_id",
+  );
+  return new Map(rows.map((r) => [r.cleaner_id, Number(r.n)]));
 }

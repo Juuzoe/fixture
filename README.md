@@ -1,14 +1,14 @@
 # Fixture
 
-Vetted, self-employed cleaners for a fixed weekly or fortnightly slot in south-west Birmingham, Sutton Coldfield and Solihull. A household names its slot, sees who covers its district and is free then, and asks one. The cleaner accepts or declines. The price is published with the cleaner's share beside it.
+Vetted, self-employed pros in south-west Birmingham, Sutton Coldfield and Solihull: regular cleaning, deep and end-of-tenancy cleans, ironing, handyman jobs, flat-pack assembly, gardening and window cleaning, as a fixed recurring slot or a one-off visit. A household picks the service and its slot, sees who covers its district and is free then, and asks one. The pro accepts or declines. The price is published with the pro's share beside it.
 
-![The landing page: the price split and a cleaner tile scored by the real matcher](docs/landing.png)
+![The landing page: one search bar for the service and postcode, then what every pro has been checked for](docs/landing.png)
 
-| A household's ranked list for its slot | The admin's board |
+| A household's ranked list for one service and its slot | The page that recruits pros |
 |---|---|
-| ![Cleaners free for B15, each with the weekly price and the cleaner's share](docs/find.png) | ![Profiles to vet and requests waiting over two days](docs/admin-board.png) |
+| ![Handymen free for B15, each with the one-visit price and the pro's share](docs/find.png) | ![Join as a pro: an earnings calculator at the pro's own rate](docs/for-pros.png) |
 
-The product decisions are in `PRODUCT.md`, the visual and interaction contract in `DESIGN.md`, the stack and its reasons in `STACK.md`. The market research that led here is in `research/`.
+The product decisions are in `PRODUCT.md`, the visual and interaction contract in `DESIGN.md`, the stack and its reasons in `STACK.md`. The market research that led here is in `research/`, including the October 2026 study of home-services marketplaces in the US, Poland, Ukraine and Russia, the Birmingham channels for households and pros, and the 56-step launch plan (`research/home-services-design-and-channels.md`).
 
 ## Run it
 
@@ -16,7 +16,7 @@ Needs Node 22.13 or later.
 
 ```
 npm install
-npm run seed -- --reset     # a realistic pilot: 40 cleaners, 60 households, 80 introductions
+npm run seed -- --reset     # a realistic pilot: 40 cleaners and 16 trade pros, 60 households, 82 introductions
 npm run dev
 ```
 
@@ -27,7 +27,7 @@ Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 w
 ```
 npm run typecheck
 npm run lint
-npm test                    # matching, postcodes, money
+npm test                    # matching, services, postcodes, money
 npm run gates               # the build-web-app token and slop gates
 npm run test:e2e            # the primary task, end to end (needs the seed and a Chromium: npx playwright install chromium)
 ```
@@ -42,9 +42,9 @@ See `deploy/README.md`. It is a plain `npm run build` and `npm start` on a loopb
 
 ```
 src/app            routes only: page, layout, error, loading, not-found
-src/features       auth, households, cleaners, introductions, admin: schema, queries, actions, components
+src/features       auth, households, cleaners (the pros), introductions, admin: schema, queries, actions, components
 src/components     the eight primitives, the tick, the shells
-src/lib            postcode, slots, money, dates, districts, brand
+src/lib            services, postcode, slots, money, dates, districts, brand
 src/server         env, database, migrations, sessions, passwords
 src/styles         tokens.css, the only file that names a colour
 scripts/seed.ts    the pilot dataset

@@ -1,26 +1,21 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { DistrictPicker } from "@/components/district-picker";
 import { Notice } from "@/components/feedback";
 import { ChoiceTile, Field, Input, Select, Textarea } from "@/components/field";
 import { SlotGrid } from "@/components/slot-grid";
-import { FEE_PENCE_PER_HOUR, RATE_MAX_PENCE, RATE_MIN_PENCE, RATE_STEP_PENCE } from "@/lib/brand";
 import { isLaunchDistrict, LAUNCH_DISTRICTS } from "@/lib/districts";
-import { formatPence, pricePerHourPence } from "@/lib/money";
 import { saveCleaner, type FormState } from "./actions";
+import { ServicesPicker } from "./services-picker";
 import type { CleanerProfile } from "./queries";
-
-const RATES: number[] = [];
-for (let p = RATE_MIN_PENCE; p <= RATE_MAX_PENCE; p += RATE_STEP_PENCE) RATES.push(p);
 
 export function CleanerForm({ profile }: { profile: CleanerProfile }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveCleaner, {});
   useFocusFirstError(state.fieldErrors);
   const v = state.values ?? {};
-  const [rate, setRate] = useState<number>(Number(v.rate_pence) || profile.rate_pence);
   const otherDefault = v.districts_other ?? profile.districts.filter((d) => !isLaunchDistrict(d)).join(", ");
   return (
     <form action={action} className="flex max-w-3xl flex-col gap-10" noValidate>
@@ -30,39 +25,22 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
       <section className="flex flex-col gap-6">
         <h2 className="text-xl">About you</h2>
         <Field label="One line households read first" hint="What you are like to have in the house. 80 characters." error={state.fieldErrors?.headline}>
-          {(a) => <Input {...a} name="headline" maxLength={80} defaultValue={v.headline ?? profile.headline} placeholder="Thorough, quiet, and I always do the skirting boards." />}
+          {(a) => <Input {...a} name="headline" maxLength={80} defaultValue={v.headline ?? profile.headline} placeholder="Careful, on time, and I leave the place tidier than I found it." />}
         </Field>
         <Field label="More about you" hint="Experience, what you like doing, anything a household should know." optional error={state.fieldErrors?.bio}>
           {(a) => <Textarea {...a} name="bio" maxLength={600} rows={5} defaultValue={v.bio ?? profile.bio} />}
         </Field>
-        <Field label="Years cleaning homes" error={state.fieldErrors?.years_experience}>
+        <Field label="Years doing this work" error={state.fieldErrors?.years_experience}>
           {(a) => <Input {...a} type="number" name="years_experience" inputMode="numeric" min={0} max={40} className="w-24" defaultValue={v.years_experience ?? String(profile.years_experience)} />}
         </Field>
       </section>
 
-      <section className="flex flex-col gap-6">
-        <h2 className="text-xl">Your rate</h2>
-        <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
-          <Field label="What you charge an hour" hint={`Anywhere from ${formatPence(RATE_MIN_PENCE)} to ${formatPence(RATE_MAX_PENCE)}. You set it, you can change it.`} error={state.fieldErrors?.rate_pence}>
-            {(a) => (
-              <Select {...a} name="rate_pence" value={String(rate)} onChange={(e) => setRate(Number(e.target.value))} className="w-40">
-                {RATES.map((p) => (
-                  <option key={p} value={p}>
-                    {formatPence(p)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <div className="rounded border border-border bg-surface-2 p-4 tnum" aria-live="polite">
-            <p className="text-text-2">A household pays</p>
-            <p className="font-display text-2xl font-bold">{formatPence(pricePerHourPence(rate))} an hour</p>
-            <p className="text-text-2">
-              <strong className="text-text">{formatPence(rate)}</strong> is yours. {formatPence(FEE_PENCE_PER_HOUR)} is {"Fixture’s"}, fixed, whatever you charge.
-            </p>
-            <p className="mt-2 text-xs text-muted">Your regulars stay yours. If a household leaves Fixture with you, nothing is owed.</p>
-          </div>
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl">What you do and what you charge</h2>
+          <p className="measure text-text-2">Tick every service you offer and set a rate for each, inside its band. Households only see you for the services you tick.</p>
         </div>
+        <ServicesPicker offers={profile.services} values={state.values} error={state.fieldErrors?.services} />
       </section>
 
       <section className="flex flex-col gap-6">
@@ -85,7 +63,7 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-xl">When you are free</h2>
-        <SlotGrid selected={profile.availability} legend="Windows you could take a regular slot in" hint="Tick what is genuinely free now. You can decline any request without penalty, but a clean grid saves everyone’s time." />
+        <SlotGrid selected={profile.availability} legend="Windows you could take work in" hint="Tick what is genuinely free now. You can decline any request without penalty, but a clean grid saves everyone’s time." />
         {state.fieldErrors?.availability ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.availability}</p> : null}
       </section>
 

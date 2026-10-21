@@ -5,20 +5,22 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { ChoiceTile, Field, Input, Legend } from "@/components/field";
+import { serviceById, type ServiceId } from "@/lib/services";
 import { signUp, type AuthState } from "./actions";
 
-export function SignUpForm({ initialRole }: { initialRole?: "household" | "cleaner" }) {
+export function SignUpForm({ initialRole, service, initialPostcode }: { initialRole?: "household" | "cleaner"; service?: ServiceId; initialPostcode?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
   useFocusFirstError(state.fieldErrors);
   const [role, setRole] = useState<"household" | "cleaner">((state.values?.role as "household" | "cleaner") || initialRole || "household");
   const v = state.values ?? {};
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
+      {service ? <input type="hidden" name="service" value={service} /> : null}
       <fieldset className="flex flex-col gap-3">
         <Legend>Which are you?</Legend>
         <div className="grid grid-cols-2 gap-3">
-          <ChoiceTile type="radio" name="role" value="household" label="I need a cleaner" detail="For my home" checked={role === "household"} onChange={() => setRole("household")} />
-          <ChoiceTile type="radio" name="role" value="cleaner" label="I am a cleaner" detail="Self-employed" checked={role === "cleaner"} onChange={() => setRole("cleaner")} />
+          <ChoiceTile type="radio" name="role" value="household" label="I need help at home" detail={service ? serviceById(service).name : "Cleaning, repairs, garden"} checked={role === "household"} onChange={() => setRole("household")} />
+          <ChoiceTile type="radio" name="role" value="cleaner" label="I am a pro" detail="Self-employed" checked={role === "cleaner"} onChange={() => setRole("cleaner")} />
         </div>
         {state.fieldErrors?.role ? (
           <p role="alert" className="text-xs font-bold text-danger">
@@ -37,8 +39,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "household" | "clean
         {(aria) => <Input {...aria} type="tel" name="phone" autoComplete="tel" inputMode="tel" className="w-56" defaultValue={v.phone ?? ""} />}
       </Field>
       {role === "household" ? (
-        <Field label="Postcode" hint="We only show cleaners who cover your district." error={state.fieldErrors?.postcode}>
-          {(aria) => <Input {...aria} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" placeholder="B15 2TT" required defaultValue={v.postcode ?? ""} />}
+        <Field label="Postcode" hint="We only show pros who cover your district." error={state.fieldErrors?.postcode}>
+          {(aria) => <Input {...aria} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" placeholder="B15 2TT" required defaultValue={v.postcode ?? initialPostcode ?? ""} />}
         </Field>
       ) : null}
       <Field label="Password" hint="8 characters minimum." error={state.fieldErrors?.password}>

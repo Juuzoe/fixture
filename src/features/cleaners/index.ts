@@ -1,5 +1,5 @@
 export { CleanerForm } from "./cleaner-form";
-export { CleanerTile } from "./cleaner-tile";
+export { ProCard } from "./pro-card";
 export { FindFilters } from "./find-filters";
 export { rankCleaners, type Match, type MatchQuery } from "./matching";
 export { decideCleaner } from "./actions";

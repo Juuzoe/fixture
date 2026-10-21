@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
@@ -78,7 +79,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     household,
   });
   await createSession(user.id);
-  redirect(role === "admin" ? "/admin" : "/account?welcome=1");
+  // A household that started from a service on the landing page lands on that service's list after its slots.
+  const service = formData.get("service");
+  const then = role === "household" && isServiceId(service) ? `&next=${encodeURIComponent(`/find?service=${service}`)}` : "";
+  redirect(role === "admin" ? "/admin" : `/account?welcome=1${then}`);
 }
 
 export async function signOut(): Promise<void> {

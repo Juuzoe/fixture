@@ -19,14 +19,19 @@ export const WINDOWS = [
 export type Window = (typeof WINDOWS)[number]["id"];
 export type Day = (typeof DAYS)[number]["n"];
 export type Slot = { day: Day; window: Window };
-export type Frequency = "weekly" | "fortnightly";
+export type Frequency = "once" | "weekly" | "fortnightly" | "monthly";
+/** What a household keeps on its profile as its usual cleaning rhythm. */
+export type RegularFrequency = "weekly" | "fortnightly";
 
 export const WindowSchema = z.enum(["am", "pm", "eve"]);
 export const DaySchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7)]);
 export const SlotSchema = z.object({ day: DaySchema, window: WindowSchema });
-export const FrequencySchema = z.enum(["weekly", "fortnightly"]);
-export const HoursSchema = z.number().min(2).max(6).refine((h) => Math.round(h * 2) === h * 2, "Hours go up in halves");
+export const FrequencySchema = z.enum(["once", "weekly", "fortnightly", "monthly"]);
+export const RegularFrequencySchema = z.enum(["weekly", "fortnightly"]);
+/** Any visit length a service allows; each service narrows it with its own hours band. */
+export const HoursSchema = z.number().min(1).max(8).refine((h) => Math.round(h * 2) === h * 2, "Hours go up in halves");
 
+/** Regular cleaning's visit lengths, for the household's usual slot. */
 export const HOURS_OPTIONS = [2, 2.5, 3, 3.5, 4, 5, 6] as const;
 
 export function slotKey(s: Slot): string {
@@ -86,7 +91,16 @@ export function parseSlotsJson(json: string): Slot[] {
 }
 
 export function frequencyLabel(f: Frequency): string {
-  return f === "weekly" ? "every week" : "every two weeks";
+  return { once: "one visit", weekly: "every week", fortnightly: "every two weeks", monthly: "every four weeks" }[f];
+}
+
+/** Tile and button labels: "Every week", "Just once". */
+export function frequencyChoice(f: Frequency): string {
+  return { once: "Just once", weekly: "Every week", fortnightly: "Every two weeks", monthly: "Every four weeks" }[f];
+}
+
+export function isRegular(f: Frequency): boolean {
+  return f !== "once";
 }
 
 export function hoursLabel(h: number): string {

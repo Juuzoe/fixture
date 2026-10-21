@@ -12,7 +12,7 @@ import { currentUser } from "@/server/auth/session";
 const NAV: Record<"household" | "cleaner" | "admin", NavItem[]> = {
   household: [
     { href: "/home", label: "Home" },
-    { href: "/find", label: "Find a cleaner" },
+    { href: "/find", label: "Find a pro" },
     { href: "/introductions", label: "Introductions" },
     { href: "/account", label: "Your home" },
   ],
@@ -23,7 +23,7 @@ const NAV: Record<"household" | "cleaner" | "admin", NavItem[]> = {
   ],
   admin: [
     { href: "/admin", label: "Board" },
-    { href: "/admin/cleaners", label: "Cleaners" },
+    { href: "/admin/pros", label: "Pros" },
     { href: "/admin/clients", label: "Households" },
     { href: "/admin/introductions", label: "Introductions" },
   ],

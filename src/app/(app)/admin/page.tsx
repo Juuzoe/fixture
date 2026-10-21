@@ -28,7 +28,7 @@ export default async function AdminBoard() {
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl">Board</h1>
         <p className="text-text-2 tnum">
-          {cleaners.approved} approved cleaners, {cleaners.pending} to vet. {intros.accepted} active slots, {intros.requested} requests waiting.
+          {cleaners.approved} approved pros, {cleaners.pending} to vet. {intros.accepted} active slots, {intros.requested} requests waiting.
         </p>
       </header>
 
@@ -40,12 +40,12 @@ export default async function AdminBoard() {
         <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between">
             <h2 className="text-xl">To vet</h2>
-            <Link href="/admin/cleaners?status=pending">All pending</Link>
+            <Link href="/admin/pros?status=pending">All pending</Link>
           </div>
-          <Table status="ready" loading={null} empty={null} error={null} caption="Cleaners waiting to be vetted">
+          <Table status="ready" loading={null} empty={null} error={null} caption="Pros waiting to be vetted">
             <THead>
               <tr>
-                <Th>Cleaner</Th>
+                <Th>Pro</Th>
                 <Th>District</Th>
                 <Th>DBS</Th>
                 <Th>Insurance</Th>
@@ -59,7 +59,7 @@ export default async function AdminBoard() {
               {pending.map((c) => (
                 <Tr key={c.user_id}>
                   <Td>
-                    <Link href={`/admin/cleaners/${c.user_id}`} className="font-bold">
+                    <Link href={`/admin/pros/${c.user_id}`} className="font-bold">
                       {c.name}
                     </Link>
                     <span className="block text-xs text-muted">{c.headline || "No headline yet"}</span>
@@ -75,7 +75,7 @@ export default async function AdminBoard() {
                     <span title={formatDateTime(c.updated_at)}>{relativeTime(c.updated_at)}</span>
                   </Td>
                   <Td>
-                    <LinkButton href={`/admin/cleaners/${c.user_id}`} size="sm" variant="secondary">
+                    <LinkButton href={`/admin/pros/${c.user_id}`} size="sm" variant="secondary">
                       Vet
                     </LinkButton>
                   </Td>
@@ -96,7 +96,7 @@ export default async function AdminBoard() {
             <THead>
               <tr>
                 <Th>Household</Th>
-                <Th>Cleaner</Th>
+                <Th>Pro</Th>
                 <Th>Slot</Th>
                 <Th numeric>Days</Th>
                 <Th>
@@ -111,7 +111,7 @@ export default async function AdminBoard() {
                     <Link href={`/admin/clients/${i.household_id}`}>{i.household_name}</Link>
                   </Td>
                   <Td>
-                    <Link href={`/admin/cleaners/${i.cleaner_id}`}>{i.cleaner_name}</Link>
+                    <Link href={`/admin/pros/${i.cleaner_id}`}>{i.cleaner_name}</Link>
                   </Td>
                   <Td>{slotShort({ day: i.day, window: i.window })}</Td>
                   <Td numeric>{daysSince(i.created_at)}</Td>

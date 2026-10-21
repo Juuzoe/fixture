@@ -7,6 +7,7 @@ import { Status } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { listForCleaner, listForHousehold, type Introduction } from "@/features/introductions";
 import { formatDateTime, relativeTime } from "@/lib/dates";
+import { serviceById } from "@/lib/services";
 import { formatPence, pricePerHourPence } from "@/lib/money";
 import { slotShort } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
@@ -62,7 +63,7 @@ export default async function IntroductionsPage({ searchParams }: PageProps<"/in
           ) : isCleaner ? (
             <EmptyState title="No requests yet.">Households see you once your profile is approved and your districts and availability are set.</EmptyState>
           ) : (
-            <EmptyState title="You have not asked anyone yet." action={<LinkButton href="/find">Find a cleaner</LinkButton>}>
+            <EmptyState title="You have not asked anyone yet." action={<LinkButton href="/find">Find a pro</LinkButton>}>
               Pick a slot and see who is free.
             </EmptyState>
           )
@@ -70,7 +71,8 @@ export default async function IntroductionsPage({ searchParams }: PageProps<"/in
       >
         <THead>
           <tr>
-            <Th>{isCleaner ? "Household" : "Cleaner"}</Th>
+            <Th>{isCleaner ? "Household" : "Pro"}</Th>
+            <Th>Service</Th>
             <Th>Slot</Th>
             <Th numeric>Hours</Th>
             <Th numeric>{isCleaner ? "To you" : "An hour"}</Th>
@@ -97,6 +99,7 @@ function Row({ intro, isCleaner }: { intro: Introduction; isCleaner: boolean }) 
         </Link>
         <span className="block text-xs text-muted">{isCleaner ? intro.household_district : intro.cleaner_headline}</span>
       </Td>
+      <Td>{serviceById(intro.service).short}</Td>
       <Td>{slotShort({ day: intro.day, window: intro.window })}</Td>
       <Td numeric>{intro.hours}</Td>
       <Td numeric>{formatPence(isCleaner ? intro.rate_pence : pricePerHourPence(intro.rate_pence))}</Td>
