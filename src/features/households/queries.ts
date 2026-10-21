@@ -1,7 +1,7 @@
 import "server-only";
 import { all, one, run } from "@/server/db/connection";
 import { newId, nowIso } from "@/lib/ids";
-import { parseSlotsJson, type Frequency, type Slot } from "@/lib/slots";
+import { parseSlotsJson, type RegularFrequency, type Slot } from "@/lib/slots";
 
 export type HouseholdProfile = {
   user_id: string;
@@ -11,7 +11,7 @@ export type HouseholdProfile = {
   bedrooms: number;
   bathrooms: number;
   hours: number;
-  frequency: Frequency;
+  frequency: RegularFrequency;
   slots: Slot[];
   notes: string;
   updated_at: string;
@@ -35,7 +35,7 @@ export function isHouseholdReady(p: HouseholdProfile | null): p is HouseholdProf
 
 export function saveHouseholdProfile(
   userId: string,
-  data: { postcode: string; district: string; address_line: string; bedrooms: number; bathrooms: number; hours: number; frequency: Frequency; slots: Slot[]; notes: string },
+  data: { postcode: string; district: string; address_line: string; bedrooms: number; bathrooms: number; hours: number; frequency: RegularFrequency; slots: Slot[]; notes: string },
 ): void {
   run(
     `INSERT INTO household_profiles (user_id, postcode, district, address_line, bedrooms, bathrooms, hours, frequency, slots, notes, updated_at)
@@ -66,7 +66,7 @@ export type HouseholdListRow = {
   postcode: string;
   district: string;
   hours: number;
-  frequency: Frequency;
+  frequency: RegularFrequency;
   slots: Slot[];
   open_introductions: number;
   active_introductions: number;

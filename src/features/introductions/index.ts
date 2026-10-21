@@ -10,6 +10,7 @@ export {
   listAllIntroductions,
   countIntroductionsByStatus,
   listWaitingLongerThan,
+  countRegularsByCleaner,
   type Introduction,
   type IntroductionStatus,
 } from "./queries";

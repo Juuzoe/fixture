@@ -1,12 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { rankCleaners, type MatchCleaner, type MatchQuery } from "./matching.ts";
+import type { ServiceOffer } from "../../lib/services.ts";
+
+const cleans = (rate_pence: number): ServiceOffer[] => [{ id: "cleaning", rate_pence }];
 
 const base = (over: Partial<MatchCleaner>): MatchCleaner => ({
   id: "x",
   name: "X",
   headline: "",
-  rate_pence: 1450,
+  services: cleans(1450),
   home_district: "B13",
   districts: ["B13", "B14"],
   availability: [{ day: 2, window: "am" }],
@@ -15,7 +18,7 @@ const base = (over: Partial<MatchCleaner>): MatchCleaner => ({
   ...over,
 });
 
-const query: MatchQuery = { district: "B13", slots: [{ day: 2, window: "am" }], hours: 3, frequency: "weekly" };
+const query: MatchQuery = { service: "cleaning", district: "B13", slots: [{ day: 2, window: "am" }], hours: 3, frequency: "weekly" };
 
 test("only approved cleaners who cover the district and are free in the slot appear", () => {
   const cleaners = [
@@ -58,13 +61,13 @@ test("relaxed mode admits same-day and nearby cleaners with lower scores and say
 });
 
 test("a rate ceiling filters, it does not merely demote", () => {
-  const cleaners = [base({ id: "dear", rate_pence: 1650 }), base({ id: "fair", rate_pence: 1400 })];
+  const cleaners = [base({ id: "dear", services: cleans(1650) }), base({ id: "fair", services: cleans(1400) })];
   const ids = rankCleaners({ ...query, maxRatePence: 1500 }, cleaners).map((m) => m.cleaner.id);
   assert.deepEqual(ids, ["fair"]);
 });
 
 test("ties break on rate, then name, so the order is stable", () => {
-  const cleaners = [base({ id: "b", name: "Beata", rate_pence: 1450 }), base({ id: "a", name: "Agnieszka", rate_pence: 1450 })];
+  const cleaners = [base({ id: "b", name: "Beata", services: cleans(1450) }), base({ id: "a", name: "Agnieszka", services: cleans(1450) })];
   assert.deepEqual(
     rankCleaners(query, cleaners).map((m) => m.cleaner.id),
     ["a", "b"],
@@ -77,4 +80,14 @@ test("scores stay within 0 to 100 and more matched slots score higher", () => {
   const both = rankCleaners(two, [base({ id: "both", availability: [{ day: 2, window: "am" }, { day: 4, window: "am" }] })])[0];
   assert.ok(both.score > one.score);
   assert.ok(both.score <= 100 && one.score >= 0);
+});
+
+test("a pro who does not offer the service is left out, and the rate used is that service's", () => {
+  const cleaners = [
+    base({ id: "cleaner-only" }),
+    base({ id: "both", services: [{ id: "cleaning", rate_pence: 1450 }, { id: "handyman", rate_pence: 2600 }] }),
+  ];
+  const ranked = rankCleaners({ ...query, service: "handyman", frequency: "once" }, cleaners);
+  assert.deepEqual(ranked.map((m) => m.cleaner.id), ["both"]);
+  assert.equal(ranked[0].ratePence, 2600);
 });

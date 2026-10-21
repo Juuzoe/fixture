@@ -10,6 +10,7 @@ import { getHouseholdProfile, isHouseholdReady } from "@/features/households";
 import { listForCleaner, listForHousehold, type Introduction } from "@/features/introductions";
 import { relativeTime, formatDateTime } from "@/lib/dates";
 import { formatPence, visitPricePence } from "@/lib/money";
+import { serviceById } from "@/lib/services";
 import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
 
@@ -36,13 +37,13 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
 
       {!isHouseholdReady(profile) ? (
         <Notice tone="warn" title="Tell us when the clean could happen.">
-          Cleaners are matched by district and slot, so we need both before we can show anyone. <Link href="/account?next=/find">Set your slots</Link>.
+          Pros are matched by district and slot, so we need both before we can show anyone. <Link href="/account?next=/find">Set your slots</Link>.
         </Notice>
       ) : null}
 
       {active.length ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl">Your cleaner</h2>
+          <h2 className="text-xl">Your pros</h2>
           {active.map((i) => (
             <IntroCard key={i.id} intro={i} who={i.cleaner_name} />
           ))}
@@ -61,15 +62,15 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
       {!active.length && !open.length ? (
         <EmptyState
           title="You have not asked anyone yet."
-          action={isHouseholdReady(profile) ? <LinkButton href="/find">Find a cleaner</LinkButton> : <LinkButton href="/account?next=/find">Set your slots first</LinkButton>}
+          action={isHouseholdReady(profile) ? <LinkButton href="/find">Find a pro</LinkButton> : <LinkButton href="/account?next=/find">Set your slots first</LinkButton>}
           secondary={intros.length ? <Link href="/introductions">See past introductions</Link> : undefined}
         >
-          Pick a slot and see who is free. Introductions appear here once you ask, and your cleaner’s number appears once they accept.
+          Pick a slot and see who is free. Introductions appear here once you ask, and the pro’s number appears once they accept.
         </EmptyState>
       ) : (
         <div>
           <LinkButton href="/find" variant="secondary">
-            Find another cleaner
+            Find another pro
           </LinkButton>
         </div>
       )}
@@ -90,7 +91,7 @@ function CleanerHome({ userId, name }: { userId: string; name: string }) {
         <p className="text-text-2">
           {profile ? (
             <>
-              {formatPence(profile.rate_pence)} an hour to you, {active.length} active slot{active.length === 1 ? "" : "s"}.
+              {profile.services.length} {profile.services.length === 1 ? "service" : "services"} from {formatPence(profile.rate_pence)} an hour to you, {active.length} active {active.length === 1 ? "slot" : "slots"}.
             </>
           ) : null}
         </p>
@@ -102,7 +103,7 @@ function CleanerHome({ userId, name }: { userId: string; name: string }) {
             <>We check ID, Basic DBS and insurance in person, then approve. Most are done within three days. Households cannot see you until then.</>
           ) : (
             <>
-              A headline, your district, the districts you cover and the windows you are free are all needed. <Link href="/account">Finish it now</Link>.
+              A headline, a service and rate, your district, the districts you cover and the windows you are free are all needed. <Link href="/account">Finish it now</Link>.
             </>
           )}
         </Notice>
@@ -154,7 +155,7 @@ function IntroCard({ intro, who }: { intro: Introduction; who: string }) {
         <div className="flex flex-col">
           <span className="font-bold">{who}</span>
           <span className="text-text-2">
-            {slotLabel({ day: intro.day, window: intro.window })}. {hoursLabel(intro.hours)} {frequencyLabel(intro.frequency)}, <span className="tnum">{formatPence(visitPricePence(intro.rate_pence, intro.hours))}</span> a visit.
+            {serviceById(intro.service).name}, {slotLabel({ day: intro.day, window: intro.window })}. {hoursLabel(intro.hours)}, {frequencyLabel(intro.frequency)}, <span className="tnum">{formatPence(visitPricePence(intro.rate_pence, intro.hours))}</span> a visit.
           </span>
         </div>
       </div>

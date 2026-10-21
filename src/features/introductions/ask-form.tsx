@@ -6,13 +6,15 @@ import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { InlineError } from "@/components/feedback";
 import { ChoiceTile, Field, Select, Textarea } from "@/components/field";
 import { PriceSplit } from "@/components/price";
-import { HOURS_OPTIONS, slotKey, slotLabel, type Frequency, type Slot } from "@/lib/slots";
+import { hoursOptions, serviceById, type ServiceId } from "@/lib/services";
+import { frequencyChoice, hoursLabel, slotKey, slotLabel, type Frequency, type Slot } from "@/lib/slots";
 import { askForIntroduction, type AskState } from "./actions";
 
-/** The household picks the slot before anything else; windows the cleaner is not free for are marked, not hidden. */
+/** The household picks the slot before anything else; windows the pro is not free for are marked, not hidden. */
 export function AskForm({
   cleanerId,
   cleanerName,
+  serviceId,
   ratePence,
   householdSlots,
   cleanerAvailability,
@@ -21,6 +23,7 @@ export function AskForm({
 }: {
   cleanerId: string;
   cleanerName: string;
+  serviceId: ServiceId;
   ratePence: number;
   householdSlots: Slot[];
   cleanerAvailability: Slot[];
@@ -28,6 +31,7 @@ export function AskForm({
   defaultFrequency: Frequency;
 }) {
   const [state, action, pending] = useActionState<AskState, FormData>(askForIntroduction, {});
+  const service = serviceById(serviceId);
   useFocusFirstError(state.fieldErrors);
   const free = new Set(cleanerAvailability.map(slotKey));
   const options = householdSlots.map((s) => ({ s, key: slotKey(s), free: free.has(slotKey(s)) }));
@@ -37,6 +41,8 @@ export function AskForm({
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
       <input type="hidden" name="cleanerId" value={cleanerId} />
+      <input type="hidden" name="service" value={service.id} />
+      <p className="text-xs font-bold text-text-2">{service.name}</p>
       {state.error ? <InlineError what={state.error} /> : null}
 
       <fieldset className="flex flex-col gap-2">
@@ -63,24 +69,30 @@ export function AskForm({
         <Field label="Hours per visit" error={state.fieldErrors?.hours}>
           {(a) => (
             <Select {...a} name="hours" value={String(hours)} onChange={(e) => setHours(Number(e.target.value))} className="w-40">
-              {HOURS_OPTIONS.map((h) => (
+              {hoursOptions(service).map((h) => (
                 <option key={h} value={h}>
-                  {h} hours
+                  {hoursLabel(h)}
                 </option>
               ))}
             </Select>
           )}
         </Field>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="font-bold">How often</legend>
-          <div className="grid grid-cols-2 gap-2">
-            <ChoiceTile type="radio" name="frequency" value="weekly" label="Every week" checked={frequency === "weekly"} onChange={() => setFrequency("weekly")} />
-            <ChoiceTile type="radio" name="frequency" value="fortnightly" label="Every two weeks" checked={frequency === "fortnightly"} onChange={() => setFrequency("fortnightly")} />
-          </div>
-        </fieldset>
+        {service.frequencies.length > 1 ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="font-bold">How often</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {service.frequencies.map((f) => (
+                <ChoiceTile key={f} type="radio" name="frequency" value={f} label={frequencyChoice(f)} checked={frequency === f} onChange={() => setFrequency(f)} />
+              ))}
+            </div>
+            {state.fieldErrors?.frequency ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.frequency}</p> : null}
+          </fieldset>
+        ) : (
+          <input type="hidden" name="frequency" value={service.frequencies[0]} />
+        )}
       </div>
 
-      <PriceSplit ratePence={ratePence} hours={hours} frequency={frequency} />
+      <PriceSplit ratePence={ratePence} hours={hours} frequency={frequency} who={cleanerName} />
 
       <Field label="A note for them" hint="Pets, parking, what matters most to you. They see this with the request. Ctrl+Enter sends." optional error={state.fieldErrors?.note}>
         {(a) => (
@@ -101,7 +113,7 @@ export function AskForm({
         <Button type="submit" loading={pending}>
           Ask for an introduction
         </Button>
-        <span className="text-xs text-muted">{cleanerName} answers within two days. Nothing is paid until a clean happens.</span>
+        <span className="text-xs text-muted">{cleanerName} answers within two days. Nothing is paid until the work is done.</span>
       </div>
     </form>
   );

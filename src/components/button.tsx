@@ -5,22 +5,27 @@ import { useId, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } fro
 import { cn } from "@/lib/cn";
 import { IconLoader2 } from "./icons";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "outline" | "inverse" | "accent" | "ghost" | "danger";
 type Size = "sm" | "md";
 
 const BASE =
-  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded font-bold transition-[background-color,color,transform,opacity] dur-fast ease-out active:scale-[0.97] no-underline hover:no-underline";
+  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold transition-[background-color,color,border-color,transform,opacity] dur-fast ease-out active:scale-[0.97] no-underline hover:no-underline";
 
+/** Pills throughout. Primary is ink with a marigold label; the marigold fill is kept for the one hero moment. */
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
-  secondary: "border border-border-strong bg-surface text-text hover:bg-surface-2",
+  primary: "bg-night text-night-fg hover:bg-night-hover",
+  secondary: "bg-surface-3 text-text hover:bg-border",
+  outline: "border border-border-strong bg-surface text-text hover:border-text",
+  /** The outline button for the ink band. */
+  inverse: "border border-on-night-2 text-on-night hover:border-on-night",
+  accent: "bg-accent text-accent-fg hover:bg-accent-hover",
   ghost: "text-link hover:bg-surface-2",
   danger: "bg-danger text-danger-fg hover:bg-danger/90",
 };
 
 const SIZES: Record<Size, string> = {
-  md: "control-h px-5 text-base",
-  sm: "h-9 px-3 text-xs",
+  md: "control-h px-6 text-base",
+  sm: "h-9 px-4 text-xs",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string): string {

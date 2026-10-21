@@ -1,27 +1,50 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
+import { SERVICES } from "@/lib/services";
 import { Logo } from "./logo";
+import { Stamp } from "./stamp";
 
 export function SiteFooter() {
   return (
-    <footer className="gutter mt-24 border-t border-border py-12">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row md:items-start md:justify-between">
-        <div className="flex flex-col gap-3">
-          <Logo capHeight={16} />
-          <p className="measure text-text-2">
-            Weekly and fortnightly home cleaning in south-west Birmingham, Sutton Coldfield and Solihull. The cleaner is self-employed; {BRAND.name} introduces, takes payment as their agent, and keeps £4.00 an hour.
+    <footer className="gutter border-t border-border bg-surface-2 py-12">
+      <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="flex flex-col gap-4">
+          <Logo capHeight={18} />
+          <p className="text-lg font-bold">Help at home, from people we have met.</p>
+          <p className="measure text-xs text-text-2">
+            Pros are self-employed and set their own rates. {BRAND.name} introduces them, takes payment as their agent, and keeps a fixed £4.00 an hour. South-west Birmingham, Sutton Coldfield and Solihull.
           </p>
+          <Stamp className="self-start" title="Every pro is met in person before they are listed">
+            Vetted
+          </Stamp>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2 text-text-2">
+        <nav aria-label="Services" className="flex flex-col gap-2 text-text-2">
+          <h2 className="text-base">Services</h2>
+          {SERVICES.map((s) => (
+            <Link key={s.id} href={`/sign-up?role=household&service=${s.id}`}>
+              {s.name}
+            </Link>
+          ))}
+        </nav>
+        <nav aria-label="Households" className="flex flex-col gap-2 text-text-2">
+          <h2 className="text-base">Households</h2>
           <Link href="/#how-it-works">How it works</Link>
-          <Link href="/for-cleaners">For cleaners</Link>
-          <Link href="/#price">The price</Link>
+          <Link href="/#prices">Prices</Link>
+          <Link href="/#areas">Where we are</Link>
+          <Link href="/sign-up?role=household">Sign up</Link>
           <Link href="/sign-in">Sign in</Link>
+        </nav>
+        <nav aria-label="Pros and Fixture" className="flex flex-col gap-2 text-text-2">
+          <h2 className="text-base">Pros</h2>
+          <Link href="/for-pros">Join as a pro</Link>
+          <Link href="/sign-up?role=cleaner">Create a pro account</Link>
+          <h2 className="pt-4 text-base">{BRAND.name}</h2>
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
+          <a href={`mailto:${BRAND.supportEmail}`}>Contact</a>
         </nav>
       </div>
-      <p className="mx-auto mt-8 max-w-6xl text-xs text-muted">
+      <p className="mx-auto mt-10 max-w-6xl border-t border-border pt-6 text-xs text-muted">
         {BRAND.name} is a pilot. Write to <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> with anything at all.
       </p>
     </footer>

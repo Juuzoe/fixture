@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/server/auth/session";
 import { isDistrict } from "@/lib/postcode";
+import { isServiceId } from "@/lib/services";
 import { parseSlotsParam } from "@/lib/slots";
 import { CleanerProfileSchema, DecisionSchema } from "./schema";
 import { getCleanerProfile, saveCleanerProfile, setCleanerStatus } from "./queries";
@@ -24,7 +25,6 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
     headline: String(formData.get("headline") ?? ""),
     bio: String(formData.get("bio") ?? ""),
     years_experience: String(formData.get("years_experience") ?? ""),
-    rate_pence: String(formData.get("rate_pence") ?? ""),
     home_district: String(formData.get("home_district") ?? ""),
     districts_other: String(formData.get("districts_other") ?? ""),
     dbs_status: String(formData.get("dbs_status") ?? "none"),
@@ -43,8 +43,14 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
   if (raw.home_district === "OTHER") raw.home_district = other[0] ?? "";
   if (raw.home_district && !districts.includes(raw.home_district)) districts.unshift(raw.home_district);
   const availability = parseSlotsParam(formData.getAll("slots").map(String));
+  // Each ticked service carries its own rate select, named rate_<service>.
+  const offered = formData.getAll("services").map(String).filter(isServiceId);
+  const services = offered.map((id) => ({ id, rate_pence: String(formData.get(`rate_${id}`) ?? "") }));
+  const echo: Record<string, string> = { ...raw, services: offered.join(",") };
+  for (const o of services) echo[`rate_${o.id}`] = o.rate_pence;
   const parsed = CleanerProfileSchema.safeParse({
     ...raw,
+    services,
     districts,
     availability,
     dbs_issued_on: raw.dbs_issued_on || undefined,
@@ -52,7 +58,7 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
   });
   const fieldErrors = parsed.success ? {} : issuesToFields(parsed.error.issues);
   if (badOther) fieldErrors.districts_other = `${badOther} is not a postcode district`;
-  if (!parsed.success || badOther) return { fieldErrors, values: raw };
+  if (!parsed.success || badOther) return { fieldErrors, values: echo };
 
   const before = getCleanerProfile(user.id);
   saveCleanerProfile(user.id, {
@@ -60,7 +66,7 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
     dbs_issued_on: parsed.data.dbs_issued_on ?? null,
     insurance_expires_on: parsed.data.insurance_expires_on ?? null,
   });
-  // A paused or rejected cleaner who changes their documents goes back to the queue for a second look.
+  // A paused or rejected pro who changes their documents goes back to the queue for a second look.
   if (before && before.status === "rejected" && (before.dbs_status !== parsed.data.dbs_status || before.insurance_status !== parsed.data.insurance_status)) {
     setCleanerStatus(user.id, "pending", "Documents changed; needs another look");
   }
@@ -77,10 +83,10 @@ export async function decideCleaner(formData: FormData): Promise<void> {
   if (!parsed.success) throw new Error("Decision form was incomplete");
   const { cleanerId, decision, reason } = parsed.data;
   const profile = getCleanerProfile(cleanerId);
-  if (!profile) throw new Error("No such cleaner");
+  if (!profile) throw new Error("No such pro");
   if (decision === "approved" && (profile.dbs_status !== "held" || profile.insurance_status !== "held")) {
-    redirect(`/admin/cleaners/${cleanerId}?blocked=documents`);
+    redirect(`/admin/pros/${cleanerId}?blocked=documents`);
   }
   setCleanerStatus(cleanerId, decision, reason);
-  redirect(`/admin/cleaners/${cleanerId}?decided=${decision}`);
+  redirect(`/admin/pros/${cleanerId}?decided=${decision}`);
 }

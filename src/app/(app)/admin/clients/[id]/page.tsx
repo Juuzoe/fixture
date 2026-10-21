@@ -65,7 +65,7 @@ export default async function AdminClient({ params }: PageProps<"/admin/clients/
         <Table status={intros.length ? "ready" : "empty"} loading={null} error={null} caption="This household’s introductions" empty={<p className="text-text-2">None yet.</p>}>
           <THead>
             <tr>
-              <Th>Cleaner</Th>
+              <Th>Pro</Th>
               <Th>Slot</Th>
               <Th>Status</Th>
               <Th>Sent</Th>
@@ -75,7 +75,7 @@ export default async function AdminClient({ params }: PageProps<"/admin/clients/
             {intros.map((i) => (
               <Tr key={i.id}>
                 <Td>
-                  <Link href={`/admin/cleaners/${i.cleaner_id}`}>{i.cleaner_name}</Link>
+                  <Link href={`/admin/pros/${i.cleaner_id}`}>{i.cleaner_name}</Link>
                 </Td>
                 <Td>{slotShort({ day: i.day, window: i.window })}</Td>
                 <Td>

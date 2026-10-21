@@ -1,6 +1,7 @@
 import "server-only";
 import { all, one, run } from "@/server/db/connection";
 import { nowIso } from "@/lib/ids";
+import { parseOffersJson, type ServiceId, type ServiceOffer } from "@/lib/services";
 import { parseSlotsJson, type Slot } from "@/lib/slots";
 import type { MatchCleaner } from "./matching";
 
@@ -15,7 +16,10 @@ export type CleanerProfile = {
   headline: string;
   bio: string;
   years_experience: number;
+  /** The lowest of the pro's rates, kept in step with `services` for sorting. */
   rate_pence: number;
+  /** Which services, at what rate each. */
+  services: ServiceOffer[];
   home_district: string;
   districts: string[];
   availability: Slot[];
@@ -29,7 +33,7 @@ export type CleanerProfile = {
   updated_at: string;
 };
 
-type Row = Omit<CleanerProfile, "districts" | "availability"> & { districts: string; availability: string };
+type Row = Omit<CleanerProfile, "districts" | "availability" | "services"> & { districts: string; availability: string; services: string };
 
 const SELECT = `SELECT c.*, u.name, u.email, u.phone, u.created_at FROM cleaner_profiles c JOIN users u ON u.id = c.user_id`;
 
@@ -41,7 +45,7 @@ function fromRow(r: Row): CleanerProfile {
   } catch {
     districts = [];
   }
-  return { ...r, districts, availability: parseSlotsJson(r.availability) };
+  return { ...r, districts, availability: parseSlotsJson(r.availability), services: parseOffersJson(r.services) };
 }
 
 export function getCleanerProfile(userId: string): CleanerProfile | null {
@@ -64,7 +68,7 @@ export function toMatchCleaner(p: CleanerProfile): MatchCleaner {
     id: p.user_id,
     name: p.name,
     headline: p.headline,
-    rate_pence: p.rate_pence,
+    services: p.services,
     home_district: p.home_district,
     districts: p.districts,
     availability: p.availability,
@@ -79,15 +83,16 @@ export function listApprovedCleaners(): CleanerProfile[] {
 
 export function saveCleanerProfile(
   userId: string,
-  d: Omit<CleanerProfile, "user_id" | "name" | "email" | "phone" | "created_at" | "status" | "status_reason" | "status_changed_at" | "updated_at">,
+  d: Omit<CleanerProfile, "user_id" | "name" | "email" | "phone" | "created_at" | "rate_pence" | "status" | "status_reason" | "status_changed_at" | "updated_at">,
 ): void {
   run(
-    `UPDATE cleaner_profiles SET headline = ?, bio = ?, years_experience = ?, rate_pence = ?, home_district = ?, districts = ?, availability = ?,
+    `UPDATE cleaner_profiles SET headline = ?, bio = ?, years_experience = ?, rate_pence = ?, services = ?, home_district = ?, districts = ?, availability = ?,
        dbs_status = ?, dbs_issued_on = ?, insurance_status = ?, insurance_expires_on = ?, updated_at = ? WHERE user_id = ?`,
     d.headline,
     d.bio,
     d.years_experience,
-    d.rate_pence,
+    Math.min(...d.services.map((o) => o.rate_pence)),
+    JSON.stringify(d.services),
     d.home_district,
     JSON.stringify(d.districts),
     JSON.stringify(d.availability),
@@ -108,6 +113,7 @@ export type CleanerSort = "name" | "rate" | "status" | "joined";
 
 export function listCleaners(opts: {
   status?: CleanerStatus;
+  service?: ServiceId;
   district?: string;
   q?: string;
   sort?: CleanerSort;
@@ -120,6 +126,10 @@ export function listCleaners(opts: {
   if (opts.status) {
     where.push("c.status = ?");
     params.push(opts.status);
+  }
+  if (opts.service) {
+    where.push("c.services LIKE ?");
+    params.push(`%"id":"${opts.service}"%`);
   }
   if (opts.district) {
     where.push("(c.home_district = ? OR c.districts LIKE ?)");

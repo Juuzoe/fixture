@@ -1,0 +1,98 @@
+"use client";
+
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { LinkButton } from "@/components/button";
+import { ServiceIcon } from "@/components/service-icon";
+import { Tick } from "@/components/tick";
+import { cn } from "@/lib/cn";
+import { formatPence, visitPricePence } from "@/lib/money";
+import { fromPricePence, SERVICES } from "@/lib/services";
+import { frequencyChoice, hoursLabel } from "@/lib/slots";
+
+/** One icon tab per trade; the open tab shows what is included, typical jobs and the price it starts at. */
+export function ServicePanel() {
+  const [active, setActive] = useState(0);
+  const base = useId();
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const s = SERVICES[active]!;
+
+  function onKey(e: KeyboardEvent<HTMLButtonElement>) {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    const next = e.key === "Home" ? 0 : e.key === "End" ? SERVICES.length - 1 : (active + step + SERVICES.length) % SERVICES.length;
+    setActive(next);
+    tabs.current[next]?.focus();
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <div role="tablist" aria-label="Services" className="flex min-w-max gap-1 border-b border-border">
+          {SERVICES.map((x, i) => (
+            <button
+              key={x.id}
+              ref={(el) => {
+                tabs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`${base}-tab-${x.id}`}
+              aria-selected={i === active}
+              aria-controls={`${base}-panel`}
+              tabIndex={i === active ? 0 : -1}
+              onClick={() => setActive(i)}
+              onKeyDown={onKey}
+              className={cn(
+                "flex w-28 flex-col items-center gap-2 border-b-2 px-2 pb-4 pt-2 text-center transition-colors dur-fast",
+                i === active ? "border-accent font-bold text-text" : "border-transparent text-text-2 hover:border-border-strong hover:text-text",
+              )}
+            >
+              <ServiceIcon id={x.id} size={32} />
+              <span className="text-xs">{x.short}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${s.id}`} className="grid gap-8 rounded bg-surface-2 p-6 md:grid-cols-[1.2fr_1fr] md:p-8">
+        <div className="flex flex-col gap-4">
+          <h3 className="text-2xl">{s.name}</h3>
+          <p className="text-text-2">{s.blurb}</p>
+          <ul className="flex flex-col gap-2">
+            {s.includes.map((i) => (
+              <li key={i} className="flex items-start gap-2">
+                <Tick size={18} className="mt-0.5 shrink-0 text-accent-ink" />
+                {i}
+              </li>
+            ))}
+          </ul>
+          <div>
+            <LinkButton href={`/sign-up?role=household&service=${s.id}`}>See {s.pros} near you</LinkButton>
+          </div>
+        </div>
+        <div className="flex flex-col gap-4">
+          <div className="rounded bg-surface p-5 tnum">
+            <p className="text-xs text-text-2">From</p>
+            <p className="text-3xl font-bold leading-tight">
+              {formatPence(fromPricePence(s))} <span className="text-base font-normal text-text-2">an hour</span>
+            </p>
+            <p className="text-xs text-text-2">
+              A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(visitPricePence(s.rate.min, s.hours.default))}. Booked as {s.frequencies.map((f) => frequencyChoice(f).toLowerCase()).join(", ")}.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-bold text-text-2">Often asked for</p>
+            <ul className="flex flex-wrap gap-2">
+              {s.examples.map((e) => (
+                <li key={e} className="chip rounded-full border border-border-strong bg-surface px-3 py-2 text-xs font-bold">
+                  {e}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

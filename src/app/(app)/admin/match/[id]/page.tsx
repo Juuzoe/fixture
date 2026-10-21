@@ -11,7 +11,8 @@ import { getHouseholdWithUser } from "@/features/households";
 import { introduceFromBoard, listForHousehold } from "@/features/introductions";
 import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
-import { HOURS_OPTIONS, parseSlotsParam, slotKey, slotShort, slotsToParam, type Frequency } from "@/lib/slots";
+import { hoursOptions, parseServiceParam, SERVICES } from "@/lib/services";
+import { frequencyChoice, frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotShort, slotsToParam, type Frequency } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Match" };
@@ -25,14 +26,21 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
   const sp = await searchParams;
   const slotsFromUrl = parseSlotsParam(sp.slots);
   const slots = slotsFromUrl.length ? slotsFromUrl : h.slots;
-  const hours = Number(sp.hours) || h.hours;
-  const frequency: Frequency = sp.frequency === "fortnightly" ? "fortnightly" : sp.frequency === "weekly" ? "weekly" : h.frequency;
+  const service = parseServiceParam(sp.service);
+  const askedHours = Number(sp.hours);
+  const hours = hoursOptions(service).includes(askedHours) ? askedHours : service.id === "cleaning" ? h.hours : service.hours.default;
+  const askedFrequency = String(sp.frequency ?? "") as Frequency;
+  const frequency: Frequency = service.frequencies.includes(askedFrequency)
+    ? askedFrequency
+    : service.frequencies.includes(h.frequency)
+      ? h.frequency
+      : service.defaultFrequency;
   const relaxed = sp.relaxed === "1";
   const approved = listApprovedCleaners().map(toMatchCleaner);
-  const matches = rankCleaners({ district: h.district, slots, hours, frequency }, approved, { relaxed });
-  const existing = listForHousehold(id).filter((i) => i.status === "requested" || i.status === "accepted");
+  const matches = rankCleaners({ service: service.id, district: h.district, slots, hours, frequency }, approved, { relaxed });
+  const existing = listForHousehold(id).filter((i) => i.service === service.id && (i.status === "requested" || i.status === "accepted"));
   const openWith = new Map(existing.map((i) => [i.cleaner_id, i]));
-  const toggleRelaxedHref = `/admin/match/${id}?${new URLSearchParams({ slots: slotsToParam(slots), hours: String(hours), frequency, ...(relaxed ? {} : { relaxed: "1" }) })}`;
+  const toggleRelaxedHref = `/admin/match/${id}?${new URLSearchParams({ service: service.id, slots: slotsToParam(slots), hours: String(hours), frequency, ...(relaxed ? {} : { relaxed: "1" }) })}`;
 
   return (
     <div className="flex flex-col gap-6" data-density="compact">
@@ -42,17 +50,17 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
         </p>
         <h1 className="text-3xl">Match {h.name.split(" ")[0]} in {districtLabel(h.district)}</h1>
         <p className="text-text-2">
-          {h.slots.length ? `Usual slots: ${h.slots.map(slotShort).join(", ")}.` : "No slots set on their profile; pick some below."} {hours} hours {frequency === "weekly" ? "weekly" : "fortnightly"}.
+          {h.slots.length ? `Usual slots: ${h.slots.map(slotShort).join(", ")}.` : "No slots set on their profile; pick some below."} {service.name}, {hoursLabel(hours)}, {frequencyLabel(frequency)}.
         </p>
       </header>
 
       {sp.introduced ? (
         <Notice tone="ok" title="Introduction sent.">
-          The cleaner is asked to accept. <Link href={`/introductions/${sp.introduced}`}>Open it</Link>.
+          The pro is asked to accept. <Link href={`/introductions/${sp.introduced}`}>Open it</Link>.
         </Notice>
       ) : null}
       {sp.already ? (
-        <Notice tone="info" title="Already open with that cleaner.">
+        <Notice tone="info" title="Already open with that pro for this service.">
           <Link href={`/introductions/${sp.already}`}>Open the existing introduction</Link>.
         </Notice>
       ) : null}
@@ -60,10 +68,21 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
       <form method="get" action={`/admin/match/${id}`} className="flex flex-col gap-4 rounded border border-border bg-surface p-4">
         <SlotGrid selected={slots} legend="Slots to match on" compact />
         <div className="flex flex-wrap items-end gap-4">
+          <Field label="Service" className="w-56">
+            {(a) => (
+              <Select {...a} name="service" defaultValue={service.id}>
+                {SERVICES.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           <Field label="Hours" className="w-32">
             {(a) => (
               <Select {...a} name="hours" defaultValue={String(hours)}>
-                {HOURS_OPTIONS.map((x) => (
+                {hoursOptions(service).map((x) => (
                   <option key={x} value={x}>
                     {x}
                   </option>
@@ -73,14 +92,15 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
           </Field>
           <fieldset className="flex flex-col gap-1">
             <legend className="font-bold">Frequency</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <ChoiceTile type="radio" name="frequency" value="weekly" label="Weekly" defaultChecked={frequency === "weekly"} />
-              <ChoiceTile type="radio" name="frequency" value="fortnightly" label="Fortnightly" defaultChecked={frequency === "fortnightly"} />
+            <div className="flex flex-wrap gap-2">
+              {service.frequencies.map((f) => (
+                <ChoiceTile key={f} type="radio" name="frequency" value={f} label={frequencyChoice(f)} defaultChecked={frequency === f} />
+              ))}
             </div>
           </fieldset>
           <label className="flex items-center gap-2 pb-3">
             <input type="checkbox" name="relaxed" value="1" defaultChecked={relaxed} className="size-5 accent-accent" />
-            Also show same-day and nearby cleaners
+            Also show same-day and nearby pros
           </label>
           <Button type="submit" variant="secondary">
             Rank
@@ -93,14 +113,14 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
         loading={null}
         error={null}
         compact
-        caption="Ranked cleaners"
+        caption="Ranked pros"
         empty={
-          <EmptyState title={relaxed ? `No approved cleaner works anywhere near ${h.district}.` : `No approved cleaner covers ${h.district} in these slots.`}>
+          <EmptyState title={relaxed ? `No approved ${service.pro} works anywhere near ${h.district}.` : `No approved ${service.pro} covers ${h.district} in these slots.`}>
             {relaxed ? (
               <p>Recruit in {h.district}: the waitlist on the board shows how many others are waiting there.</p>
             ) : (
               <p>
-                <Link href={toggleRelaxedHref}>Show same-day and nearby cleaners</Link> to see who could stretch.
+                <Link href={toggleRelaxedHref}>Show same-day and nearby pros</Link> to see who could stretch.
               </p>
             )}
           </EmptyState>
@@ -109,7 +129,7 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
         <THead>
           <tr>
             <Th numeric>Score</Th>
-            <Th>Cleaner</Th>
+            <Th>Pro</Th>
             <Th>Why</Th>
             <Th numeric>Cover</Th>
             <Th numeric>Avail</Th>
@@ -128,7 +148,7 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
                   <strong>{m.score}</strong>
                 </Td>
                 <Td>
-                  <Link href={`/admin/cleaners/${m.cleaner.id}`} className="font-bold">
+                  <Link href={`/admin/pros/${m.cleaner.id}`} className="font-bold">
                     {m.cleaner.name}
                   </Link>
                   <span className="block max-w-xs truncate text-xs text-muted" title={m.cleaner.headline}>
@@ -139,16 +159,17 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
                 <Td numeric>{m.parts.coverage}</Td>
                 <Td numeric>{m.parts.availability}</Td>
                 <Td numeric>{m.parts.experience}</Td>
-                <Td numeric>{formatPence(m.cleaner.rate_pence)}</Td>
+                <Td numeric>{formatPence(m.ratePence)}</Td>
                 <Td>
                   {open ? (
                     <Link href={`/introductions/${open.id}`} className="text-xs">
-                      {open.status === "accepted" ? "Already their cleaner" : "Request open"}
+                      {open.status === "accepted" ? `Already their ${service.pro}` : "Request open"}
                     </Link>
                   ) : (
                     <form action={introduceFromBoard} className="flex items-center gap-2">
                       <input type="hidden" name="householdId" value={id} />
                       <input type="hidden" name="cleanerId" value={m.cleaner.id} />
+                      <input type="hidden" name="service" value={service.id} />
                       <input type="hidden" name="hours" value={hours} />
                       <input type="hidden" name="frequency" value={frequency} />
                       <select name="slot" defaultValue={candidate ? slotKey(candidate) : ""} aria-label={`Slot to introduce ${m.cleaner.name} for`} className="h-8 rounded border border-border-strong bg-surface px-2 text-xs">

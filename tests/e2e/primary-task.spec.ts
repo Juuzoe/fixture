@@ -70,6 +70,38 @@ test("a household finds a free cleaner, asks, and the cleaner accepts", async ({
   await expect(page.getByRole("heading", { name: "Get in touch" })).toBeVisible();
 });
 
+test("a household asks the same pro for a different service, a one-off deep clean", async ({ page }) => {
+  const email = `e2e.deepclean.${Date.now()}@fixture.local`;
+  await page.goto("/sign-up?role=household&service=deep-clean");
+  await page.getByLabel("Your name").fill("Dev Testwood");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Postcode").fill("B15 2TT");
+  await page.getByLabel("Password").fill("fixture-e2e-2026");
+  await page.getByRole("button", { name: "Create account" }).click();
+  // The service chosen on the landing page is carried through: after the slots, the list is for deep cleans.
+  await expect(page).toHaveURL(/\/account\?welcome=1&next=/);
+  await page.locator("label", { has: page.locator('input[name="slots"][value="2am"]') }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/find\?service=deep-clean/);
+  await expect(page.getByRole("heading", { name: /Cleaners free for B15/ })).toBeVisible();
+
+  // The seeded B15 cleaner does deep cleans at £16.50; five hours, one visit: £102.50.
+  const tile = page.locator("article", { hasText: "Agnieszka Nowak" }).first();
+  await expect(tile).toContainText("£102.50 a visit");
+  await expect(tile).toContainText("one visit");
+  await tile.getByRole("link", { name: "See profile and ask" }).click();
+
+  // A one-off service has no weekly choice, and the request records the service.
+  await expect(page.getByRole("heading", { name: "Agnieszka Nowak" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Every week" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ask for an introduction" }).click();
+  await expect(page).toHaveURL(/\/introductions\/[a-z0-9]+\?sent=1/);
+  // Scoped to the introduction: Cache Components keeps earlier routes mounted, hidden, with the same words.
+  const details = page.getByRole("article");
+  await expect(details.getByText("Deep and end-of-tenancy cleans")).toBeVisible();
+  await expect(details.getByText("5 hours, one visit")).toBeVisible();
+});
+
 test("a signed-out visitor is sent to sign in and comes back", async ({ page }) => {
   await page.goto("/find");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Ffind/);

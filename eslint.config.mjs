@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Session worktrees live here, each with its own .next output.
+    ".claude/**",
   ]),
 ]);
 
