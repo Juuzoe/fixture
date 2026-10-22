@@ -1,13 +1,16 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAuth } from "@/server/auth/session";
 import { isServiceId, rateFor, serviceById, type Service, type ServiceId } from "@/lib/services";
 import { FrequencySchema, HoursSchema, slotKey, type Frequency, type Slot } from "@/lib/slots";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households/queries";
+import { readMarket } from "@/features/cleaners/market";
 import { getPublicCleaner } from "@/features/cleaners/queries";
-import { createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
+import { quoteFee } from "@/lib/pricing";
+import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
 
 export type AskState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string> };
 export type RespondState = { error?: string; values?: Record<string, string> };
@@ -17,6 +20,18 @@ const SlotKey = z.string().regex(/^[1-7](am|pm|eve)$/, "Pick a slot");
 function parseSlotKey(k: string): Slot {
   const m = k.match(/^([1-7])(am|pm|eve)$/)!;
   return { day: Number(m[1]) as Slot["day"], window: m[2] as Slot["window"] };
+}
+
+/** Fixture's fee for this booking, worked out now and locked on the introduction. */
+function lockFee(cleanerId: string, ratePence: number, serviceId: ServiceId, district: string, hours: number, frequency: Frequency) {
+  const q = quoteFee({
+    ratePence,
+    hours,
+    frequency,
+    market: readMarket().signal(serviceId, district),
+    proRegulars: countRegularsByCleaner().get(cleanerId) ?? 0,
+  });
+  return { feePerHourPence: q.feePerHourPence, feeVisitPence: q.feePence };
 }
 
 const ServiceSchema = z.string().refine(isServiceId, "Pick a service").transform((v) => v as ServiceId);
@@ -80,9 +95,11 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
     hours: parsed.data.hours,
     frequency: parsed.data.frequency,
     ratePence,
+    ...lockFee(cleaner.user_id, ratePence, service.id, profile.district, parsed.data.hours, parsed.data.frequency),
     note: parsed.data.note,
     createdBy: "household",
   });
+  updateTag("market");
   redirect(`/introductions/${id}?sent=1`);
 }
 
@@ -163,8 +180,10 @@ export async function introduceFromBoard(formData: FormData): Promise<void> {
     hours: parsed.data.hours,
     frequency: parsed.data.frequency,
     ratePence,
+    ...lockFee(cleanerId, ratePence, service.id, household.district, parsed.data.hours, parsed.data.frequency),
     note: "",
     createdBy: "admin",
   });
+  updateTag("market");
   redirect(`/admin/match/${householdId}?introduced=${id}`);
 }

@@ -1,7 +1,7 @@
 import { Button } from "@/components/button";
 import { ChoiceTile, Field, Select } from "@/components/field";
 import { SlotGrid } from "@/components/slot-grid";
-import { formatPence, pricePerHourPence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
 import { hoursOptions, rateOptions, type Service } from "@/lib/services";
 import { frequencyChoice, hoursLabel, type Frequency, type Slot } from "@/lib/slots";
 
@@ -51,13 +51,13 @@ export function FindFilters({
       ) : (
         <input type="hidden" name="frequency" value={service.frequencies[0]} />
       )}
-      <Field label="Most you would pay an hour" hint="Including Fixture’s £4.00.">
+      <Field label="Highest rate a pro charges" hint="Their own rate an hour. Fixture’s fee is added on top.">
         {(a) => (
           <Select {...a} name="max" defaultValue={maxRatePence ? String(maxRatePence) : ""}>
             <option value="">Any</option>
             {rateOptions(service).map((p) => (
               <option key={p} value={p}>
-                {formatPence(pricePerHourPence(p))}
+                {formatPence(p)}
               </option>
             ))}
           </Select>

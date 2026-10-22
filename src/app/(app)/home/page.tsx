@@ -9,7 +9,8 @@ import { getCleanerProfile, isCleanerComplete } from "@/features/cleaners";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households";
 import { listForCleaner, listForHousehold, type Introduction } from "@/features/introductions";
 import { relativeTime, formatDateTime } from "@/lib/dates";
-import { formatPence, visitPricePence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
+import { lockedQuote } from "@/lib/pricing";
 import { serviceById } from "@/lib/services";
 import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
@@ -155,7 +156,7 @@ function IntroCard({ intro, who }: { intro: Introduction; who: string }) {
         <div className="flex flex-col">
           <span className="font-bold">{who}</span>
           <span className="text-text-2">
-            {serviceById(intro.service).name}, {slotLabel({ day: intro.day, window: intro.window })}. {hoursLabel(intro.hours)}, {frequencyLabel(intro.frequency)}, <span className="tnum">{formatPence(visitPricePence(intro.rate_pence, intro.hours))}</span> a visit.
+            {serviceById(intro.service).name}, {slotLabel({ day: intro.day, window: intro.window })}. {hoursLabel(intro.hours)}, {frequencyLabel(intro.frequency)}, <span className="tnum">{formatPence(lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours).totalPence)}</span> a visit.
           </span>
         </div>
       </div>

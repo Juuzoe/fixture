@@ -4,6 +4,7 @@ import { LinkButton } from "@/components/button";
 import { EmptyState, Forbidden, InlineError, NoMatches, Notice, NotFoundBlock } from "@/components/feedback";
 import { ChoiceTile, Field, Input, Select, Textarea } from "@/components/field";
 import { PriceSplit } from "@/components/price";
+import { quoteFee } from "@/lib/pricing";
 import { Skeleton } from "@/components/skeleton";
 import { Status, type StatusKind } from "@/components/status";
 import { Dash, Table, TBody, Td, Th, THead, Tr } from "@/components/table";
@@ -171,8 +172,8 @@ export default function StatesPage() {
       <section className="flex flex-col gap-4">
         <h2 className="text-xl">Price split</h2>
         <div className="grid gap-8 md:grid-cols-2">
-          <PriceSplit ratePence={1450} size="lg" animate />
-          <PriceSplit ratePence={1600} hours={3} frequency="fortnightly" />
+          <PriceSplit quote={quoteFee({ ratePence: 1450, hours: 2.5, frequency: "weekly", market: { demand: 3, supply: 3 }, proRegulars: 4 })} size="lg" animate />
+          <PriceSplit quote={quoteFee({ ratePence: 1600, hours: 1, frequency: "fortnightly", market: { demand: 9, supply: 2 }, proRegulars: 0 })} frequency="fortnightly" />
         </div>
       </section>
     </main>

@@ -12,7 +12,7 @@ export function SiteFooter() {
           <Logo capHeight={18} />
           <p className="text-lg font-bold">Help at home, from people we have met.</p>
           <p className="measure text-xs text-text-2">
-            Pros are self-employed and set their own rates. {BRAND.name} introduces them, takes payment as their agent, and keeps a fixed £4.00 an hour. South-west Birmingham, Sutton Coldfield and Solihull.
+            Pros are self-employed and set their own rates. {BRAND.name} introduces them, takes payment as their agent, and adds a fee to each booking, worked out in public. South-west Birmingham, Sutton Coldfield and Solihull.
           </p>
           <Stamp className="self-start" title="Every pro is met in person before they are listed">
             Vetted
@@ -30,6 +30,7 @@ export function SiteFooter() {
           <h2 className="text-base">Households</h2>
           <Link href="/#how-it-works">How it works</Link>
           <Link href="/#prices">Prices</Link>
+          <Link href="/pricing">How the fee works</Link>
           <Link href="/#areas">Where we are</Link>
           <Link href="/sign-up?role=household">Sign up</Link>
           <Link href="/sign-in">Sign in</Link>

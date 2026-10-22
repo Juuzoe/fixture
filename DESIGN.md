@@ -114,7 +114,7 @@ Cmd+Enter:     submits the introduction note textarea (Ctrl+Enter on Windows)
 1. FOCAL POINT:        the price unit in the hero: "£18.50 an hour" with "your cleaner keeps £14.50" set as one typographic block, the split bar under it
 2. TENSION:            the hero's price panel sits across the hero's bottom edge, overlapping into the next section by --sp-7; the only element off the section grid
 3. SIGNATURE ASSET:    the hallmark punch (a square with 15% clipped corners) as the logo's monogram and favicon, as the Vetted stamp on every cleaner tile and profile, and as the stamp heading the landing page's vetting section
-4. UNCOMMON DECISION:  the split is published. Every price in the app shows the cleaner's share beside it, including on the cleaner's own rate control, where moving the rate shows what the household will pay
+4. UNCOMMON DECISION:  the split is published, and so is the fee formula. Every price shows the pro's share beside Fixture's fee, links to /pricing, and the pro's own rate control shows what a household will typically pay
 5. NAMED EXCEPTION:    the admin board at /admin/match/[id] runs compact density; the only data-density="compact" in the app
 6. COMPETENCE MOMENT:  slot-first matching, from PRODUCT.md
 
@@ -171,7 +171,7 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
 
 ## Open
-- Rate bands. Each service has a band the pro must set a rate inside. The October 2026 research flags a platform-set band as the clearest control signal under Uber v Aslam and recommends guidance instead of a rule. Trigger: the solicitor's review, before launch.
+- Rate bands: resolved 23 October 2026, guidance only.
 - Trademark clearance for Fixture. Trigger: before any spend on signage, domain or print.
 - Payments in-app. Trigger: pilot retention at or above 60% at week 12.
 - Sign-in rate limiting. Trigger: before the first public link goes out; Caddy's rate limit on /sign-in is the cheap version.

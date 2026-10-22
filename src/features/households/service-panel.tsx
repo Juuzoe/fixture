@@ -5,12 +5,13 @@ import { LinkButton } from "@/components/button";
 import { ServiceIcon } from "@/components/service-icon";
 import { Tick } from "@/components/tick";
 import { cn } from "@/lib/cn";
-import { formatPence, visitPricePence } from "@/lib/money";
-import { fromPricePence, SERVICES } from "@/lib/services";
+import type { FromPrice } from "@/features/cleaners/from-prices";
+import { formatPence } from "@/lib/money";
+import { SERVICES, type ServiceId } from "@/lib/services";
 import { frequencyChoice, hoursLabel } from "@/lib/slots";
 
 /** One icon tab per trade; the open tab shows what is included, typical jobs and the price it starts at. */
-export function ServicePanel() {
+export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPrice>> }) {
   const [active, setActive] = useState(0);
   const base = useId();
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -73,13 +74,23 @@ export function ServicePanel() {
         </div>
         <div className="flex flex-col gap-4">
           <div className="rounded bg-surface p-5 tnum">
-            <p className="text-xs text-text-2">From</p>
-            <p className="text-3xl font-bold leading-tight">
-              {formatPence(fromPricePence(s))} <span className="text-base font-normal text-text-2">an hour</span>
-            </p>
-            <p className="text-xs text-text-2">
-              A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(visitPricePence(s.rate.min, s.hours.default))}. Booked as {s.frequencies.map((f) => frequencyChoice(f).toLowerCase()).join(", ")}.
-            </p>
+            {from[s.id] ? (
+              <>
+                <p className="text-xs text-text-2">From</p>
+                <p className="text-3xl font-bold leading-tight">
+                  {formatPence(from[s.id]!.pricePerHourPence)} <span className="text-base font-normal text-text-2">an hour, all in</span>
+                </p>
+                <p className="text-xs text-text-2">
+                  A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(from[s.id]!.totalPence)}. The lowest price bookable today, fee included. Booked as{" "}
+                  {s.frequencies.map((f) => frequencyChoice(f).toLowerCase()).join(", ")}.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-xl font-bold">Pros joining now</p>
+                <p className="text-xs text-text-2">No pro is approved for this service yet, so there is no price to show. Most charge {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour before Fixture’s fee.</p>
+              </>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <p className="text-xs font-bold text-text-2">Often asked for</p>

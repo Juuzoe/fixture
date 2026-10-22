@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import { Select } from "@/components/field";
-import { formatPence, pricePerHourPence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
+import { quoteFee } from "@/lib/pricing";
 import { rateOptions, SERVICES, serviceById, type ServiceId } from "@/lib/services";
 
 const HOURS_A_WEEK = [5, 10, 15, 20, 25, 30, 35, 40];
@@ -68,7 +69,7 @@ export function EarningsCalculator() {
       <div className="rounded bg-accent-tint p-4 tnum" aria-live="polite">
         <p className="text-3xl font-bold leading-tight text-accent-ink">{formatPence(weekly)} a week</p>
         <p className="text-text-2">
-          About {formatPence(weekly * 48)} over 48 working weeks, before your own tax and costs. Households pay {formatPence(pricePerHourPence(rate))} an hour; the £4.00 on top is Fixture’s, never yours to give up.
+          About {formatPence(weekly * 48)} over 48 working weeks, before your own tax and costs. Households typically pay about {formatPence(quoteFee({ ratePence: rate, hours: service.hours.default, frequency: service.defaultFrequency, market: { demand: 0, supply: 0 }, proRegulars: 1 }).pricePerHourPence)} an hour: Fixture’s fee goes on top and never comes out of your rate.
         </p>
       </div>
       <p className="text-xs text-muted">Your rate, your hours. We cannot promise how much work comes in a given district; the calculator only does the arithmetic.</p>

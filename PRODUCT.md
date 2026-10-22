@@ -11,9 +11,9 @@ pro           = a self-employed provider with a public profile; the database rol
 service       = one of the seven trades in src/lib/services.ts, each with its own rate band, visit lengths and rhythms   <- ?service= on /find and /pros/[id]
 slot          = weekday + window (morning 8 to 12, afternoon 12 to 4, evening 4 to 8) + hours + frequency   <- the URL of /find
 district      = the outward half of a postcode: B15, B91, WS9           <- column "District", cleaner coverage
-rate          = what the pro charges per hour for one service, set by the pro inside that service's band (regular cleaning £13.50 to £16.50, handyman £20 to £30; see services.ts)
-fee           = Fixture's fixed £4.00 per hour on top of the rate
-price         = rate + fee, what the household pays per hour
+rate          = what the pro charges per hour for one service, set freely by the pro; each service's usual range (regular cleaning £13.50 to £16.50, handyman £20 to £30; services.ts) is shown as guidance only
+fee           = Fixture's fee on top of the rate, worked out per booking by the public formula in src/lib/pricing.ts and locked on the introduction   <- route /pricing
+price         = rate + fee, what the household pays per hour; "From" prices are the lowest bookable today, never a theoretical minimum
 introduction  = a household asking one pro for one service in one slot; the agencies' word, kept   <- route /introductions
 vetting       = the admin check before a pro is listed: ID and right to work, Basic DBS, public liability insurance, six months' experience
 board         = the admin's matching view for one household              <- route /admin/match/[id]
@@ -48,6 +48,14 @@ end           = either side closing an active introduction
 | /admin/match/[id] | Rank cleaners for this household's slots with the score breakdown | Introduce | "No approved cleaner covers this district." |
 | /admin/introductions | See every introduction and its age | Open one | "No introductions yet." |
 | /terms, /privacy | Say what Fixture is and is not responsible for | n/a | n/a |
+
+## Decisions, 23 October 2026
+- Operator: Valten Studio, run by its owner as a sole trader until Valten Studio Ltd is registered. The terms show the owner's name and address once confirmed, as the law requires of a sole trader.
+- Payments: Stripe Connect before any paid booking. The card is saved and authenticated at booking; each visit is authorised up to seven days ahead (a card hold lasts seven days) and only confirmed if the hold succeeds; the hold is captured after the visit. A refund before capture is releasing the hold.
+- Fee: dynamic but public. Starts at 26% of the pro's rate, adjusted for how often, visit length, new pros and local demand, with a floor, a cap and a per-visit minimum (pricing.ts, /pricing). Never uses anything about the household. Advertised with "From" set to the lowest price bookable today.
+- Rate bands: guidance only. Pros may set any rate; the usual range is shown beside the control.
+- DBS: the pro pays for their own Basic DBS. Consequence: the free DWP Find a Job listing is likely refused (it rejects roles where the jobseeker pays costs).
+- Late cancellation by a household, under 24 hours: half the visit price, all to the pro, no Fixture fee. Cancellation by a pro: the household is not charged; Fixture finds cover as soon as it can, and pros who take cover visits are ranked higher for a while. Built with the Stripe flow, which brings per-visit records.
 
 ## Out of scope for v1
 - Card payments and payouts. The pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer. The October 2026 research (research/home-services-design-and-channels.md) makes Stripe Connect a launch blocker: this pattern is the riskiest under the Payment Services Regulations.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ToConfirm } from "@/components/to-confirm";
-import { BRAND } from "@/lib/brand";
+import { BRAND, OPERATOR } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Terms", description: `The terms for households and cleaners using ${BRAND.name}, in plain words.` };
 
@@ -42,28 +42,37 @@ export default function TermsPage() {
 
       <Section n={1} title="Who we are and what this is" summary={<>{BRAND.name} introduces households to self-employed cleaners and takes payment on the cleaner’s behalf. The cleaner does the cleaning. We do not employ them and we do not clean.</>}>
         <p>
-          {BRAND.name} is run by <ToConfirm>legal name and trading address</ToConfirm> (&ldquo;we&rdquo;). We operate the website and app at {BRAND.url} (the &ldquo;service&rdquo;). The service introduces people who want a regular home clean (&ldquo;households&rdquo;) to self-employed cleaners (&ldquo;cleaners&rdquo;), and collects payment for cleans as the cleaner’s agent.
+          {BRAND.name} is run by {OPERATOR.form} (&ldquo;we&rdquo;). <ToConfirm>the owner’s full name and a trading address, which the law requires a sole trader to show.</ToConfirm> We operate the website and app at {BRAND.url} (the &ldquo;service&rdquo;). The service introduces people who want a regular home clean (&ldquo;households&rdquo;) to self-employed cleaners (&ldquo;cleaners&rdquo;), and collects payment for cleans as the cleaner’s agent.
         </p>
         <p>The cleaning contract is between the household and the cleaner. We are not a party to it. We act as a disclosed agent for the cleaner in taking payment and we are an employment agency for the purposes of the Employment Agencies Act 1973 and the Conduct of Employment Agencies and Employment Businesses Regulations 2003.</p>
         <p>By creating an account you agree to these terms. You must be 18 or over.</p>
       </Section>
 
-      <Section n={2} title="The price and the split" summary={<>Cleaners set their own hourly rate inside a band. We add a fixed £4.00 an hour. You see both numbers before you ask anyone.</>}>
-        <p>Each cleaner sets their own hourly rate between £13.50 and £16.50. The household pays that rate plus {BRAND.name}'s fee of £4.00 per hour. The fee is the same whatever the cleaner charges and is shown on every price in the service.</p>
-        <p>The price for an introduction is fixed when the cleaner accepts it. A cleaner may change their rate for future introductions at any time; an accepted slot keeps the rate it was accepted at unless both sides agree otherwise.</p>
-        <p>{BRAND.name} never charges cleaners. There are no lead fees, subscriptions or commissions taken from the cleaner’s rate.</p>
+      <Section n={2} title="The price and the split" summary={<>Pros set their own rate. We add a fee worked out by a public formula. You see both numbers before you ask anyone, and the price is locked when you ask.</>}>
+        <p>Each pro sets their own hourly rate for each service they offer. We show the range most pros charge as guidance; it is not a rule. The household pays the pro’s rate plus {BRAND.name}’s fee.</p>
+        <p>
+          The fee is worked out for each booking by the formula published on the <Link href="/pricing">pricing page</Link>, from the job (service, hours and how often), the pro’s rate and how established they are, and how busy the district is for that service. It never depends on who the household is. It has a published floor, cap and minimum per visit, and every price in the service shows it beside the pro’s share.
+        </p>
+        <p>The price is locked when the household asks for the introduction and stays the same for that arrangement unless both sides agree to change it. A pro may change their rate for future introductions at any time.</p>
+        <p>{BRAND.name} never charges pros. There are no lead fees, subscriptions or commissions taken from the pro’s rate.</p>
       </Section>
 
-      <Section n={3} title="Paying for cleans" summary={<>During the pilot we send a card payment link after each clean. Pay it within three days. We pass the cleaner’s share on by bank transfer.</>}>
-        <p>After each completed clean we send the household a payment link for that visit, showing the cleaner’s share and our fee. Payment is due within three days of the link being sent. <ToConfirm>payment provider and whether payment is taken before or after the clean once card payments are built in.</ToConfirm></p>
-        <p>We hold the cleaner’s share on their behalf as their agent and pay it to them within <ToConfirm>how many</ToConfirm> working days of receiving it. VAT, where applicable, is charged on our fee only. <ToConfirm>the VAT position of the fee and of the agency structure, with an accountant.</ToConfirm></p>
-        <p>If a household does not pay for a completed clean, we may pause their account and recover the amount owed. The cleaner is paid for completed work regardless of whether the household has paid us, provided the clean was arranged through the service. <ToConfirm>whether the owner wants to carry this risk during the pilot.</ToConfirm></p>
+      <Section n={3} title="Paying for work" summary={<>Your card is checked and held for each visit before it happens, and charged after. A cancelled visit is simply released. Pros are paid out after each visit.</>}>
+        <p>
+          When a household books, its card is saved with our payment provider, Stripe, and authenticated. Before each visit, up to seven days ahead, we place a hold on the card for that visit’s price. The visit is only confirmed once the hold succeeds. After the visit, the hold is taken as payment. If the visit does not happen and nothing is owed, the hold is released and no money leaves the account.
+        </p>
+        <p>We collect the pro’s share on their behalf as their agent and Stripe pays it out to them after each visit. VAT, where applicable, is charged on our fee only. <ToConfirm>the VAT position of the fee and of the agency structure, with an accountant.</ToConfirm></p>
       </Section>
 
-      <Section n={4} title="Introductions, cancelling and ending" summary={<>Ask a cleaner, they accept or decline within two days. Either side can end a slot at any time. No notice period, no fee.</>}>
-        <p>A household asks a named cleaner for a named slot. The cleaner may accept or decline for any reason and is not penalised for declining. An introduction becomes a regular arrangement when accepted.</p>
-        <p>Either side may end an accepted arrangement at any time through the service. Ending takes effect from the next visit. There is no notice period and no cancellation fee. A household who cancels a single visit with less than 24 hours' notice may be asked to pay for that visit. <ToConfirm>whether to apply a late-cancellation charge in the pilot.</ToConfirm></p>
-        <p>If a cleaner is unable to attend, we try to arrange cover from another vetted cleaner. We do not guarantee cover.</p>
+      <Section n={4} title="Introductions, cancelling and ending" summary={<>Ask a pro, they accept or decline within two days. Cancel a visit late and the pro keeps half. If a pro cancels, you pay nothing and we find cover.</>}>
+        <p>A household asks a named pro for a named service and slot. The pro may accept or decline for any reason and is not penalised for declining. An introduction becomes an arrangement when accepted.</p>
+        <p>Either side may end an accepted arrangement at any time through the service. Ending takes effect from the next visit. There is no notice period and no fee for ending.</p>
+        <p>
+          A household that cancels a single visit with less than 24 hours’ notice pays half of that visit’s price, all of which goes to the pro for the time they kept free. {BRAND.name} takes no fee on it. Cancelling with 24 hours’ notice or more costs nothing.
+        </p>
+        <p>
+          If a pro cancels a visit, the household is not charged for it. We then look for another vetted pro to cover it as soon as we can, and pros who take on cover visits are shown higher in households’ lists for a while. We do our best to find cover but cannot guarantee it.
+        </p>
       </Section>
 
       <Section n={5} title="Cleaners: what you agree to" summary={<>You are self-employed. You choose your rate, your districts, your windows and each job. You keep your regulars. You keep your documents current.</>}>
@@ -94,7 +103,7 @@ export default function TermsPage() {
 
       <section className="flex flex-col gap-2 text-text-2">
         <h2 className="text-xl">Contact</h2>
-        <p>{BRAND.name}, <ToConfirm>trading address</ToConfirm>, Birmingham. {BRAND.supportEmail}.</p>
+        <p>{BRAND.name}, run by {OPERATOR.tradingName}, <ToConfirm>owner’s name and trading address</ToConfirm>, Birmingham. {BRAND.supportEmail}.</p>
       </section>
     </main>
   );

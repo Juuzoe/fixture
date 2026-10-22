@@ -1,17 +1,18 @@
 /** The one place the product's name and public facts live. Rename here, nowhere else. */
 export const BRAND = {
   name: "Fixture",
-  tagline: "Your cleaner, every week, same slot.",
+  tagline: "Help at home, from people we have met.",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "https://fixture.example",
   city: "Birmingham",
   supportEmail: "hello@fixture.example",
 } as const;
 
-/** Fixture's fixed fee on top of the cleaner's rate, in pence per hour. */
-export const FEE_PENCE_PER_HOUR = 400;
+/** Who runs Fixture, as the terms and privacy notice name it. A sole trader must also show their own name and address. */
+export const OPERATOR = {
+  tradingName: "Valten Studio",
+  form: "a sole trader trading as Valten Studio, until Valten Studio Ltd is registered",
+} as const;
 
-/** The band a cleaner may set their hourly rate within, in pence. */
-export const RATE_MIN_PENCE = 1350;
-export const RATE_MAX_PENCE = 1650;
+/** Pros set their own rate. These bounds only catch typing mistakes; each service's usual range is guidance, not a rule. */
+export const RATE_LIMITS = { min: 1000, max: 6000 } as const;
 export const RATE_STEP_PENCE = 50;
-export const RATE_DEFAULT_PENCE = 1450;

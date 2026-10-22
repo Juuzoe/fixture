@@ -9,7 +9,8 @@ import { db, one, run, transaction } from "../src/server/db/connection.ts";
 import { hashPassword } from "../src/server/auth/password.ts";
 import { newId } from "../src/lib/ids.ts";
 import { LAUNCH_DISTRICTS } from "../src/lib/districts.ts";
-import { hoursOptions, rateOptions, serviceById, type ServiceId, type ServiceOffer } from "../src/lib/services.ts";
+import { quoteFee } from "../src/lib/pricing.ts";
+import { hoursOptions, isUsualRate, rateOptions, serviceById, type ServiceId, type ServiceOffer } from "../src/lib/services.ts";
 import { slotKey, type Slot } from "../src/lib/slots.ts";
 
 const DB_PATH = resolve(process.env.DATABASE_PATH ?? "./data/app.db");
@@ -66,9 +67,10 @@ const TRADE_HEADLINES: Record<Exclude<ServiceId, "cleaning" | "deep-clean" | "ir
   windows: ["Water-fed pole, streak-free, every four weeks.", "Frames and sills done too, not just the glass.", "Ground floor inside and out, upstairs with the pole."],
 };
 
-/** A rate inside the service's band, drawn the same way every reseed. */
+/** A rate inside what most pros charge for the service, drawn the same way every reseed. */
 function rateIn(id: ServiceId): number {
-  return pick(rateOptions(serviceById(id)));
+  const s = serviceById(id);
+  return pick(rateOptions(s).filter((p) => isUsualRate(s, p)));
 }
 
 const HOUSEHOLD_NAMES = [
@@ -313,20 +315,26 @@ async function main() {
       if ((status === "requested" || status === "accepted") && openPairs.has(pairKey)) continue;
       if (status === "requested" || status === "accepted") openPairs.add(pairKey);
       const slot = pick(shared);
+      const hours = svc.id === "cleaning" ? h.hours : pick(hoursOptions(svc));
+      const frequency = svc.frequencies.includes(h.frequency) ? h.frequency : svc.defaultFrequency;
+      // Locked as it would have been when asked: a balanced district, an established pro.
+      const fee = quoteFee({ ratePence: offer.rate_pence, hours, frequency, market: { demand: 3, supply: 3 }, proRegulars: 1 });
       const created = daysAgo(status === "requested" ? (chance(0.5) ? int(0, 1) : int(2, 9)) : int(3, 90));
       const decided = status === "requested" ? null : new Date(new Date(created).getTime() + int(2, 40) * 3_600_000).toISOString();
       run(
-        `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, fee_pence, fee_visit_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         newId(),
         h.id,
         c.id,
         svc.id,
         slot.day,
         slot.window,
-        svc.id === "cleaning" ? h.hours : pick(hoursOptions(svc)),
-        svc.frequencies.includes(h.frequency) ? h.frequency : svc.defaultFrequency,
+        hours,
+        frequency,
         offer.rate_pence,
+        fee.feePerHourPence,
+        fee.feePence,
         chance(0.5) ? pick(NOTES.filter(Boolean)) : "",
         status === "declined" ? pick(["Sorry, that slot has just gone to someone else.", "Too far for me on a Tuesday, sorry.", ""]) : status === "accepted" ? pick(["Happy to. I’ll text you about the first visit.", "Yes please. Does 9 suit?", ""]) : "",
         status,
@@ -348,9 +356,10 @@ async function main() {
       const slot = h.slots.find((s) => testCleaner.availability.some((a) => slotKey(a) === slotKey(s)));
       if (!slot) continue;
       const created = daysAgo(waiting === 0 ? 0 : 1, 6);
+      const lockedFee = quoteFee({ ratePence: 1450, hours: h.hours, frequency: h.frequency, market: { demand: 3, supply: 3 }, proRegulars: 1 });
       run(
-        `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
-         VALUES (?, ?, ?, 'cleaning', ?, ?, ?, ?, ?, ?, ?, 'requested', 'household', ?, ?, NULL)`,
+        `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, fee_pence, fee_visit_pence, household_note, cleaner_note, status, created_by, created_at, updated_at, decided_at)
+         VALUES (?, ?, ?, 'cleaning', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', 'household', ?, ?, NULL)`,
         newId(),
         h.id,
         testCleaner.id,
@@ -359,6 +368,8 @@ async function main() {
         h.hours,
         h.frequency,
         1450,
+        lockedFee.feePerHourPence,
+        lockedFee.feePence,
         NOTES[waiting + 1]!,
         "",
         created,

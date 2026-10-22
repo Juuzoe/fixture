@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/feedback";
 import { PriceSplit } from "@/components/price";
+import { lockedQuote } from "@/lib/pricing";
 import { Status } from "@/components/status";
 import { EndForm, RespondForm, getIntroduction, withdrawIntroduction } from "@/features/introductions";
 import { formatDateTime, relativeTime } from "@/lib/dates";
@@ -97,7 +98,7 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
       </article>
 
       <aside className="flex h-fit flex-col gap-6 rounded border border-border bg-surface p-6">
-        <PriceSplit ratePence={intro.rate_pence} hours={intro.hours} frequency={intro.frequency} />
+        <PriceSplit quote={lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours)} frequency={intro.frequency} />
         {isCleaner && intro.status === "requested" ? <RespondForm id={intro.id} householdName={intro.household_name.split(" ")[0]} /> : null}
         {!isCleaner && intro.status === "requested" ? (
           <form action={withdrawIntroduction} className="flex flex-col gap-2">

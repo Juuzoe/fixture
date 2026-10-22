@@ -7,9 +7,11 @@ import { ServiceTabs } from "@/components/service-tabs";
 import { FindFilters, listApprovedCleaners, ProCard, rankCleaners, toMatchCleaner } from "@/features/cleaners";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households";
 import { WaitlistForm } from "@/features/households/waitlist-form";
+import { readMarket } from "@/features/cleaners/market";
 import { countRegularsByCleaner } from "@/features/introductions";
+import { quoteFee } from "@/lib/pricing";
 import { districtLabel } from "@/lib/districts";
-import { formatPence, pricePerHourPence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
 import { hoursOptions, parseServiceParam, prosTitle, type ServiceId } from "@/lib/services";
 import { frequencyLabel, hoursLabel, parseSlotsParam, slotLabel, slotShort, type Frequency } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
@@ -49,13 +51,16 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
   const maxRatePence = Number(sp.max) || undefined;
   const filtersActive = Boolean(sp.slots || sp.hours || sp.frequency || sp.max);
 
-  const approved = listApprovedCleaners().map(toMatchCleaner);
+  const approvedProfiles = listApprovedCleaners();
+  const approved = approvedProfiles.map(toMatchCleaner);
+  // How busy this district is for this service sets one of the fee's factors; the same for every pro on the list.
+  const market = readMarket(approvedProfiles).signal(service.id, profile.district);
   const query = { service: service.id, district: profile.district, slots, hours, frequency, maxRatePence };
   const matches = rankCleaners(query, approved);
   const coverAnyTime = rankCleaners({ ...query, slots: [], maxRatePence: undefined }, approved).length;
   const regulars = countRegularsByCleaner();
   const tabHref = (id: ServiceId) => `/find?service=${id}`;
-  const summary = `${slots.map(slotShort).join(", ")}. ${hoursLabel(hours)}, ${frequencyLabel(frequency)}.${maxRatePence ? ` Up to ${formatPence(pricePerHourPence(maxRatePence))} an hour.` : ""}`;
+  const summary = `${slots.map(slotShort).join(", ")}. ${hoursLabel(hours)}, ${frequencyLabel(frequency)}.${maxRatePence ? ` Pros charging up to ${formatPence(maxRatePence)} an hour.` : ""}`;
   const filters = <FindFilters service={service} slots={slots} hours={hours} frequency={frequency} maxRatePence={maxRatePence} district={profile.district} />;
 
   return (
@@ -113,7 +118,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
                   key={m.cleaner.id}
                   match={m}
                   service={service}
-                  hours={hours}
+                  quote={quoteFee({ ratePence: m.ratePence, hours, frequency, market, proRegulars: regulars.get(m.cleaner.id) ?? 0 })}
                   frequency={frequency}
                   regulars={regulars.get(m.cleaner.id)}
                   href={`/pros/${m.cleaner.id}?service=${service.id}&hours=${hours}&frequency=${frequency}`}
@@ -126,7 +131,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
           ) : coverAnyTime > 0 ? (
             <NoMatches
               what={service.pros}
-              filters={[...slots.map((s) => slotLabel(s)), ...(maxRatePence ? [`Up to ${formatPence(pricePerHourPence(maxRatePence))} an hour`] : [])]}
+              filters={[...slots.map((s) => slotLabel(s)), ...(maxRatePence ? [`Pros charging up to ${formatPence(maxRatePence)} an hour`] : [])]}
               total={coverAnyTime}
               clearHref={`/find?service=${service.id}`}
             >

@@ -5,7 +5,6 @@ import { ServiceIcon } from "@/components/service-icon";
 import { Tick } from "@/components/tick";
 import { EarningsCalculator } from "@/features/cleaners/earnings-calculator";
 import { BRAND } from "@/lib/brand";
-import { formatPence } from "@/lib/money";
 import { SERVICES } from "@/lib/services";
 
 export const metadata: Metadata = {
@@ -103,7 +102,7 @@ export default function ForProsPage() {
               Lead sites charge £7 to £14 plus VAT for each enquiry, shared with about five other people, whether or not it turns into work. Trade directories ask for a 12-month contract. Agencies take their cut out of the hourly rate.
             </p>
             <p className="text-text-2">
-              {BRAND.name} charges the household {formatPence(400)} an hour on top of what you set. That pays for the vetting, the matching, the card payments and finding cover when you are off. You never pay us.
+              {BRAND.name} adds its fee to the household’s price, on top of what you set, worked out by a formula anyone can read on the <Link href="/pricing">pricing page</Link>. New pros’ bookings carry a lower fee, so your first jobs come more easily. That fee pays for the vetting, the matching, the card payments and finding cover when you are off. You never pay us.
             </p>
           </div>
         </div>
