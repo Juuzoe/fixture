@@ -39,7 +39,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         </header>
         {welcome ? (
           <Notice tone="info" title={`Welcome, ${user.name.split(" ")[0]}.`}>
-            Fill this in once. We vet it in person, then households in your districts can ask you for a regular slot. You set your rate; Fixture adds £4.00 an hour on top and never takes from your side.
+            Fill this in once. We vet it in person, then households in your districts can ask you for a regular slot. You set your rate; Fixture adds its fee on top and never takes from your side.
           </Notice>
         ) : null}
         <CleanerForm profile={profile} />

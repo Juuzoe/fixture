@@ -3,7 +3,8 @@ import { Avatar } from "@/components/avatar";
 import { Stamp } from "@/components/stamp";
 import { LinkButton } from "@/components/button";
 import { Tick } from "@/components/tick";
-import { cleanerSharePence, formatPence, visitPricePence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
+import type { FeeQuote } from "@/lib/pricing";
 import type { Service } from "@/lib/services";
 import { frequencyLabel, hoursLabel, slotShort, type Frequency } from "@/lib/slots";
 import type { Match } from "./matching";
@@ -16,14 +17,15 @@ import type { Match } from "./matching";
 export function ProCard({
   match,
   service,
-  hours,
+  quote,
   frequency,
   href,
   regulars,
 }: {
   match: Match;
   service: Service;
-  hours: number;
+  /** This pro's price for this exact booking, from pricing.ts. */
+  quote: FeeQuote;
   frequency: Frequency;
   href: string;
   /** Households with an accepted introduction to this pro, any service. */
@@ -75,9 +77,9 @@ export function ProCard({
         </div>
         <div className="flex flex-col gap-3 border-t border-border pt-4 @2xl:w-60 @2xl:shrink-0 @2xl:border-l @2xl:border-t-0 @2xl:pl-6 @2xl:pt-0">
           <div className="tnum">
-            <p className="text-2xl font-bold leading-tight">{formatPence(visitPricePence(match.ratePence, hours))} a visit</p>
+            <p className="text-2xl font-bold leading-tight">{formatPence(quote.totalPence)} a visit</p>
             <p className="text-xs text-text-2">
-              {hoursLabel(hours)}, {frequencyLabel(frequency)}. {formatPence(cleanerSharePence(match.ratePence, hours))} of it to {first}, at {formatPence(match.ratePence)} an hour.
+              {hoursLabel(quote.hours)}, {frequencyLabel(frequency)}. {formatPence(quote.proSharePence)} of it to {first}, at {formatPence(quote.ratePence)} an hour; {formatPence(quote.feePence)} to Fixture.
             </p>
           </div>
           <LinkButton href={href} className="w-full">

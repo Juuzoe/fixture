@@ -31,7 +31,9 @@ test("a household finds a free cleaner, asks, and the cleaner accepts", async ({
   const tile = page.locator("article", { hasText: "Agnieszka Nowak" }).first();
   await expect(tile).toBeVisible();
   await expect(tile).toContainText("Lives in B15");
-  await expect(tile).toContainText("£46.25 a visit");
+  // Prices move with local demand (pricing.ts), so check the shape: an all-in visit price with Fixture's share named.
+  await expect(tile).toContainText(/£\d+\.\d{2} a visit/);
+  await expect(tile).toContainText("to Fixture");
   await tile.getByRole("link", { name: "See profile and ask" }).click();
 
   // Ask for the introduction. The slot picker only offers the Tuesday morning the cleaner is free for.
@@ -85,9 +87,9 @@ test("a household asks the same pro for a different service, a one-off deep clea
   await expect(page).toHaveURL(/\/find\?service=deep-clean/);
   await expect(page.getByRole("heading", { name: /Cleaners free for B15/ })).toBeVisible();
 
-  // The seeded B15 cleaner does deep cleans at £16.50; five hours, one visit: £102.50.
+  // The seeded B15 cleaner does deep cleans at £16.50; five hours, one visit: £82.50 to her plus the fee.
   const tile = page.locator("article", { hasText: "Agnieszka Nowak" }).first();
-  await expect(tile).toContainText("£102.50 a visit");
+  await expect(tile).toContainText("£82.50 of it to Agnieszka");
   await expect(tile).toContainText("one visit");
   await tile.getByRole("link", { name: "See profile and ask" }).click();
 

@@ -1,7 +1,7 @@
 // The trades Fixture launches with. Each has its own rate band and the visit shapes that make sense for it.
 // Gas, notifiable electrical work and rubbish removal are left out on purpose: each needs a registration
 // (Gas Safe, a competent person scheme, a waste carrier licence) the pilot cannot check yet.
-import { FEE_PENCE_PER_HOUR, RATE_STEP_PENCE } from "./brand.ts";
+import { RATE_LIMITS, RATE_STEP_PENCE } from "./brand.ts";
 import type { Frequency } from "./slots.ts";
 
 export type ServiceId = "cleaning" | "deep-clean" | "ironing" | "handyman" | "assembly" | "gardening" | "windows";
@@ -19,6 +19,7 @@ export type Service = {
   includes: string[];
   /** Typical jobs, shown as chips under the tab. */
   examples: string[];
+  /** What most pros charge: shown as guidance and used as the default. Pros may set any rate. */
   rate: { min: number; max: number; default: number };
   hours: { min: number; max: number; default: number };
   frequencies: Frequency[];
@@ -164,22 +165,24 @@ export function rateFor(offers: ServiceOffer[], id: ServiceId): number | undefin
   return offers.find((o) => o.id === id)?.rate_pence;
 }
 
-/** Every rate a pro may pick for a service, in 50p steps. */
+/** Every rate a pro may pick for a service, in 50p steps: well either side of the usual range, which is only guidance. */
 export function rateOptions(s: Service): number[] {
+  const lo = Math.max(RATE_LIMITS.min, s.rate.min - 350);
+  const hi = Math.min(RATE_LIMITS.max, s.rate.max + 1000);
   const out: number[] = [];
-  for (let p = s.rate.min; p <= s.rate.max; p += RATE_STEP_PENCE) out.push(p);
+  for (let p = lo; p <= hi; p += RATE_STEP_PENCE) out.push(p);
   return out;
+}
+
+/** True when a rate sits inside what most pros charge for the service. */
+export function isUsualRate(s: Service, ratePence: number): boolean {
+  return ratePence >= s.rate.min && ratePence <= s.rate.max;
 }
 
 const HOUR_STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8];
 
 export function hoursOptions(s: Service): number[] {
   return HOUR_STEPS.filter((h) => h >= s.hours.min && h <= s.hours.max);
-}
-
-/** The lowest hourly price a household can see for this service, fee included. */
-export function fromPricePence(s: Service): number {
-  return s.rate.min + FEE_PENCE_PER_HOUR;
 }
 
 /** "Cleaners", "Handymen": the plural with a capital, for headings. */

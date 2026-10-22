@@ -6,6 +6,7 @@ import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { InlineError } from "@/components/feedback";
 import { ChoiceTile, Field, Select, Textarea } from "@/components/field";
 import { PriceSplit } from "@/components/price";
+import { quoteFee, type MarketSignal } from "@/lib/pricing";
 import { hoursOptions, serviceById, type ServiceId } from "@/lib/services";
 import { frequencyChoice, hoursLabel, slotKey, slotLabel, type Frequency, type Slot } from "@/lib/slots";
 import { askForIntroduction, type AskState } from "./actions";
@@ -16,6 +17,8 @@ export function AskForm({
   cleanerName,
   serviceId,
   ratePence,
+  market,
+  proRegulars,
   householdSlots,
   cleanerAvailability,
   defaultHours,
@@ -25,6 +28,9 @@ export function AskForm({
   cleanerName: string;
   serviceId: ServiceId;
   ratePence: number;
+  /** The fee's market and profile inputs, so the price updates as hours and rhythm change, exactly as the server will lock it. */
+  market: MarketSignal;
+  proRegulars: number;
   householdSlots: Slot[];
   cleanerAvailability: Slot[];
   defaultHours: number;
@@ -92,7 +98,7 @@ export function AskForm({
         )}
       </div>
 
-      <PriceSplit ratePence={ratePence} hours={hours} frequency={frequency} who={cleanerName} />
+      <PriceSplit quote={quoteFee({ ratePence, hours, frequency, market, proRegulars })} frequency={frequency} who={cleanerName} />
 
       <Field label="A note for them" hint="Pets, parking, what matters most to you. They see this with the request. Ctrl+Enter sends." optional error={state.fieldErrors?.note}>
         {(a) => (

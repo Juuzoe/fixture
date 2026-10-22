@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/server/auth/session";
 import { isDistrict } from "@/lib/postcode";
@@ -70,6 +71,8 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
   if (before && before.status === "rejected" && (before.dbs_status !== parsed.data.dbs_status || before.insurance_status !== parsed.data.insurance_status)) {
     setCleanerStatus(user.id, "pending", "Documents changed; needs another look");
   }
+  // Rates and coverage feed the public From prices.
+  updateTag("market");
   return { saved: true };
 }
 
@@ -88,5 +91,6 @@ export async function decideCleaner(formData: FormData): Promise<void> {
     redirect(`/admin/pros/${cleanerId}?blocked=documents`);
   }
   setCleanerStatus(cleanerId, decision, reason);
+  updateTag("market");
   redirect(`/admin/pros/${cleanerId}?decided=${decision}`);
 }

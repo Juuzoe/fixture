@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ToConfirm } from "@/components/to-confirm";
-import { BRAND } from "@/lib/brand";
+import { BRAND, OPERATOR } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Privacy", description: `What ${BRAND.name} collects, why, who sees it and how long it is kept.` };
 
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">1. Who is responsible</h2>
         <p>
-          {BRAND.name} (<ToConfirm>legal name and address</ToConfirm>) is the data controller for the personal data described here. Contact: {BRAND.supportEmail}. <ToConfirm>ICO data protection fee paid and registration number.</ToConfirm>
+          {BRAND.name}, run by {OPERATOR.form} (<ToConfirm>the owner’s full name and address</ToConfirm>), is the data controller for the personal data described here. Contact: {BRAND.supportEmail}. <ToConfirm>ICO data protection fee paid and registration number.</ToConfirm>
         </p>
       </section>
 
@@ -88,7 +88,7 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">4. Who sees it</h2>
         <p>A household sees a cleaner&rsquo;s name, headline, description, districts, free windows, rate and whether they hold the documents. A cleaner sees a household&rsquo;s name, district, home details and notes when asked for an introduction, and the postcode, address line and phone number only once they accept. The person running {BRAND.name} sees everything in order to vet, match and handle payments.</p>
-        <p>We share data with: HMRC, as required by law; our payment provider, for card payments <ToConfirm>Stripe, once card payments are built in</ToConfirm>; and our hosting provider, on whose server the service runs <ToConfirm>Contabo, server location</ToConfirm>. We do not sell personal data and we do not share it with advertisers. Data stays in the UK or the EEA. <ToConfirm>confirm server region; if outside the UK/EEA, add the transfer safeguard.</ToConfirm></p>
+        <p>We share data with: HMRC, as required by law; our payment provider, Stripe, which holds and charges cards and pays pros out; and our hosting provider, on whose server the service runs <ToConfirm>Contabo, server location</ToConfirm>. We do not sell personal data and we do not share it with advertisers. Data stays in the UK or the EEA. <ToConfirm>confirm server region; if outside the UK/EEA, add the transfer safeguard.</ToConfirm></p>
       </section>
 
       <section className="flex flex-col gap-3 text-text-2">

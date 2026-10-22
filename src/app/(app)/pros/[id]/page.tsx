@@ -10,10 +10,12 @@ import { Status } from "@/components/status";
 import { Tick } from "@/components/tick";
 import { getPublicCleaner } from "@/features/cleaners";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households";
-import { AskForm, findOpenBetween } from "@/features/introductions";
+import { readMarket } from "@/features/cleaners/market";
+import { AskForm, countRegularsByCleaner, findOpenBetween } from "@/features/introductions";
 import { districtLabel } from "@/lib/districts";
 import { sortDistricts } from "@/lib/postcode";
-import { formatPence, pricePerHourPence, visitPricePence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
+import { cheapestFrequency, quoteFee } from "@/lib/pricing";
 import { hoursOptions, parseServiceParam, rateFor, serviceById } from "@/lib/services";
 import { DAYS, WINDOWS, type Frequency } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
@@ -43,6 +45,12 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
       : service.defaultFrequency;
   const open = user.role === "household" ? findOpenBetween(user.id, cleaner.user_id, service.id) : null;
   const first = cleaner.name.split(" ")[0];
+  // The fee's inputs: how busy the household's district is for each service, and how established this pro is.
+  // Signed-out and admin views have no district, so they read as balanced.
+  const market = readMarket();
+  const signalFor = (sid: typeof service.id) => (profile?.district ? market.signal(sid, profile.district) : { demand: 0, supply: 0 });
+  const proRegulars = countRegularsByCleaner().get(cleaner.user_id) ?? 0;
+  const quote = quoteFee({ ratePence, hours, frequency, market: signalFor(service.id), proRegulars });
   const coversYou = profile ? cleaner.districts.includes(profile.district) || cleaner.home_district === profile.district : false;
 
   return (
@@ -75,7 +83,10 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
                   <span className="flex flex-col">
                     <span className="font-bold">{s.name}</span>
                     <span className="tnum text-xs text-text-2">
-                      {formatPence(pricePerHourPence(o.rate_pence))} an hour, {formatPence(o.rate_pence)} of it to {first}. A typical {s.hours.default}-hour visit is {formatPence(visitPricePence(o.rate_pence, s.hours.default))}.
+                      {(() => {
+                        const q = quoteFee({ ratePence: o.rate_pence, hours: s.hours.default, frequency: cheapestFrequency(s.frequencies), market: signalFor(s.id), proRegulars });
+                        return `From ${formatPence(q.pricePerHourPence)} an hour all in, ${formatPence(o.rate_pence)} of it to ${first}. A typical ${s.hours.default}-hour visit from ${formatPence(q.totalPence)}.`;
+                      })()}
                     </span>
                   </span>
                   {on ? (
@@ -135,7 +146,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
       </article>
 
       <aside className="flex h-fit flex-col gap-6 rounded border border-border bg-surface p-6 lg:sticky lg:top-24">
-        {user.role === "admin" || open || !isHouseholdReady(profile) || !coversYou ? <PriceSplit ratePence={ratePence} hours={hours} frequency={frequency} who={first} /> : null}
+        {user.role === "admin" || open || !isHouseholdReady(profile) || !coversYou ? <PriceSplit quote={quote} frequency={frequency} who={first} /> : null}
         {user.role === "admin" ? (
           <p className="text-text-2">
             Admin view. <Link href={`/admin/pros/${cleaner.user_id}`}>Open the vetting page</Link>.
@@ -161,6 +172,8 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
             cleanerName={first}
             serviceId={service.id}
             ratePence={ratePence}
+            market={signalFor(service.id)}
+            proRegulars={proRegulars}
             householdSlots={profile.slots}
             cleanerAvailability={cleaner.availability}
             defaultHours={hours}

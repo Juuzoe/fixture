@@ -8,7 +8,7 @@ import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { listForCleaner, listForHousehold, type Introduction } from "@/features/introductions";
 import { formatDateTime, relativeTime } from "@/lib/dates";
 import { serviceById } from "@/lib/services";
-import { formatPence, pricePerHourPence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
 import { slotShort } from "@/lib/slots";
 import { requireUser } from "@/server/auth/session";
 
@@ -102,7 +102,7 @@ function Row({ intro, isCleaner }: { intro: Introduction; isCleaner: boolean }) 
       <Td>{serviceById(intro.service).short}</Td>
       <Td>{slotShort({ day: intro.day, window: intro.window })}</Td>
       <Td numeric>{intro.hours}</Td>
-      <Td numeric>{formatPence(isCleaner ? intro.rate_pence : pricePerHourPence(intro.rate_pence))}</Td>
+      <Td numeric>{formatPence(isCleaner ? intro.rate_pence : intro.rate_pence + intro.fee_pence)}</Td>
       <Td>
         <Status kind={intro.status} />
       </Td>

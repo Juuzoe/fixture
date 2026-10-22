@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromPricePence, hoursOptions, parseOffersJson, parseServiceParam, rateOptions, SERVICES } from "./services.ts";
+import { hoursOptions, isUsualRate, parseOffersJson, parseServiceParam, rateOptions, SERVICES } from "./services.ts";
 
 test("every service's defaults sit inside its own bands", () => {
   for (const s of SERVICES) {
@@ -12,9 +12,13 @@ test("every service's defaults sit inside its own bands", () => {
   }
 });
 
-test("the from-price is the bottom of the band plus the fixed fee", () => {
-  assert.equal(fromPricePence(parseServiceParam("cleaning")), 1350 + 400);
-  assert.equal(fromPricePence(parseServiceParam("handyman")), 2000 + 400);
+test("the usual range is guidance: pros may pick rates either side of it", () => {
+  const cleaning = parseServiceParam("cleaning");
+  const choices = rateOptions(cleaning);
+  assert.ok(choices.some((p) => p < cleaning.rate.min), "below the usual range");
+  assert.ok(choices.some((p) => p > cleaning.rate.max), "above the usual range");
+  assert.ok(isUsualRate(cleaning, 1450));
+  assert.ok(!isUsualRate(cleaning, 1900));
 });
 
 test("unknown service links fall back to regular cleaning", () => {

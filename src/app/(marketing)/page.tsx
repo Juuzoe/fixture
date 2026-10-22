@@ -6,14 +6,16 @@ import { PriceSplit } from "@/components/price";
 import { ServiceIcon } from "@/components/service-icon";
 import { Stamp } from "@/components/stamp";
 import { Tick } from "@/components/tick";
-import { ExampleIntroduction } from "@/features/cleaners/example-introduction";
+import { EXAMPLE_QUOTE, ExampleIntroduction } from "@/features/cleaners/example-introduction";
+import { getFromPrices } from "@/features/cleaners/from-prices";
 import { HeroSearch } from "@/features/households/hero-search";
 import { ServicePanel } from "@/features/households/service-panel";
 import { BRAND } from "@/lib/brand";
 import { DISTRICT_GROUPS, LAUNCH_DISTRICTS } from "@/lib/districts";
-import { formatPence, visitPricePence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
+import { quoteFee } from "@/lib/pricing";
 import { SERVICES, serviceById } from "@/lib/services";
-import { hoursLabel } from "@/lib/slots";
+import { frequencyLabel, hoursLabel, type Frequency } from "@/lib/slots";
 
 export const metadata: Metadata = {
   title: { absolute: `${BRAND.name}: cleaners and handymen, checked in person, in Birmingham` },
@@ -24,21 +26,21 @@ export const metadata: Metadata = {
 
 const FACTS = [
   { Icon: IconUserCheck, title: "Met in person", body: "Photo ID, right to work, a Basic DBS certificate and public liability insurance, seen by us." },
-  { Icon: IconReceipt2, title: "The price, up front", body: "Every price shows what the pro keeps and Fixture’s fixed £4.00 an hour." },
+  { Icon: IconReceipt2, title: "The price, up front", body: "Every price shows what the pro keeps and Fixture’s fee, worked out in public." },
   { Icon: IconShieldCheck, title: "No contract", body: "Stop any time. No notice period, no cancellation fee, for you or for them." },
 ];
 
-/** Typical jobs with the lowest price a household could pay for them. "From" means the bottom of the band. */
-const JOBS = [
-  { service: "cleaning", job: "Weekly clean, two-bed flat", hours: 2.5 },
-  { service: "deep-clean", job: "End-of-tenancy clean", hours: 5 },
-  { service: "handyman", job: "Shelves and curtain poles", hours: 2 },
-  { service: "assembly", job: "Wardrobe built and fixed", hours: 2 },
-  { service: "gardening", job: "Fortnightly garden tidy", hours: 3 },
-  { service: "ironing", job: "Weekly ironing basket", hours: 2 },
-  { service: "windows", job: "Windows, every four weeks", hours: 1.5 },
-  { service: "cleaning", job: "Fortnightly clean, family house", hours: 4 },
-] as const;
+/** Typical jobs, each priced with the cheapest pro bookable today for that service: "From" is a real price. */
+const JOBS: ReadonlyArray<{ service: Parameters<typeof serviceById>[0]; job: string; hours: number; frequency: Frequency }> = [
+  { service: "cleaning", job: "Weekly clean, two-bed flat", hours: 2.5, frequency: "weekly" },
+  { service: "deep-clean", job: "End-of-tenancy clean", hours: 5, frequency: "once" },
+  { service: "handyman", job: "Shelves and curtain poles", hours: 2, frequency: "once" },
+  { service: "assembly", job: "Wardrobe built and fixed", hours: 2, frequency: "once" },
+  { service: "gardening", job: "Fortnightly garden tidy", hours: 3, frequency: "fortnightly" },
+  { service: "ironing", job: "Weekly ironing basket", hours: 2, frequency: "weekly" },
+  { service: "windows", job: "Windows, every four weeks", hours: 1.5, frequency: "monthly" },
+  { service: "cleaning", job: "Fortnightly clean, family house", hours: 4, frequency: "fortnightly" },
+];
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
@@ -50,7 +52,9 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const from = await getFromPrices();
+  const cleaningFrom = from.cleaning;
   return (
     <main id="main">
       {/* Hero: one statement and one search bar on an ink band. */}
@@ -91,7 +95,7 @@ export default function LandingPage() {
             <h2 className="text-3xl">Pros for the jobs around the house</h2>
             <p className="measure text-text-2">Seven services to start, each with its own vetted pros and its own published price band.</p>
           </div>
-          <ServicePanel />
+          <ServicePanel from={from} />
         </div>
       </section>
 
@@ -119,11 +123,13 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
           <div className="flex flex-col gap-2">
             <h2 className="text-3xl">Popular jobs and what they cost</h2>
-            <p className="measure text-text-2">Lowest prices in each band, with Fixture’s fee included. Each pro sets their own rate inside the band.</p>
+            <p className="measure text-text-2">The lowest price bookable today for each job, Fixture’s fee included. Each pro sets their own rate, and the fee is worked out the same way for everyone.</p>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {JOBS.map((j) => {
               const s = serviceById(j.service);
+              const f = from[s.id];
+              const q = f ? quoteFee({ ratePence: f.ratePence, hours: j.hours, frequency: j.frequency, market: f.market, proRegulars: f.proRegulars }) : null;
               return (
                 <li key={j.job}>
                   <Link
@@ -134,12 +140,16 @@ export default function LandingPage() {
                     <span className="flex flex-1 flex-col gap-1">
                       <span className="font-bold">{j.job}</span>
                       <span className="text-xs text-text-2">
-                        {s.name}, {hoursLabel(j.hours)}
+                        {s.name}, {hoursLabel(j.hours)}, {frequencyLabel(j.frequency)}
                       </span>
                     </span>
-                    <span className="tnum">
-                      From <strong className="text-lg">{formatPence(visitPricePence(s.rate.min, j.hours))}</strong> a visit
-                    </span>
+                    {q ? (
+                      <span className="tnum">
+                        From <strong className="text-lg">{formatPence(q.totalPence)}</strong> a visit
+                      </span>
+                    ) : (
+                      <span className="text-text-2">Pros joining now</span>
+                    )}
                   </Link>
                 </li>
               );
@@ -153,11 +163,14 @@ export default function LandingPage() {
           <div className="flex flex-col gap-6">
             <h2 className="text-3xl">The split is published</h2>
             <p className="text-text-2">
-              Pros set their own rate inside each service’s band. {BRAND.name} adds a fixed £4.00 an hour on top, whatever they charge and whatever the job. You always see both numbers, and so do they.
+              Pros set their own rate. {BRAND.name} adds its fee on top, worked out the same way for everyone from the job, the pro and how busy the district is, never from who you are. You always see both numbers, and so do they. <Link href="/pricing">The whole formula is public.</Link>
             </p>
             <div className="rounded bg-surface p-6">
-              <PriceSplit ratePence={serviceById("cleaning").rate.default} who="your cleaner" size="lg" animate />
-              <p className="pt-3 text-xs text-text-2">A two-bed with one bathroom is usually 2.5 hours. At the typical cleaning rate that is £46.25 a visit, of which £36.25 goes to the person who did the work.</p>
+              <PriceSplit quote={EXAMPLE_QUOTE} who="your cleaner" size="lg" animate />
+              <p className="pt-3 text-xs text-text-2">
+                A two-bed with one bathroom is usually 2.5 hours. Weekly, at a typical {formatPence(EXAMPLE_QUOTE.ratePence)} rate in a balanced district, that is {formatPence(EXAMPLE_QUOTE.totalPence)} a visit, of which{" "}
+                {formatPence(EXAMPLE_QUOTE.proSharePence)} goes to the person who did the work.
+              </p>
             </div>
           </div>
           <ExampleIntroduction />
@@ -181,8 +194,8 @@ export default function LandingPage() {
               <tbody className="divide-y divide-border tnum">
                 <tr className="bg-accent-tint">
                   <th scope="row" className="px-4 py-3 font-bold">{BRAND.name}</th>
-                  <td className="px-4 py-3">£18.50</td>
-                  <td className="px-4 py-3">£14.50, by bank transfer</td>
+                  <td className="px-4 py-3">{cleaningFrom ? `From ${formatPence(cleaningFrom.pricePerHourPence)}, typically about ${formatPence(EXAMPLE_QUOTE.pricePerHourPence)}` : `About ${formatPence(EXAMPLE_QUOTE.pricePerHourPence)}`}</td>
+                  <td className="px-4 py-3">Their own rate, usually {formatPence(serviceById("cleaning").rate.min)} to {formatPence(serviceById("cleaning").rate.max)}, paid out after each visit</td>
                   <td className="px-4 py-3">Any time, no notice</td>
                 </tr>
                 <tr>

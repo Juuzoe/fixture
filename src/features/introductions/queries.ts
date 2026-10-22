@@ -16,6 +16,9 @@ export type Introduction = {
   hours: number;
   frequency: Frequency;
   rate_pence: number;
+  /** Fixture's fee, locked when the introduction was asked for: per hour, and for one visit after the minimum. */
+  fee_pence: number;
+  fee_visit_pence: number;
   household_note: string;
   cleaner_note: string;
   status: IntroductionStatus;
@@ -71,14 +74,16 @@ export function createIntroduction(input: {
   hours: number;
   frequency: Frequency;
   ratePence: number;
+  feePerHourPence: number;
+  feeVisitPence: number;
   note: string;
   createdBy: "household" | "admin";
 }): string {
   const id = newId();
   const now = nowIso();
   run(
-    `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, household_note, status, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?)`,
+    `INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, fee_pence, fee_visit_pence, household_note, status, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?)`,
     id,
     input.householdId,
     input.cleanerId,
@@ -88,6 +93,8 @@ export function createIntroduction(input: {
     input.hours,
     input.frequency,
     input.ratePence,
+    input.feePerHourPence,
+    input.feeVisitPence,
     input.note,
     input.createdBy,
     now,

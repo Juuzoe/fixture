@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { Select } from "@/components/field";
 import { Tick } from "@/components/tick";
-import { FEE_PENCE_PER_HOUR } from "@/lib/brand";
 import { cn } from "@/lib/cn";
-import { formatPence, pricePerHourPence } from "@/lib/money";
+import { formatPence } from "@/lib/money";
+import { quoteFee } from "@/lib/pricing";
 import { rateOptions, SERVICES, type ServiceId, type ServiceOffer } from "@/lib/services";
 
 /** One row per service: tick it, set its rate, and see what the household pays beside what you keep. */
@@ -46,7 +46,7 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
               <span className="flex flex-col">
                 <span className="font-bold">{s.name}</span>
                 <span className="text-xs text-text-2">
-                  {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour. {s.blurb}
+                  Most pros charge {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour; you set your own. {s.blurb}
                 </span>
               </span>
             </label>
@@ -69,7 +69,11 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
                   ))}
                 </Select>
                 <p className="w-40 text-xs text-text-2" aria-live="polite">
-                  Household pays <strong className="text-text">{formatPence(pricePerHourPence(rate))}</strong>. {formatPence(rate)} is yours.
+                  Households pay about{" "}
+                  <strong className="text-text">
+                    {formatPence(quoteFee({ ratePence: rate, hours: s.hours.default, frequency: s.defaultFrequency, market: { demand: 0, supply: 0 }, proRegulars: 1 }).pricePerHourPence)}
+                  </strong>
+                  . {formatPence(rate)} is yours.
                 </p>
               </div>
             ) : null}
@@ -82,7 +86,7 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
         </p>
       ) : null}
       <p className="text-xs text-muted">
-        {formatPence(FEE_PENCE_PER_HOUR)} an hour is Fixture’s, the same on every service, whatever you charge. Your regulars stay yours: if a household leaves Fixture with you, nothing is owed.
+        Fixture’s fee goes on top of your rate, worked out in public on the pricing page; it never comes out of what you charge. Your regulars stay yours: if a household leaves Fixture with you, nothing is owed.
       </p>
     </fieldset>
   );

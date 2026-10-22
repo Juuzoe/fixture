@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { RATE_STEP_PENCE } from "@/lib/brand";
+import { RATE_LIMITS, RATE_STEP_PENCE } from "@/lib/brand";
 import { formatPence } from "@/lib/money";
 import { isServiceId, serviceById, type ServiceId } from "@/lib/services";
 import { SlotSchema } from "@/lib/slots";
 import { isDistrict } from "@/lib/postcode";
 
-/** One service a pro offers, at a rate inside that service's band. */
+/** One service a pro offers, at the pro's own rate. The bounds only catch typing mistakes. */
 export const OfferSchema = z
   .object({ id: z.string().refine(isServiceId).transform((v) => v as ServiceId), rate_pence: z.coerce.number().int() })
   .superRefine((o, ctx) => {
     const s = serviceById(o.id);
-    if (o.rate_pence < s.rate.min || o.rate_pence > s.rate.max) {
-      ctx.addIssue({ code: "custom", message: `${s.name} rates run from ${formatPence(s.rate.min)} to ${formatPence(s.rate.max)}` });
+    if (o.rate_pence < RATE_LIMITS.min || o.rate_pence > RATE_LIMITS.max) {
+      ctx.addIssue({ code: "custom", message: `${s.name}: rates between ${formatPence(RATE_LIMITS.min)} and ${formatPence(RATE_LIMITS.max)} an hour` });
     } else if (o.rate_pence % RATE_STEP_PENCE !== 0) {
       ctx.addIssue({ code: "custom", message: "Rates go up in 50p steps" });
     }
