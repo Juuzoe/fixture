@@ -27,12 +27,12 @@ Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 w
 ```
 npm run typecheck
 npm run lint
-npm test                    # matching, services, postcodes, money
+npm test                    # matching, pricing, services, markdown, postcodes, money
 npm run gates               # the build-web-app token and slop gates
 npm run test:e2e            # the primary task, end to end (needs the seed and a Chromium: npx playwright install chromium)
 ```
 
-`/states` shows every primitive in every state in development.
+`/states` shows every primitive in every state in development. Signed in as the admin, `/admin/dashboard` has the numbers and `/admin/blog` writes and publishes guides; `/pricing` publishes the fee formula, and `/sitemap.xml` and `/robots.txt` are generated.
 
 ## Ship it
 
@@ -42,9 +42,9 @@ See `deploy/README.md`. It is a plain `npm run build` and `npm start` on a loopb
 
 ```
 src/app            routes only: page, layout, error, loading, not-found
-src/features       auth, households, cleaners (the pros), introductions, admin: schema, queries, actions, components
+src/features       auth, households, cleaners (the pros), introductions, admin, blog: schema, queries, actions, components
 src/components     the eight primitives, the tick, the shells
-src/lib            services, postcode, slots, money, dates, districts, brand
+src/lib            services, pricing, postcode, slots, money, dates, districts, brand
 src/server         env, database, migrations, sessions, passwords
 src/styles         tokens.css, the only file that names a colour
 scripts/seed.ts    the pilot dataset

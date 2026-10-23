@@ -55,6 +55,9 @@ export function SiteHeader() {
             <Link href="/#how-it-works" className="rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
               How it works
             </Link>
+            <Link href="/blog" className="rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
+              Guides
+            </Link>
             <Link href="/for-pros" className="rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
               Join as a pro
             </Link>

@@ -114,3 +114,34 @@ test("the states page renders every primitive", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Primitives, every state" })).toBeVisible();
   await expect(page.getByText("Disabled with reason").first()).toBeVisible();
 });
+
+test.describe("admin", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill("admin@fixture.local");
+    await page.getByLabel("Password").fill("fixture-admin-2026");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/admin/);
+  });
+
+  test("publishes a guide from the editor and it is live on the blog at once", async ({ page }) => {
+    const title = `Test guide ${Date.now()}`;
+    await page.goto("/admin/blog/new");
+    await page.getByLabel("Title").fill(title);
+    await page.getByLabel("Summary").fill("A summary long enough for a search result, written for the end-to-end test of publishing.");
+    await page.getByLabel("Post").fill("A first paragraph for the test guide. ".repeat(8) + "\n\n## A section\n\n- one point\n- another point");
+    await page.locator("label", { has: page.locator('input[name="status"][value="published"]') }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/admin\/blog\/[a-z0-9]+\?saved=published/);
+    await page.goto("/blog");
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
+  });
+
+  test("the dashboard shows the numbers, the funnel and the demand map", async ({ page }) => {
+    await page.goto("/admin/dashboard");
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByText("Running arrangements")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "New households, last 30 days" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Demand by district" })).toBeVisible();
+  });
+});

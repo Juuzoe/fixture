@@ -33,6 +33,15 @@
   --c-brick-700: oklch(0.50 0.17 28);
   --c-brick-100: oklch(0.96 0.018 28);
 
+  /* The dashboard's demand heatmap: a diverging scale, cool (plenty of pros, lower fee) to warm (busy, higher fee)
+     around a neutral grey. Each half validated as a one-hue ramp clearing 2:1 on white; the midpoint sits 15+ ΔE
+     from both first steps under every CVD simulation; ink on the darkest step clears 4.5:1. */
+  --c-heat-cool-2: oklch(0.62 0.12 250);
+  --c-heat-cool-1: oklch(0.74 0.085 250);
+  --c-heat-mid:    oklch(0.86 0.005 40);
+  --c-heat-warm-1: oklch(0.77 0.125 80);
+  --c-heat-warm-2: oklch(0.66 0.14 68);
+
   /* ── Tier 2: semantics ── */
   --bg:            var(--c-white);
   --surface:       var(--c-white);
@@ -50,6 +59,12 @@
   --night-fg:      var(--c-marigold-500);
   --on-night:      var(--c-white);
   --on-night-2:    var(--c-grey-300);
+
+  --heat-cool-2:   var(--c-heat-cool-2);
+  --heat-cool-1:   var(--c-heat-cool-1);
+  --heat-mid:      var(--c-heat-mid);
+  --heat-warm-1:   var(--c-heat-warm-1);
+  --heat-warm-2:   var(--c-heat-warm-2);
 
   --accent:        var(--c-marigold-500);
   --accent-hover:  var(--c-marigold-600);

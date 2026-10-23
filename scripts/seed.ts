@@ -10,6 +10,7 @@ import { hashPassword } from "../src/server/auth/password.ts";
 import { newId } from "../src/lib/ids.ts";
 import { LAUNCH_DISTRICTS } from "../src/lib/districts.ts";
 import { quoteFee } from "../src/lib/pricing.ts";
+import { SEED_POSTS } from "./seed-posts.ts";
 import { hoursOptions, isUsualRate, rateOptions, serviceById, type ServiceId, type ServiceOffer } from "../src/lib/services.ts";
 import { slotKey, type Slot } from "../src/lib/slots.ts";
 
@@ -169,7 +170,27 @@ async function main() {
 
   transaction(() => {
     // Admin
-    run("INSERT INTO users (id, email, password_hash, role, name, phone, created_at, updated_at) VALUES (?, ?, ?, 'admin', ?, '', ?, ?)", newId(), TEST.admin.email, hashes.admin, TEST.admin.name, daysAgo(120), now);
+    const adminId = newId();
+    run("INSERT INTO users (id, email, password_hash, role, name, phone, created_at, updated_at) VALUES (?, ?, ?, 'admin', ?, '', ?, ?)", adminId, TEST.admin.email, hashes.admin, TEST.admin.name, daysAgo(120), now);
+
+    // Starter guides: three published, one draft, as if written over the last three weeks.
+    for (const post of SEED_POSTS) {
+      const at = new Date(Date.now() - post.daysAgo * 86_400_000).toISOString();
+      run(
+        "INSERT INTO posts (id, slug, title, excerpt, body, service, status, author_id, published_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        newId(),
+        post.slug,
+        post.title,
+        post.excerpt,
+        post.body,
+        post.service,
+        post.status,
+        adminId,
+        post.status === "published" ? at : null,
+        at,
+        at,
+      );
+    }
 
     // Cleaners
     const statuses = [...Array(28).fill("approved"), ...Array(6).fill("pending"), ...Array(3).fill("paused"), ...Array(3).fill("rejected")];
@@ -391,6 +412,7 @@ async function main() {
     households: Number(one<{ n: number }>("SELECT COUNT(*) AS n FROM household_profiles")?.n),
     introductions: Number(one<{ n: number }>("SELECT COUNT(*) AS n FROM introductions")?.n),
     waitlist: Number(one<{ n: number }>("SELECT COUNT(*) AS n FROM waitlist")?.n),
+    posts: Number(one<{ n: number }>("SELECT COUNT(*) AS n FROM posts")?.n),
   };
   console.log("Seeded", counts);
   console.log(`Admin: ${TEST.admin.email}  Household: ${TEST.household.email}  Cleaner: ${TEST.cleaner.email}  (passwords in scripts/seed.ts)`);
