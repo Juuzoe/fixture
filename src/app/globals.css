@@ -24,6 +24,11 @@
   --color-night-fg: var(--night-fg);
   --color-on-night: var(--on-night);
   --color-on-night-2: var(--on-night-2);
+  --color-heat-cool-2: var(--heat-cool-2);
+  --color-heat-cool-1: var(--heat-cool-1);
+  --color-heat-mid: var(--heat-mid);
+  --color-heat-warm-1: var(--heat-warm-1);
+  --color-heat-warm-2: var(--heat-warm-2);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-muted: var(--text-muted);

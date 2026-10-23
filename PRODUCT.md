@@ -47,6 +47,11 @@ end           = either side closing an active introduction
 | /admin/clients/[id] | See a household and start matching | Match this household | n/a |
 | /admin/match/[id] | Rank cleaners for this household's slots with the score breakdown | Introduce | "No approved cleaner covers this district." |
 | /admin/introductions | See every introduction and its age | Open one | "No introductions yet." |
+| /pricing | Show the fee formula, worked examples and today's From prices | n/a | "—" where a service has no approved pro |
+| /blog | List the guides, newest first | Open one | "The first guides are on their way." |
+| /blog/[slug] | Answer one question a household or pro searches for, then offer the service | See pros near you | 404 if not published |
+| /admin/dashboard | Show the numbers that decide what to do next: supply, demand, money booked, funnel, renewals | Open the list behind a tile | per section |
+| /admin/blog | Write, edit, publish and delete guides | New post | "No posts yet." |
 | /terms, /privacy | Say what Fixture is and is not responsible for | n/a | n/a |
 
 ## Decisions, 23 October 2026

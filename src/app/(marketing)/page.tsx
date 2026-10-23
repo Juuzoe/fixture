@@ -8,6 +8,7 @@ import { Stamp } from "@/components/stamp";
 import { Tick } from "@/components/tick";
 import { EXAMPLE_QUOTE, ExampleIntroduction } from "@/features/cleaners/example-introduction";
 import { getFromPrices } from "@/features/cleaners/from-prices";
+import { getPublishedPosts } from "@/features/blog/queries";
 import { HeroSearch } from "@/features/households/hero-search";
 import { ServicePanel } from "@/features/households/service-panel";
 import { BRAND } from "@/lib/brand";
@@ -53,7 +54,8 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 export default async function LandingPage() {
-  const from = await getFromPrices();
+  const [from, posts] = await Promise.all([getFromPrices(), getPublishedPosts()]);
+  const guides = posts.slice(0, 3);
   const cleaningFrom = from.cleaning;
   return (
     <main id="main">
@@ -290,6 +292,29 @@ export default async function LandingPage() {
           </p>
         </div>
       </section>
+
+      {guides.length ? (
+        <section aria-labelledby="guides" className="gutter border-t border-border py-16 md:py-24">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 id="guides" className="text-3xl">
+                Guides
+              </h2>
+              <Link href="/blog">All guides</Link>
+            </div>
+            <ul className="grid gap-4 md:grid-cols-3">
+              {guides.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/blog/${p.slug}`} className="flex h-full flex-col gap-2 rounded border border-border p-5 text-text no-underline transition-colors dur-fast hover:border-text hover:no-underline">
+                    <span className="text-lg font-bold leading-tight">{p.title}</span>
+                    <span className="text-text-2">{p.excerpt}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       <section className="gutter pb-16 md:pb-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded bg-night p-8 text-on-night md:flex-row md:items-center md:justify-between md:p-12">

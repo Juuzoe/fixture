@@ -31,6 +31,7 @@ export function SiteFooter() {
           <Link href="/#how-it-works">How it works</Link>
           <Link href="/#prices">Prices</Link>
           <Link href="/pricing">How the fee works</Link>
+          <Link href="/blog">Guides</Link>
           <Link href="/#areas">Where we are</Link>
           <Link href="/sign-up?role=household">Sign up</Link>
           <Link href="/sign-in">Sign in</Link>
