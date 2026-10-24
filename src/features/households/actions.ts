@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/server/auth/session";
+import { safeNext } from "@/features/auth/schema";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { parseSlotsParam } from "@/lib/slots";
 import { HouseholdProfileSchema, WaitlistSchema } from "./schema";
@@ -37,7 +38,8 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
   if (!postcode || !district) return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: raw };
   saveHouseholdProfile(user.id, { ...parsed.data, postcode, district });
   const next = formData.get("next");
-  if (typeof next === "string" && next.startsWith("/") && !next.startsWith("//")) redirect(next);
+  const target = safeNext(typeof next === "string" ? next : undefined, "");
+  if (target) redirect(target);
   return { saved: true };
 }
 
