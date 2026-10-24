@@ -14,6 +14,7 @@ import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
 import { hoursOptions, parseServiceParam, prosTitle, type ServiceId } from "@/lib/services";
 import { frequencyLabel, hoursLabel, parseSlotsParam, slotLabel, slotShort, type Frequency } from "@/lib/slots";
+import { countRecentCovers } from "@/features/visits";
 import { requireUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Find a pro" };
@@ -52,7 +53,8 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
   const filtersActive = Boolean(sp.slots || sp.hours || sp.frequency || sp.max);
 
   const approvedProfiles = listApprovedCleaners();
-  const approved = approvedProfiles.map(toMatchCleaner);
+  const covers = countRecentCovers();
+  const approved = approvedProfiles.map((p) => toMatchCleaner(p, covers));
   // How busy this district is for this service sets one of the fee's factors; the same for every pro on the list.
   const market = readMarket(approvedProfiles).signal(service.id, profile.district);
   const query = { service: service.id, district: profile.district, slots, hours, frequency, maxRatePence };

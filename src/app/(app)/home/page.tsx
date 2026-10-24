@@ -13,7 +13,10 @@ import { formatPence } from "@/lib/money";
 import { lockedQuote } from "@/lib/pricing";
 import { serviceById } from "@/lib/services";
 import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
+import { getProPayouts } from "@/features/payments/queries";
+import { describeVisit, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
 import { requireUser } from "@/server/auth/session";
+import { cardFormConfig } from "@/server/payments";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -29,6 +32,8 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
   const intros = listForHousehold(userId);
   const open = intros.filter((i) => i.status === "requested");
   const active = intros.filter((i) => i.status === "accepted");
+  const now = new Date();
+  const unconfirmed = listUnconfirmedForHousehold(userId, now);
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
@@ -39,6 +44,18 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
       {!isHouseholdReady(profile) ? (
         <Notice tone="warn" title="Tell us when the clean could happen.">
           Pros are matched by district and slot, so we need both before we can show anyone. <Link href="/account?next=/find">Set your slots</Link>.
+        </Notice>
+      ) : null}
+
+      {unconfirmed.length ? (
+        <Notice tone="warn" title={unconfirmed.length === 1 ? "A visit coming up is not confirmed." : `${unconfirmed.length} visits coming up are not confirmed.`}>
+          <ul className="flex flex-col gap-1">
+            {unconfirmed.map((v) => (
+              <li key={v.id}>
+                <Link href={`/introductions/${v.introduction_id}`}>{describeVisit(v, "household", now).when}</Link>: {describeVisit(v, "household", now).line}
+              </li>
+            ))}
+          </ul>
         </Notice>
       ) : null}
 
@@ -85,6 +102,9 @@ function CleanerHome({ userId, name }: { userId: string; name: string }) {
   const waiting = intros.filter((i) => i.status === "requested");
   const active = intros.filter((i) => i.status === "accepted");
   const complete = isCleanerComplete(profile);
+  const now = new Date();
+  const upcoming = listUpcomingForCleaner(userId, now);
+  const payouts = getProPayouts(userId);
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
@@ -123,6 +143,19 @@ function CleanerHome({ userId, name }: { userId: string; name: string }) {
         <Notice tone="danger" title="We could not approve your profile.">
           {profile.status_reason || "Email us and we will explain what was missing."} If your documents change, update them and we take another look.
         </Notice>
+      ) : null}
+
+      {profile?.status === "approved" && payouts.status !== "enabled" ? (
+        <Notice tone="warn" title="Set up payouts so your visits can be confirmed.">
+          Households&apos; cards are only held once Stripe can pay you. <Link href="/account#payouts">Set up payouts on Your profile</Link>.
+        </Notice>
+      ) : null}
+
+      {upcoming.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Your next two weeks</h2>
+          <VisitList visits={upcoming} viewer="pro" now={now} cardConfig={cardFormConfig()} />
+        </section>
       ) : null}
 
       <section className="flex flex-col gap-3">

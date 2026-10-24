@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LinkButton } from "@/components/button";
-import { EmptyState } from "@/components/feedback";
+import { Button, LinkButton } from "@/components/button";
+import { EmptyState, Notice } from "@/components/feedback";
 import { Status } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { countCleanersByStatus, listPendingCleaners } from "@/features/cleaners";
@@ -9,19 +9,24 @@ import { countWaitlistByDistrict, listHouseholds } from "@/features/households";
 import { countIntroductionsByStatus, listWaitingLongerThan } from "@/features/introductions";
 import { daysSince, formatDateTime, relativeTime } from "@/lib/dates";
 import { slotShort } from "@/lib/slots";
+import { describeVisit, listNeedingFixture, runPaymentRoundNow } from "@/features/visits";
 import { requireUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Board" };
 
-export default async function AdminBoard() {
+export default async function AdminBoard({ searchParams }: PageProps<"/admin">) {
   await requireUser("/admin");
+  const sp = await searchParams;
+  const now = new Date();
+  const visits = listNeedingFixture(now);
   const cleaners = countCleanersByStatus();
   const intros = countIntroductionsByStatus();
   const pending = listPendingCleaners(10);
   const stale = listWaitingLongerThan(48, 10);
   const unmatched = listHouseholds({ pageSize: 10 }).rows.filter((h) => h.open_introductions === 0 && h.active_introductions === 0 && h.slots.length > 0);
   const waitlist = countWaitlistByDistrict();
-  const nothing = pending.length === 0 && stale.length === 0 && unmatched.length === 0;
+  const nothing = pending.length === 0 && stale.length === 0 && unmatched.length === 0 && visits.length === 0;
+  const n = (k: string) => Number(sp[k] ?? 0);
 
   return (
     <div className="flex flex-col gap-10">
@@ -31,6 +36,64 @@ export default async function AdminBoard() {
           {cleaners.approved} approved pros, {cleaners.pending} to vet. {intros.accepted} active slots, {intros.requested} requests waiting.
         </p>
       </header>
+
+      {sp.round ? (
+        <Notice tone={n("failed") ? "warn" : "ok"} title="Payment round done.">
+          <span className="tnum">
+            {n("captured")} captured, {n("held")} held, {n("unconfirmed")} not confirmed, {n("planned")} visits planned, {n("renewed")} holds renewed, {n("lapsed")} closed unheld
+            {n("failed") ? `, ${n("failed")} failed: the server log has each one` : ""}.
+          </span>
+        </Notice>
+      ) : null}
+
+      <form action={runPaymentRoundNow} className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="secondary" size="sm">
+          Run the payment round now
+        </Button>
+        <span className="text-xs text-muted">It runs by itself every ten minutes: plans visits, holds cards six days ahead, takes payment after each visit.</span>
+      </form>
+
+      {visits.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Visits that need you</h2>
+          <p className="measure text-text-2">Holds that failed inside the six-day window, and visits a pro cancelled that nobody covers yet.</p>
+          <Table status="ready" loading={null} empty={null} error={null} caption="Visits that need the admin">
+            <THead>
+              <tr>
+                <Th>Visit</Th>
+                <Th>Household</Th>
+                <Th>Pro</Th>
+                <Th>What is wrong</Th>
+                <Th>
+                  <span className="sr-only">Action</span>
+                </Th>
+              </tr>
+            </THead>
+            <TBody>
+              {visits.map((v) => {
+                const view = describeVisit(v, "admin", now);
+                return (
+                  <Tr key={v.id}>
+                    <Td>{view.when}</Td>
+                    <Td>
+                      <Link href={`/admin/clients/${v.household_id}`}>{v.household_name}</Link>
+                    </Td>
+                    <Td>
+                      <Link href={`/admin/pros/${v.cleaner_id}`}>{v.cleaner_name}</Link>
+                    </Td>
+                    <Td className="text-xs text-text-2">{v.status === "cancelled" ? "Pro cancelled; no cover yet" : `Not confirmed: ${v.problem?.replace("_", " ") ?? "no hold"}`}</Td>
+                    <Td>
+                      <LinkButton href={`/admin/visits/${v.id}`} size="sm" variant={view.findCover ? "primary" : "secondary"}>
+                        {view.findCover ? "Find cover" : "Open"}
+                      </LinkButton>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </TBody>
+          </Table>
+        </section>
+      ) : null}
 
       {nothing ? (
         <EmptyState title="Nothing waiting.">Every profile is decided, every request has an answer, and every household with slots has someone. Check the waitlist below for where to recruit next.</EmptyState>

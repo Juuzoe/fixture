@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import Link from "next/link";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { InlineError } from "@/components/feedback";
@@ -9,6 +10,7 @@ import { PriceSplit } from "@/components/price";
 import { quoteFee, type MarketSignal } from "@/lib/pricing";
 import { hoursOptions, serviceById, type ServiceId } from "@/lib/services";
 import { frequencyChoice, hoursLabel, slotKey, slotLabel, type Frequency, type Slot } from "@/lib/slots";
+import { useCardField, type CardFormConfig } from "@/features/payments/card-field";
 import { askForIntroduction, type AskState } from "./actions";
 
 /** The household picks the slot before anything else; windows the pro is not free for are marked, not hidden. */
@@ -23,6 +25,8 @@ export function AskForm({
   cleanerAvailability,
   defaultHours,
   defaultFrequency,
+  savedCard,
+  cardConfig,
 }: {
   cleanerId: string;
   cleanerName: string;
@@ -35,8 +39,14 @@ export function AskForm({
   cleanerAvailability: Slot[];
   defaultHours: number;
   defaultFrequency: Frequency;
+  /** "Visa ending 4242" when the household already has a card; otherwise the card is saved with this request. */
+  savedCard: string | null;
+  cardConfig: CardFormConfig;
 }) {
   const [state, action, pending] = useActionState<AskState, FormData>(askForIntroduction, {});
+  const [cardError, setCardError] = useState<string | undefined>();
+  const [preparing, startPreparing] = useTransition();
+  const card = useCardField(cardConfig, cardError ?? state.fieldErrors?.card);
   const service = serviceById(serviceId);
   useFocusFirstError(state.fieldErrors);
   const free = new Set(cleanerAvailability.map(slotKey));
@@ -44,8 +54,26 @@ export function AskForm({
   const firstFree = options.find((o) => o.free)?.key ?? "";
   const [hours, setHours] = useState<number>(Number(state.values?.hours) || defaultHours);
   const [frequency, setFrequency] = useState<Frequency>((state.values?.frequency as Frequency) || defaultFrequency);
+
+  // Submitted by hand rather than through the form's action, so a request sent back with an error keeps what was
+  // chosen: React's automatic reset would put the hours select back to its first option. With Stripe, the card is
+  // confirmed in the browser first; the server then reads it back and sends the request.
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const prepare = savedCard ? null : card.prepare;
+    startPreparing(async () => {
+      if (prepare) {
+        const problem = await prepare(formData);
+        setCardError(problem ?? undefined);
+        if (problem) return;
+      }
+      action(formData);
+    });
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-6" noValidate>
+    <form action={action} onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
       <input type="hidden" name="cleanerId" value={cleanerId} />
       <input type="hidden" name="service" value={service.id} />
       <p className="text-xs font-bold text-text-2">{service.name}</p>
@@ -115,11 +143,24 @@ export function AskForm({
         )}
       </Field>
 
+      {savedCard ? (
+        <div className="flex flex-col gap-1">
+          <p className="font-bold">Your card</p>
+          <p className="text-text-2">
+            {savedCard}. <Link href="/account#card">Change it on Your home</Link>.
+          </p>
+        </div>
+      ) : (
+        card.field
+      )}
+
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" loading={pending}>
+        <Button type="submit" loading={pending || preparing}>
           Ask for an introduction
         </Button>
-        <span className="text-xs text-muted">{cleanerName} answers within two days. Nothing is paid until the work is done.</span>
+        <span className="text-xs text-muted">
+          {cleanerName} answers within two days. Each visit is held on your card up to six days before and charged after it; nothing is taken before the work is done.
+        </span>
       </div>
     </form>
   );

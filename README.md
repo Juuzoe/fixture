@@ -20,16 +20,16 @@ npm run seed -- --reset     # a realistic pilot: 40 cleaners and 16 trade pros, 
 npm run dev
 ```
 
-Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 with no introductions yet, to run the primary task from the start; a cleaner with two requests waiting, to accept or decline; and the admin, for the board. Set `ADMIN_EMAILS` in `.env.local` (see `.env.example`) to make your own sign-up the admin.
+Card payments run on Stripe Connect in test mode when the Stripe keys in `.env.example` are set, and on an offline test double when they are not: the card form then offers Stripe's test cards, and a pro's payouts onboarding is a one-button stand-in. Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 with no introductions yet, to run the primary task from the start; a cleaner with two requests waiting, to accept or decline; and the admin, for the board. Set `ADMIN_EMAILS` in `.env.local` (see `.env.example`) to make your own sign-up the admin.
 
 ## Check it
 
 ```
 npm run typecheck
 npm run lint
-npm test                    # matching, pricing, services, markdown, postcodes, money
+npm test                    # matching, pricing, services, visits, the Stripe gateway and its test double, markdown, postcodes, money
 npm run gates               # the build-web-app token and slop gates
-npm run test:e2e            # the primary task, end to end (needs the seed and a Chromium: npx playwright install chromium)
+npm run test:e2e            # the primary task and card payments, end to end (needs the seed and a Chromium: npx playwright install chromium)
 ```
 
 `/states` shows every primitive in every state in development. Signed in as the admin, `/admin/dashboard` has the numbers and `/admin/blog` writes and publishes guides; `/pricing` publishes the fee formula, and `/sitemap.xml` and `/robots.txt` are generated.
@@ -42,10 +42,10 @@ See `deploy/README.md`. It is a plain `npm run build` and `npm start` on a loopb
 
 ```
 src/app            routes only: page, layout, error, loading, not-found
-src/features       auth, households, cleaners (the pros), introductions, admin, blog: schema, queries, actions, components
+src/features       auth, households, cleaners (the pros), introductions, visits, payments, admin, blog: schema, queries, actions, components
 src/components     the eight primitives, the tick, the shells
-src/lib            services, pricing, postcode, slots, money, dates, districts, brand
-src/server         env, database, migrations, sessions, passwords
+src/lib            services, pricing, visits, postcode, slots, money, dates, districts, brand
+src/server         env, database, migrations, sessions, passwords, the payment gateway, the payment round
 src/styles         tokens.css, the only file that names a colour
 scripts/seed.ts    the pilot dataset
 tests/e2e          Playwright

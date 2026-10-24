@@ -1,0 +1,73 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requireAuth, type SessionUser } from "@/server/auth/session";
+import { payments, paymentsDouble } from "@/server/payments";
+import type { Canceller } from "@/lib/visits";
+import { getHouseholdBilling } from "@/features/payments/queries";
+import { assignCover, cancelVisit, refreshHold, runPaymentRound } from "./engine";
+import { getVisit, type Visit } from "./queries";
+
+export type VisitActionState = { error?: string };
+
+/** Which side of the visit this user is on, or null when it is not theirs. */
+function sideOf(user: SessionUser, v: Visit): Canceller | null {
+  if (user.role === "admin") return "fixture";
+  if (user.role === "household") return v.household_id === user.id ? "household" : null;
+  return v.cleaner_id === user.id ? "pro" : null;
+}
+
+/** Where each side sees the visit: the introduction, or for a pro covering someone else's, their home. */
+function backTo(user: SessionUser, v: Visit): string {
+  if (user.role === "admin") return `/admin/visits/${v.id}`;
+  if (user.role === "cleaner" && v.intro_cleaner_id !== user.id) return "/home";
+  return `/introductions/${v.introduction_id}`;
+}
+
+export async function cancelVisitAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  const user = await requireAuth("household", "cleaner", "admin");
+  const v = getVisit(String(formData.get("visitId") ?? ""));
+  const by = v ? sideOf(user, v) : null;
+  if (!v || !by) return { error: "That visit is not yours to cancel." };
+  const outcome = await cancelVisit(v.id, by);
+  if (!outcome.ok) return { error: outcome.error };
+  redirect(`${backTo(user, v)}?cancelled=${v.id}`);
+}
+
+/** Stripe only: what the page needs to ask the household's bank to confirm a stopped hold. */
+export async function holdConfirmation(visitId: string): Promise<{ clientSecret: string; paymentMethodId: string } | { error: string }> {
+  const user = await requireAuth("household");
+  const v = getVisit(visitId);
+  if (!v || v.household_id !== user.id || !v.payment_intent_id) return { error: "That visit has no hold waiting for you." };
+  const pm = getHouseholdBilling(user.id).paymentMethodId;
+  if (!pm) return { error: "Save a card first." };
+  return { clientSecret: await (await payments()).holdClientSecret(v.payment_intent_id), paymentMethodId: pm };
+}
+
+/** After the household confirmed with their bank: read the hold back. With the double, this is the bank's confirm too. */
+export async function confirmHoldAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  const user = await requireAuth("household");
+  const v = getVisit(String(formData.get("visitId") ?? ""));
+  if (!v || v.household_id !== user.id || !v.payment_intent_id) return { error: "That visit has no hold waiting for you." };
+  const double = await paymentsDouble();
+  if (double) await double.authenticateHold(v.payment_intent_id);
+  const after = await refreshHold(v.id);
+  if (after?.status !== "confirmed") return { error: after?.problem_detail || "The bank did not confirm the hold. Try again, or save a different card on Your home." };
+  redirect(`/introductions/${v.introduction_id}?confirmed=${v.id}`);
+}
+
+/** The admin runs the payment round now instead of waiting for the next one. */
+export async function runPaymentRoundNow(): Promise<void> {
+  await requireAuth("admin");
+  const s = await runPaymentRound();
+  const q = new URLSearchParams({ round: "1", held: String(s.held), captured: String(s.captured), unconfirmed: String(s.unconfirmed), planned: String(s.planned), lapsed: String(s.lapsed), renewed: String(s.renewed), failed: String(s.failed) });
+  redirect(`/admin?${q}`);
+}
+
+export async function assignCoverAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  await requireAuth("admin");
+  const visitId = String(formData.get("visitId") ?? "");
+  const outcome = await assignCover(visitId, String(formData.get("cleanerId") ?? ""));
+  if (!outcome.ok) return { error: outcome.error };
+  redirect(`/admin/visits/${outcome.coverId}?covering=1`);
+}

@@ -13,7 +13,7 @@ import { Stamp } from "@/components/stamp";
 import { Tick } from "@/components/tick";
 import { StatesClient } from "./states-client";
 
-const STATUSES: StatusKind[] = ["requested", "vetting", "approved", "accepted", "active", "paused", "declined", "rejected", "withdrawn", "ended", "held", "applied", "none"];
+const STATUSES: StatusKind[] = ["requested", "vetting", "approved", "accepted", "active", "paused", "declined", "rejected", "withdrawn", "ended", "held", "applied", "none", "scheduled", "confirmed", "unconfirmed", "paid", "cancelled", "payouts-on", "payouts-off"];
 
 /** Every primitive in every state, on one page. Kept out of production builds. */
 export default function StatesPage() {
