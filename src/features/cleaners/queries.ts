@@ -63,7 +63,7 @@ export function isCleanerComplete(p: CleanerProfile | null): boolean {
   return Boolean(p && p.headline && p.home_district && p.districts.length > 0 && p.availability.length > 0);
 }
 
-export function toMatchCleaner(p: CleanerProfile): MatchCleaner {
+export function toMatchCleaner(p: CleanerProfile, recentCovers: Map<string, number> = new Map()): MatchCleaner {
   return {
     id: p.user_id,
     name: p.name,
@@ -74,6 +74,7 @@ export function toMatchCleaner(p: CleanerProfile): MatchCleaner {
     availability: p.availability,
     years_experience: p.years_experience,
     status: p.status,
+    recentCovers: recentCovers.get(p.user_id) ?? 0,
   };
 }
 

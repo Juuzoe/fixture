@@ -1,6 +1,9 @@
 import "server-only";
 import { z } from "zod";
 
+/** Unset and empty mean the same: the end-to-end run blanks the Stripe keys to force the offline test double. */
+const optional = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
+
 /** Parsed once at boot. A missing variable fails here with its name, not on the first request that needs it. */
 export const env = z
   .object({
@@ -16,6 +19,15 @@ export const env = z
           .filter(Boolean),
       ),
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+    // Stripe, test mode only until Valten Studio Ltd is registered. With no secret key, payments run on the offline
+    // test double in src/features/payments/test-double.ts, which moves no money and needs no network.
+    STRIPE_SECRET_KEY: optional.refine((k) => k === undefined || /^(sk|rk)_test_/.test(k), "STRIPE_SECRET_KEY must be a test key (sk_test_ or rk_test_). Live keys wait for the Ltd."),
+    // One signing secret per webhook endpoint, comma-separated: Fixture's own events, and connected accounts' events.
+    STRIPE_WEBHOOK_SECRET: optional.transform((s) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean)),
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optional.refine((k) => k === undefined || k.startsWith("pk_test_"), "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY must be a test key (pk_test_)."),
+  })
+  .refine((e) => Boolean(e.STRIPE_SECRET_KEY) === Boolean(e.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY), {
+    message: "Set STRIPE_SECRET_KEY and NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY together: the card form needs the publishable key, the server the secret one.",
   })
   .parse(process.env);
 

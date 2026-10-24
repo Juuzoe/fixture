@@ -9,8 +9,12 @@ import { lockedQuote } from "@/lib/pricing";
 import { Status } from "@/components/status";
 import { EndForm, RespondForm, getIntroduction, withdrawIntroduction } from "@/features/introductions";
 import { formatDateTime, relativeTime } from "@/lib/dates";
+import { formatPence } from "@/lib/money";
 import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
+import { isLateCancellation, visitLabel } from "@/lib/visits";
+import { describeVisit, listVisitsForIntroduction, VisitList } from "@/features/visits";
 import { requireUser } from "@/server/auth/session";
+import { cardFormConfig } from "@/server/payments";
 
 export const metadata: Metadata = { title: "Introduction" };
 
@@ -25,6 +29,16 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
   const isCleaner = user.role === "cleaner";
   const other = isCleaner ? intro.household_name : intro.cleaner_name;
   const slot = slotLabel({ day: intro.day, window: intro.window });
+  const now = new Date();
+  const viewer = user.role === "admin" ? "admin" : isCleaner ? "pro" : "household";
+  const visits = listVisitsForIntroduction(intro.id);
+  // Visits still to come in full, cancelled ones included so nobody turns up; the last few that are over, newest first.
+  const upcoming = visits.filter((v) => new Date(v.ends_at) > now);
+  const past = visits.filter((v) => !upcoming.includes(v)).reverse().slice(0, 6);
+  const cancelled = typeof sp.cancelled === "string" ? visits.find((v) => v.id === sp.cancelled) : undefined;
+  const confirmed = typeof sp.confirmed === "string" ? visits.find((v) => v.id === sp.confirmed) : undefined;
+  // Ending cancels every visit to come under the usual rules, so a held one under 24 hours away costs the household half.
+  const lateNext = viewer === "household" ? upcoming.find((v) => v.status === "confirmed" && isLateCancellation(v.starts_at, now)) : undefined;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
@@ -50,6 +64,12 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {sp.withdrawn ? <Notice tone="info" title="Withdrawn.">The pro has been told it is no longer needed.</Notice> : null}
         {sp.ended ? <Notice tone="info" title="Ended.">The slot stops from the next visit.</Notice> : null}
         {sp.already ? <Notice tone="info" title="You had already asked.">This is the request that is still open.</Notice> : null}
+        {cancelled ? (
+          <Notice tone="info" title={`Visit cancelled: ${describeVisit(cancelled, viewer, now).when}.`}>
+            {describeVisit(cancelled, viewer, now).line}
+          </Notice>
+        ) : null}
+        {confirmed ? <Notice tone="ok" title={`Confirmed: ${describeVisit(confirmed, viewer, now).when}.`}>{describeVisit(confirmed, viewer, now).line}</Notice> : null}
 
         <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
           <dt className="font-bold">Service</dt>
@@ -92,7 +112,25 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
             <p className="text-text-2">
               {other}: <strong className="font-mono text-text">{(isCleaner ? intro.household_phone : intro.cleaner_phone) || "no number given, Fixture will pass a message"}</strong>
             </p>
-            <p className="pt-2 text-xs text-muted">Agree the first visit between you. Payment is by the card link Fixture sends after each clean.</p>
+            <p className="pt-2 text-xs text-muted">Agree the exact time inside the window between you. Each visit is held on the household&apos;s card up to six days before and charged after it.</p>
+          </section>
+        ) : null}
+
+        {visits.length || intro.status === "accepted" ? (
+          <section className="flex flex-col gap-3" aria-labelledby="visits-heading">
+            <h2 id="visits-heading" className="text-xl">
+              Visits
+            </h2>
+            <p className="measure text-xs text-muted">
+              A visit is confirmed once its price is held on the household&apos;s card, up to six days before. The hold is taken after the visit. A household cancelling under 24 hours before pays half, all of it to the pro; a pro cancelling costs the household nothing.
+            </p>
+            {upcoming.length ? <VisitList visits={upcoming} viewer={viewer} now={now} cardConfig={cardFormConfig()} /> : <p className="text-text-2">No visits planned from now.</p>}
+            {past.length ? (
+              <>
+                <h3 className="text-lg">Earlier</h3>
+                <VisitList visits={past} viewer={viewer} now={now} cardConfig={cardFormConfig()} />
+              </>
+            ) : null}
           </section>
         ) : null}
       </article>
@@ -109,7 +147,14 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
             <p className="text-xs text-muted">{intro.cleaner_name.split(" ")[0]} has not answered yet. Withdrawing tells them it is no longer needed.</p>
           </form>
         ) : null}
-        {intro.status === "accepted" ? <EndForm id={intro.id} otherName={other.split(" ")[0]} slot={slot} /> : null}
+        {intro.status === "accepted" ? (
+          <EndForm
+            id={intro.id}
+            otherName={other.split(" ")[0]}
+            slot={slot}
+            warning={lateNext ? `Your visit on ${visitLabel(lateNext.starts_at, lateNext.window)} is under 24 hours away, so half its price, ${formatPence(Math.round(lateNext.price_pence / 2))}, is charged and goes to ${intro.cleaner_name.split(" ")[0]}.` : undefined}
+          />
+        ) : null}
         {intro.status === "declined" && !isCleaner ? (
           <p className="text-text-2">
             <Link href={`/find?service=${intro.service}`}>Find another pro</Link> who is free then.

@@ -91,3 +91,18 @@ test("a pro who does not offer the service is left out, and the rate used is tha
   assert.deepEqual(ranked.map((m) => m.cleaner.id), ["both"]);
   assert.equal(ranked[0].ratePence, 2600);
 });
+
+test("a pro who took a cover visit recently ranks above an equal pro who did not, and says why", () => {
+  const cleaners = [base({ id: "steady", name: "Aaron" }), base({ id: "covered", name: "Zoe", recentCovers: 1 })];
+  const ranked = rankCleaners(query, cleaners);
+  assert.deepEqual(ranked.map((m) => m.cleaner.id), ["covered", "steady"]);
+  assert.equal(ranked[0].parts.cover, 10);
+  assert.equal(ranked[1].parts.cover, 0);
+  assert.ok(ranked[0].reasons.includes("Covered for another pro recently"));
+  assert.ok(ranked[0].score <= 100);
+});
+
+test("the cover boost does not let a pro who is not free, or not in the district, onto the list", () => {
+  const cleaners = [base({ id: "busy", availability: [{ day: 3, window: "am" }], recentCovers: 3 }), base({ id: "elsewhere", home_district: "B91", districts: ["B91"], recentCovers: 3 })];
+  assert.deepEqual(rankCleaners(query, cleaners), []);
+});
