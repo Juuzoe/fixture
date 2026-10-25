@@ -1,4 +1,38 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { ADMIN_ADDRESSES } from "./admin-addresses";
+
+/**
+ * Sign-up makes households and pros and nothing else, whatever address is typed: the admin is made on the server with
+ * `npm run admin:create`. The addresses are this run's ADMIN_EMAILS on a server the config starts (see admin-addresses.ts);
+ * on a reused server they are plain addresses, and the roles are checked all the same.
+ */
+test.describe("sign-up never makes an admin", () => {
+  test("an admin's address signs up as the household it asked to be", async ({ page }) => {
+    await page.goto("/sign-up?role=household");
+    await fillSignUp(page, ADMIN_ADDRESSES.household);
+    await page.getByLabel("Postcode").fill("B15 2TT");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expectNotAdmin(page);
+  });
+
+  test("an admin's address signs up as the pro it asked to be", async ({ page }) => {
+    await page.goto("/sign-up?role=cleaner");
+    await fillSignUp(page, ADMIN_ADDRESSES.pro);
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expectNotAdmin(page);
+  });
+
+  test("a hand-made request for the admin role is refused", async ({ page }) => {
+    await page.goto("/sign-up?role=household");
+    await fillSignUp(page, `e2e.forged.${Date.now()}@fixture.local`);
+    await page.getByLabel("Postcode").fill("B15 2TT");
+    // The form offers household and pro; post "admin" anyway, as a forged request would.
+    await page.locator('input[name="role"][value="household"]').evaluate((el: HTMLInputElement) => (el.value = "admin"));
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Choose whether you need a cleaner or you are one" })).toBeVisible();
+    await expect(page).toHaveURL(/\/sign-up/);
+  });
+});
 
 test.describe("sign-in is rate-limited", () => {
   // An address of its own, so these attempts count against nothing else in the run.
@@ -21,3 +55,16 @@ test.describe("sign-in is rate-limited", () => {
     }
   });
 });
+
+async function fillSignUp(page: Page, email: string) {
+  await page.getByLabel("Your name").fill("Ada Testwood");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("fixture-e2e-2026");
+}
+
+async function expectNotAdmin(page: Page) {
+  // An admin would have gone straight to /admin; everyone else lands on their account to finish setting up.
+  await expect(page).toHaveURL(/\/account\?welcome=1/);
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "This page is for the Fixture admin." })).toBeVisible();
+}

@@ -15,16 +15,26 @@ Then the deploy key and clone as the kit's README describes, and the settings:
 ```
 ssh vps app-env fixture DATABASE_PATH=/var/lib/fixture/app.db
 ssh vps app-env fixture NEXT_PUBLIC_APP_URL=https://<domain>
-ssh vps app-env fixture ADMIN_EMAILS
 ```
-
-`ADMIN_EMAILS` is asked for unseen. The first account created with that email is the admin.
 
 ```
 ssh vps app-release fixture
 ```
 
 The first request runs the migrations. `/api/health` answers 200 once the database is open.
+
+## The admin
+
+Sign-up on the site only ever makes households and pros. The admin is made on the server, from the app's checkout, as the user the service runs as, with the same `DATABASE_PATH`:
+
+```
+ssh -t vps
+DATABASE_PATH=/var/lib/fixture/app.db npm run admin:create -- you@example.com --name "Your name"
+```
+
+It asks for the password twice without showing it (12 characters or more). Run it again to replace a forgotten password. If the address already has a household or pro account, it says so and changes nothing unless you type `yes`; the account then becomes the admin with the new password, and every session it had is signed out, so whoever signed up with your address first loses it.
+
+Servers set up before this change may still have `ADMIN_EMAILS` in `/etc/fixture.env`. Nothing reads it any more, so it grants nothing; delete the line and make the admin as above.
 
 ## Every release after
 
