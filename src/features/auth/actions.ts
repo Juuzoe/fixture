@@ -12,6 +12,8 @@ import { safeNext, SignInSchema, SignUpSchema } from "./schema";
 
 export type AuthState = {
   error?: string;
+  /** What to do about `error`, when the message itself does not say. */
+  why?: string;
   fieldErrors?: Partial<Record<string, string>>;
   /** Echoed back so a failed submit never empties the form. */
   values?: Record<string, string>;
@@ -51,7 +53,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const user = findUserByEmail(parsed.data.email);
   const ok = user ? await verifyPassword(parsed.data.password, user.password_hash) : false;
   if (!user || !ok) {
-    return { error: "That email and password do not match.", values: { email: raw.email, next: raw.next } };
+    return { error: "That email and password do not match.", why: "Check both and try again. Passwords are case-sensitive.", values: { email: raw.email, next: raw.next } };
   }
   await createSession(user.id);
   redirect(safeNext(parsed.data.next, user.role === "admin" ? "/admin" : "/home"));
