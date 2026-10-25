@@ -14,7 +14,7 @@ export function SignInForm({ next }: { next?: string }) {
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="next" value={state.values?.next ?? next ?? ""} />
-      {state.error ? <InlineError what={state.error} why="Check both and try again. Passwords are case-sensitive." /> : null}
+      {state.error ? <InlineError what={state.error} why={state.why} /> : null}
       <Field label="Email" error={state.fieldErrors?.email}>
         {(aria) => <Input {...aria} type="email" name="email" autoComplete="email" inputMode="email" required autoFocus defaultValue={state.values?.email ?? ""} />}
       </Field>
