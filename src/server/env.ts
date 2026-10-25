@@ -6,15 +6,6 @@ export const env = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_PATH: z.string().min(1).default("./data/app.db"),
-    ADMIN_EMAILS: z
-      .string()
-      .default("")
-      .transform((s) =>
-        s
-          .split(",")
-          .map((e) => e.trim().toLowerCase())
-          .filter(Boolean),
-      ),
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
   })
   .parse(process.env);

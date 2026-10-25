@@ -5,7 +5,6 @@ import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
-import { env } from "@/server/env";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { safeNext, SignInSchema, SignUpSchema } from "./schema";
@@ -83,7 +82,9 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     household = { postcode, district };
   }
 
-  const role = env.ADMIN_EMAILS.includes(parsed.data.email) ? "admin" : parsed.data.role;
+  // Sign-up only ever makes the role the form asked for. Admins are made on the server with `npm run admin:create`,
+  // because nothing here proves the person typing an address owns it.
+  const role = parsed.data.role;
   const user = createUser({
     email: parsed.data.email,
     passwordHash: await hashPassword(parsed.data.password),
@@ -96,7 +97,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   // A household that started from a service on the landing page lands on that service's list after its slots.
   const service = formData.get("service");
   const then = role === "household" && isServiceId(service) ? `&next=${encodeURIComponent(`/find?service=${service}`)}` : "";
-  redirect(role === "admin" ? "/admin" : `/account?welcome=1${then}`);
+  redirect(`/account?welcome=1${then}`);
 }
 
 export async function signOut(): Promise<void> {

@@ -20,7 +20,7 @@ npm run seed -- --reset     # a realistic pilot: 40 cleaners and 16 trade pros, 
 npm run dev
 ```
 
-Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 with no introductions yet, to run the primary task from the start; a cleaner with two requests waiting, to accept or decline; and the admin, for the board. Set `ADMIN_EMAILS` in `.env.local` (see `.env.example`) to make your own sign-up the admin.
+Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 with no introductions yet, to run the primary task from the start; a cleaner with two requests waiting, to accept or decline; and the admin, for the board. Sign-up never makes an admin; to make your own address one, run `npm run admin:create -- you@example.com` and type a password when it asks.
 
 ## Check it
 

@@ -18,7 +18,8 @@ const DB_PATH = resolve(process.env.DATABASE_PATH ?? "./data/app.db");
 const RESET = process.argv.includes("--reset");
 
 const TEST = {
-  admin: { email: (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim().toLowerCase() || "admin@fixture.local", password: "fixture-admin-2026", name: "Fixture admin" },
+  // A demo admin only. On a real server the admin is made with npm run admin:create.
+  admin: { email: "admin@fixture.local", password: "fixture-admin-2026", name: "Fixture admin" },
   household: { email: "priya@fixture.local", password: "fixture-household-2026", name: "Priya Chauhan" },
   cleaner: { email: "agnieszka@fixture.local", password: "fixture-cleaner-2026", name: "Agnieszka Nowak" },
 };
