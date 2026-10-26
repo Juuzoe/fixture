@@ -18,18 +18,16 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+function sessionCookieOptions(expires: Date) {
+  return { httpOnly: true, secure: isProduction, sameSite: "lax", path: "/", expires } as const;
+}
+
 /** Only callable from a Server Function or Route Handler, because it sets a cookie. */
 export async function createSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + TTL_MS);
   run("INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)", hashToken(token), userId, expires.toISOString(), nowIso());
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-    expires,
-  });
+  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(expires));
 }
 
 export async function destroySession(): Promise<void> {
@@ -57,10 +55,16 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
     run("DELETE FROM sessions WHERE id = ?", hashToken(token));
     return null;
   }
-  // Sliding expiry: extend in the database when under half the window remains. The cookie keeps
-  // its own date; it is refreshed on the next sign-in, which is fine for a 30-day window.
+  // Sliding expiry: extend in the database when under half the window remains, and move the cookie with it.
   if (new Date(row.expires_at).getTime() - Date.now() < TTL_MS / 2) {
-    run("UPDATE sessions SET expires_at = ? WHERE id = ?", new Date(Date.now() + TTL_MS).toISOString(), hashToken(token));
+    const expires = new Date(Date.now() + TTL_MS);
+    run("UPDATE sessions SET expires_at = ? WHERE id = ?", expires.toISOString(), hashToken(token));
+    try {
+      (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(expires));
+    } catch {
+      // Cookies are read-only while rendering; only Server Functions and Route Handlers can set them.
+      // The row is already extended, so the next call from one of those refreshes the cookie.
+    }
   }
   return { id: row.id, email: row.email, role: row.role, name: row.name, phone: row.phone };
 });
