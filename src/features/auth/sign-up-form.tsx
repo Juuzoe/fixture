@@ -35,7 +35,7 @@ export function SignUpForm({ initialRole, service, initialPostcode }: { initialR
       <Field label="Email" error={state.fieldErrors?.email}>
         {(aria) => <Input {...aria} type="email" name="email" autoComplete="email" inputMode="email" required defaultValue={v.email ?? ""} />}
       </Field>
-      <Field label="Mobile number" hint="Shown to the other side only once an introduction is accepted." optional error={state.fieldErrors?.phone}>
+      <Field label="Mobile number" hint="Shown to the other side only once an introduction is accepted." error={state.fieldErrors?.phone}>
         {(aria) => <Input {...aria} type="tel" name="phone" autoComplete="tel" inputMode="tel" className="w-56" defaultValue={v.phone ?? ""} />}
       </Field>
       {role === "household" ? (
