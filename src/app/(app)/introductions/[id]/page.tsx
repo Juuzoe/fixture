@@ -49,7 +49,8 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {sp.declined ? <Notice tone="info" title="Declined.">The household can ask someone else straight away.</Notice> : null}
         {sp.withdrawn ? <Notice tone="info" title="Withdrawn.">The pro has been told it is no longer needed.</Notice> : null}
         {sp.ended ? <Notice tone="info" title="Ended.">The slot stops from the next visit.</Notice> : null}
-        {sp.already ? <Notice tone="info" title="You had already asked.">This is the request that is still open.</Notice> : null}
+        {sp.stale ? <Notice tone="info" title="Already done.">This request was already answered, so nothing changed. The status below is up to date.</Notice> : null}
+        {sp.already ?<Notice tone="info" title="You had already asked.">This is the request that is still open.</Notice> : null}
 
         <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
           <dt className="font-bold">Service</dt>

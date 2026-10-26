@@ -149,7 +149,7 @@ export async function withdrawIntroduction(formData: FormData): Promise<void> {
   const intro = getIntroduction(id);
   if (!intro) throw new Error("No such introduction");
   if (user.role === "household" && intro.household_id !== user.id) throw new Error("Not yours");
-  if (intro.status !== "requested") throw new Error("Only a waiting request can be withdrawn");
+  if (intro.status !== "requested") redirect(`/introductions/${id}?stale=1`);
   setIntroductionStatus(id, "withdrawn");
   redirect(`/introductions/${id}?withdrawn=1`);
 }
@@ -161,7 +161,7 @@ export async function endIntroduction(formData: FormData): Promise<void> {
   if (!intro) throw new Error("No such introduction");
   const party = user.role === "admin" || intro.household_id === user.id || intro.cleaner_id === user.id;
   if (!party) throw new Error("Not yours");
-  if (intro.status !== "accepted") throw new Error("Only an accepted introduction can be ended");
+  if (intro.status !== "accepted") redirect(`/introductions/${id}?stale=1`);
   setIntroductionStatus(id, "ended");
   redirect(user.role === "admin" ? `/admin/introductions?ended=${id}` : `/introductions/${id}?ended=1`);
 }
