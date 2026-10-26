@@ -41,7 +41,7 @@ test("a household finds a free cleaner, asks, and the cleaner accepts", async ({
   // Role locators ignore the previous route, which Cache Components keeps mounted but hidden.
   await expect(page.getByRole("radio", { name: /Tuesday mornings, 8 to 12/ })).toBeChecked();
   await page.getByLabel("A note for them").fill("Two cats, both friendly.");
-  await page.getByRole("button", { name: "Ask for an introduction" }).click();
+  await page.getByRole("button", { name: "Book with obligation to pay" }).click();
   await expect(page).toHaveURL(/\/introductions\/[a-z0-9]+\?sent=1/);
   const introUrl = page.url().split("?")[0]!;
   await expect(page.getByText("Sent to Agnieszka Nowak.")).toBeVisible();
@@ -96,7 +96,7 @@ test("a household asks the same pro for a different service, a one-off deep clea
   // A one-off service has no weekly choice, and the request records the service.
   await expect(page.getByRole("heading", { name: "Agnieszka Nowak" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "Every week" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Ask for an introduction" }).click();
+  await page.getByRole("button", { name: "Book with obligation to pay" }).click();
   await expect(page).toHaveURL(/\/introductions\/[a-z0-9]+\?sent=1/);
   // Scoped to the introduction: Cache Components keeps earlier routes mounted, hidden, with the same words.
   const details = page.getByRole("article");

@@ -18,7 +18,7 @@ introduction  = a household asking one pro for one service in one slot; the agen
 vetting       = the admin check before a pro is listed: ID and right to work, Basic DBS, public liability insurance, six months' experience
 board         = the admin's matching view for one household              <- route /admin/match/[id]
 find          = what a household does on /find                           <- nav "Find a cleaner"
-ask           = "Ask for an introduction", the primary button on a cleaner profile
+ask           = "Book with obligation to pay", the primary button on a cleaner profile
 accept / decline = the cleaner's two answers to a request, with no penalty for declining
 withdraw      = the household cancelling a request it made
 approve / pause / reject = the admin's three decisions on a cleaner profile
@@ -35,7 +35,7 @@ end           = either side closing an active introduction
 | /home (household) | Show where their introductions stand and push them to /find if they have none | Find a cleaner | "You have not asked anyone yet. Pick a slot and see who is free." |
 | /home (cleaner) | Show requests waiting for an answer and their vetting status | Accept / Decline per request | "No requests yet. Households see you once your profile is approved and your districts and availability are set." |
 | /find | Rank approved cleaners who cover the district and are free in the slot, with the weekly price | Ask for an introduction | "No cleaner covers B45 on Tuesday mornings yet. Try another window, or leave your details and we will tell you when one joins." |
-| /pros/[id] | Let a household decide on one pro, for one of their services | Ask for an introduction | n/a (404 if not approved) |
+| /pros/[id] | Let a household decide on one pro, for one of their services | Book with obligation to pay | n/a (404 if not approved) |
 | /introductions | List every introduction for this account by status | Open one | per role, above |
 | /introductions/[id] | Show one introduction and the next action for this side | Accept / Decline / Withdraw / End | n/a |
 | /account (household) | Keep the home details and preferred slots current | Save changes | n/a |

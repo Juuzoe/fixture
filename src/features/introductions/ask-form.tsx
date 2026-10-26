@@ -117,7 +117,7 @@ export function AskForm({
 
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" loading={pending}>
-          Ask for an introduction
+          Book with obligation to pay
         </Button>
         <span className="text-xs text-muted">{cleanerName} answers within two days. Nothing is paid until the work is done.</span>
       </div>
