@@ -16,6 +16,9 @@ export const env = z
           .filter(Boolean),
       ),
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+    /** Outgoing email goes through Resend's HTTP API. Unset, emails wait in email_outbox. */
+    RESEND_API_KEY: z.string().min(1).optional(),
+    MAIL_FROM: z.string().min(3).default("Fixture <hello@fixture.example>"),
   })
   .parse(process.env);
 

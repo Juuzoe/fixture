@@ -29,7 +29,7 @@
 | date-fns / dayjs | `Intl` formats; nothing computes calendars. |
 | lucide-react | Second icon set; one is enough. |
 | Stripe SDK | Payments are out of scope for v1 (PRODUCT.md). |
-| Resend / Nodemailer | No email in v1. |
+| Resend SDK / Nodemailer | Two emails only (booking confirmation, password reset): `src/server/mail/send.ts` calls Resend's HTTP API with `fetch` and keeps every email in `email_outbox`. |
 | Analytics or session replay | Nothing in the critical path during a pilot; the admin board is the analytics. |
 | `middleware.ts` / `proxy.ts` | Redirects happen in the server layouts where the session is already resolved; the security boundary is `requireUser` inside each action and page. |
 

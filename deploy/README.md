@@ -16,7 +16,11 @@ Then the deploy key and clone as the kit's README describes, and the settings:
 ssh vps app-env fixture DATABASE_PATH=/var/lib/fixture/app.db
 ssh vps app-env fixture NEXT_PUBLIC_APP_URL=https://<domain>
 ssh vps app-env fixture ADMIN_EMAILS
+ssh vps app-env fixture RESEND_API_KEY
+ssh vps app-env fixture MAIL_FROM="Fixture <hello@<domain>>"
 ```
+
+Without `RESEND_API_KEY` no email leaves the server: booking confirmations and password-reset links wait as `pending` rows in `email_outbox`. `MAIL_FROM` must be on a domain verified with the provider.
 
 `ADMIN_EMAILS` is asked for unseen. The first account created with that email is the admin.
 
