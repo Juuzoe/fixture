@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ToConfirm } from "@/components/to-confirm";
 import { BRAND, OPERATOR } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Terms", description: `The terms for households and cleaners using ${BRAND.name}, in plain words.` };
+export const metadata: Metadata = { title: "Terms", description: `The terms for households and cleaners using ${BRAND.name}, in plain words.`, alternates: { canonical: "/terms" } };
 
 const UPDATED = "15 October 2026";
 

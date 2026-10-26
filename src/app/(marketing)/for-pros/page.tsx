@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Join as a pro",
   description:
     "Self-employed cleaner, handyman, gardener or window cleaner in Birmingham, Sutton Coldfield or Solihull? Set your own rate, keep all of it, no lead fees, no contract.",
+  alternates: { canonical: "/for-pros" },
 };
 
 const STEPS = [

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ToConfirm } from "@/components/to-confirm";
 import { BRAND, OPERATOR } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Privacy", description: `What ${BRAND.name} collects, why, who sees it and how long it is kept.` };
+export const metadata: Metadata = { title: "Privacy", description: `What ${BRAND.name} collects, why, who sees it and how long it is kept.`, alternates: { canonical: "/privacy" } };
 
 const UPDATED = "15 October 2026";
 
