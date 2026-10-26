@@ -24,6 +24,15 @@ export const SignUpSchema = z
     path: ["postcode"],
   });
 
+export const ForgotSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter the email you signed up with"),
+});
+
+export const ResetSchema = z.object({
+  token: z.string().min(10),
+  password: z.string().min(8, "8 characters minimum"),
+});
+
 export type SignInInput = z.infer<typeof SignInSchema>;
 export type SignUpInput = z.infer<typeof SignUpSchema>;
 

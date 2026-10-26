@@ -27,7 +27,9 @@ export function SignInForm({ next }: { next?: string }) {
         </Button>
         <Link href="/sign-up">Create an account</Link>
       </div>
-      <p className="text-xs text-muted">Forgotten your password? During the pilot, email us and we reset it by hand.</p>
+      <p className="text-xs text-muted">
+        <Link href="/forgot-password">Forgotten your password?</Link>
+      </p>
     </form>
   );
 }

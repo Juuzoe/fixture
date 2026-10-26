@@ -8,7 +8,11 @@ import { createUser, findUserByEmail } from "@/server/auth/users";
 import { env } from "@/server/env";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
-import { safeNext, SignInSchema, SignUpSchema } from "./schema";
+import { issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
+import { sendEmail } from "@/server/mail/send";
+import { passwordResetEmail } from "@/server/mail/templates";
+import { BRAND } from "@/lib/brand";
+import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema } from "./schema";
 
 export type AuthState = {
   error?: string;
@@ -95,6 +99,32 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const service = formData.get("service");
   const then = role === "household" && isServiceId(service) ? `&next=${encodeURIComponent(`/find?service=${service}`)}` : "";
   redirect(role === "admin" ? "/admin" : `/account?welcome=1${then}`);
+}
+
+export type ForgotState = AuthState & { sent?: boolean };
+
+/** Answers the same whether or not the email has an account, so the form cannot be used to find out who is signed up. */
+export async function requestPasswordReset(_prev: ForgotState, formData: FormData): Promise<ForgotState> {
+  const raw = values(formData, ["email"]);
+  const parsed = ForgotSchema.safeParse(raw);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: raw };
+  const user = findUserByEmail(parsed.data.email);
+  if (user) {
+    const token = issueResetToken(user.id);
+    if (token) {
+      const link = `${BRAND.url}/reset-password?token=${encodeURIComponent(token)}`;
+      await sendEmail(user.email, passwordResetEmail(user.name, link, RESET_TTL_MINUTES), "password-reset");
+    }
+  }
+  return { sent: true, values: { email: parsed.data.email } };
+}
+
+export async function resetPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const parsed = ResetSchema.safeParse(values(formData, ["token", "password"]));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues) };
+  const ok = redeemResetToken(parsed.data.token, await hashPassword(parsed.data.password));
+  if (!ok) return { error: "This link has expired or was already used." };
+  redirect("/sign-in?reset=1");
 }
 
 export async function signOut(): Promise<void> {

@@ -9,8 +9,11 @@ import { FrequencySchema, HoursSchema, slotKey, type Frequency, type Slot } from
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households/queries";
 import { readMarket } from "@/features/cleaners/market";
 import { getPublicCleaner } from "@/features/cleaners/queries";
-import { quoteFee } from "@/lib/pricing";
-import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
+import { lockedQuote, quoteFee } from "@/lib/pricing";
+import { findUserById } from "@/server/auth/users";
+import { sendEmail } from "@/server/mail/send";
+import { bookingConfirmation } from "@/server/mail/templates";
+import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus, type Introduction } from "./queries";
 
 export type AskState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string> };
 export type RespondState = { error?: string; values?: Record<string, string> };
@@ -103,6 +106,29 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   redirect(`/introductions/${id}?sent=1`);
 }
 
+/** The household's durable confirmation, sent once when the pro accepts: it must have it before the first visit. */
+async function emailBookingConfirmation(intro: Introduction): Promise<void> {
+  const household = findUserById(intro.household_id);
+  if (!household) return;
+  const quote = lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours);
+  const email = bookingConfirmation({
+    householdName: household.name,
+    proName: intro.cleaner_name,
+    proPhone: intro.cleaner_phone,
+    serviceName: serviceById(intro.service).name,
+    day: intro.day,
+    window: intro.window,
+    hours: intro.hours,
+    frequency: intro.frequency,
+    address: [intro.household_address_line, intro.household_postcode].filter(Boolean).join(", "),
+    proSharePence: quote.proSharePence,
+    feePence: quote.feePence,
+    totalPence: quote.totalPence,
+    reference: intro.id,
+  });
+  await sendEmail(household.email, email, "booking-confirmation", intro.id);
+}
+
 export async function respondToIntroduction(_prev: RespondState, formData: FormData): Promise<RespondState> {
   const user = await requireAuth("cleaner");
   const id = String(formData.get("id") ?? "");
@@ -113,6 +139,7 @@ export async function respondToIntroduction(_prev: RespondState, formData: FormD
   if (intro.status !== "requested") return { error: "This request has already been answered." };
   if (decision !== "accept" && decision !== "decline") return { error: "Choose accept or decline." };
   setIntroductionStatus(id, decision === "accept" ? "accepted" : "declined", note);
+  if (decision === "accept") await emailBookingConfirmation(intro);
   redirect(`/introductions/${id}?${decision === "accept" ? "accepted" : "declined"}=1`);
 }
 
