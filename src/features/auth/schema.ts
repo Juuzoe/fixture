@@ -14,8 +14,8 @@ export const SignUpSchema = z
     phone: z
       .string()
       .trim()
-      .regex(/^(\+44\s?|0)\d[\d\s]{8,12}$/, "Enter a UK mobile or landline number")
-      .or(z.literal("")),
+      .min(1, "Enter a phone number so your match can call you")
+      .regex(/^(\+44\s?|0)\d[\d\s]{8,12}$/, "Enter a UK mobile or landline number"),
     password: z.string().min(8, "8 characters minimum"),
     postcode: z.string().trim().optional(),
   })
