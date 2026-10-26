@@ -13,6 +13,7 @@ import { HeroSearch } from "@/features/households/hero-search";
 import { ServicePanel } from "@/features/households/service-panel";
 import { BRAND } from "@/lib/brand";
 import { DISTRICT_GROUPS, LAUNCH_DISTRICTS } from "@/lib/districts";
+import { JsonLd } from "@/lib/json-ld";
 import { formatPence } from "@/lib/money";
 import { quoteFee } from "@/lib/pricing";
 import { SERVICES, serviceById } from "@/lib/services";
@@ -57,8 +58,39 @@ export default async function LandingPage() {
   const [from, posts] = await Promise.all([getFromPrices(), getPublishedPosts()]);
   const guides = posts.slice(0, 3);
   const cleaningFrom = from.cleaning;
+  // Only prices someone could book today, the same "From" figures shown on the page. No address or phone: there is none to publish.
+  const offers = SERVICES.flatMap((s) => {
+    const f = from[s.id];
+    return f
+      ? [
+          {
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: s.name },
+            priceSpecification: { "@type": "UnitPriceSpecification", price: (f.pricePerHourPence / 100).toFixed(2), priceCurrency: "GBP", unitText: "HOUR", minPrice: (f.pricePerHourPence / 100).toFixed(2) },
+          },
+        ]
+      : [];
+  });
+  const localBusiness = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": `${BRAND.url}/#business`,
+    name: BRAND.name,
+    description: BRAND.tagline,
+    url: BRAND.url,
+    email: BRAND.supportEmail,
+    areaServed: [
+      { "@type": "City", name: "Birmingham" },
+      { "@type": "City", name: "Sutton Coldfield" },
+      { "@type": "City", name: "Solihull" },
+      ...LAUNCH_DISTRICTS.map((d) => ({ "@type": "AdministrativeArea", name: `${d.name.split(",")[0]} (${d.code})` })),
+    ],
+    ...(cleaningFrom ? { priceRange: `From ${formatPence(cleaningFrom.pricePerHourPence)} an hour` } : {}),
+    ...(offers.length ? { makesOffer: offers } : {}),
+  };
   return (
     <main id="main">
+      <JsonLd data={localBusiness} />
       {/* Hero: one statement and one search bar on an ink band. */}
       <section className="gutter bg-night py-16 text-on-night md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
