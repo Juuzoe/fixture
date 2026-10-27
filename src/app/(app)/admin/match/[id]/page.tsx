@@ -13,6 +13,7 @@ import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
 import { hoursOptions, parseServiceParam, SERVICES } from "@/lib/services";
 import { frequencyChoice, frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotShort, slotsToParam, type Frequency } from "@/lib/slots";
+import { countRecentCovers } from "@/features/visits";
 import { requireUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Match" };
@@ -36,7 +37,8 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
       ? h.frequency
       : service.defaultFrequency;
   const relaxed = sp.relaxed === "1";
-  const approved = listApprovedCleaners().map(toMatchCleaner);
+  const covers = countRecentCovers();
+  const approved = listApprovedCleaners().map((p) => toMatchCleaner(p, covers));
   const matches = rankCleaners({ service: service.id, district: h.district, slots, hours, frequency }, approved, { relaxed });
   const existing = listForHousehold(id).filter((i) => i.service === service.id && (i.status === "requested" || i.status === "accepted"));
   const openWith = new Map(existing.map((i) => [i.cleaner_id, i]));
@@ -134,6 +136,9 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
             <Th numeric>Cover</Th>
             <Th numeric>Avail</Th>
             <Th numeric>Exp</Th>
+            <Th numeric>
+              <abbr title="Took a cover visit for another pro in the last four weeks">Boost</abbr>
+            </Th>
             <Th numeric>Rate</Th>
             <Th>Introduce for</Th>
           </tr>
@@ -159,6 +164,7 @@ export default async function MatchBoard({ params, searchParams }: PageProps<"/a
                 <Td numeric>{m.parts.coverage}</Td>
                 <Td numeric>{m.parts.availability}</Td>
                 <Td numeric>{m.parts.experience}</Td>
+                <Td numeric>{m.parts.cover}</Td>
                 <Td numeric>{formatPence(m.ratePence)}</Td>
                 <Td>
                   {open ? (

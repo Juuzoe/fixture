@@ -18,7 +18,9 @@ import { formatPence } from "@/lib/money";
 import { cheapestFrequency, quoteFee } from "@/lib/pricing";
 import { hoursOptions, parseServiceParam, rateFor, serviceById } from "@/lib/services";
 import { DAYS, WINDOWS, type Frequency } from "@/lib/slots";
+import { cardLabel, getHouseholdBilling } from "@/features/payments/queries";
 import { requireUser } from "@/server/auth/session";
+import { cardFormConfig } from "@/server/payments";
 
 export const metadata: Metadata = { title: "Pro profile" };
 
@@ -44,6 +46,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
       ? profile.frequency
       : service.defaultFrequency;
   const open = user.role === "household" ? findOpenBetween(user.id, cleaner.user_id, service.id) : null;
+  const savedCard = user.role === "household" ? getHouseholdBilling(user.id).card : null;
   const first = cleaner.name.split(" ")[0];
   // The fee's inputs: how busy the household's district is for each service, and how established this pro is.
   // Signed-out and admin views have no district, so they read as balanced.
@@ -178,6 +181,8 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
             cleanerAvailability={cleaner.availability}
             defaultHours={hours}
             defaultFrequency={frequency}
+            savedCard={savedCard ? cardLabel(savedCard) : null}
+            cardConfig={cardFormConfig()}
           />
         )}
       </aside>

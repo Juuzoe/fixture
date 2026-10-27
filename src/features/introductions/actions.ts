@@ -13,6 +13,9 @@ import { lockedQuote, quoteFee } from "@/lib/pricing";
 import { findUserById } from "@/server/auth/users";
 import { sendEmail } from "@/server/mail/send";
 import { bookingConfirmation } from "@/server/mail/templates";
+import { getHouseholdBilling } from "@/features/payments/queries";
+import { readCardForm, saveCard } from "@/features/payments/service";
+import { startVisits, stopVisits } from "@/features/visits/engine";
 import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus, type Introduction } from "./queries";
 
 export type AskState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string> };
@@ -89,6 +92,11 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   }
   const open = findOpenBetween(user.id, cleaner.user_id, service.id);
   if (open) redirect(`/introductions/${open.id}?already=1`);
+  // The card is saved and authenticated with the booking; each visit is held on it later, without the household present.
+  if (!getHouseholdBilling(user.id).card) {
+    const saved = await saveCard(user, readCardForm(formData));
+    if (!saved.ok) return { fieldErrors: { card: saved.message }, values: raw };
+  }
   const id = createIntroduction({
     householdId: user.id,
     cleanerId: cleaner.user_id,
@@ -139,7 +147,12 @@ export async function respondToIntroduction(_prev: RespondState, formData: FormD
   if (intro.status !== "requested") return { error: "This request has already been answered." };
   if (decision !== "accept" && decision !== "decline") return { error: "Choose accept or decline." };
   setIntroductionStatus(id, decision === "accept" ? "accepted" : "declined", note);
-  if (decision === "accept") await emailBookingConfirmation(intro);
+  if (decision === "accept") {
+    // Plans the visits and holds the first if it is already inside the hold window. A Stripe outage here leaves
+    // the holds to the next payment round; the acceptance stands.
+    await startVisits(id).catch((e) => console.error(`[payments] planning visits for ${id} failed:`, e));
+    await emailBookingConfirmation(intro);
+  }
   redirect(`/introductions/${id}?${decision === "accept" ? "accepted" : "declined"}=1`);
 }
 
@@ -162,6 +175,8 @@ export async function endIntroduction(formData: FormData): Promise<void> {
   const party = user.role === "admin" || intro.household_id === user.id || intro.cleaner_id === user.id;
   if (!party) throw new Error("Not yours");
   if (intro.status !== "accepted") redirect(`/introductions/${id}?stale=1`);
+  // Every visit still to come is cancelled by the side that ended it, under the same rules as cancelling one.
+  await stopVisits(id, user.role === "admin" ? "fixture" : user.role === "household" ? "household" : "pro");
   setIntroductionStatus(id, "ended");
   redirect(user.role === "admin" ? `/admin/introductions?ended=${id}` : `/introductions/${id}?ended=1`);
 }

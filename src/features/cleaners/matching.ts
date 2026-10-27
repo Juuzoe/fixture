@@ -13,6 +13,8 @@ export type MatchCleaner = {
   availability: Slot[];
   years_experience: number;
   status: "pending" | "approved" | "paused" | "rejected";
+  /** Cover visits taken for other pros in the last few weeks (visits/queries.ts, COVER_BOOST_DAYS). */
+  recentCovers?: number;
 };
 
 export type MatchQuery = {
@@ -25,7 +27,7 @@ export type MatchQuery = {
   maxRatePence?: number;
 };
 
-export type MatchParts = { coverage: number; availability: number; rate: number; experience: number };
+export type MatchParts = { coverage: number; availability: number; rate: number; experience: number; cover: number };
 
 export type Match = {
   cleaner: MatchCleaner;
@@ -49,7 +51,10 @@ export type MatchOptions = {
   relaxed?: boolean;
 };
 
-const MAX_RAW = 30 + 50 + 10 + 15;
+/** A pro who took a cover visit when another pro cancelled ranks higher for a while: reliability households can see. */
+export const COVER_BOOST = 10;
+
+const MAX_RAW = 30 + 50 + 10 + 15 + COVER_BOOST;
 
 export function rankCleaners(query: MatchQuery, cleaners: MatchCleaner[], opts: MatchOptions = {}): Match[] {
   const out: Match[] = [];
@@ -108,13 +113,15 @@ export function scoreOne(query: MatchQuery, c: MatchCleaner, opts: MatchOptions 
   const rate = 10;
   const experience = c.years_experience >= 3 ? 15 : c.years_experience >= 1 ? 8 : 3;
   if (c.years_experience >= 3) reasons.push(`${c.years_experience} years' experience`);
+  const cover = (c.recentCovers ?? 0) > 0 ? COVER_BOOST : 0;
+  if (cover) reasons.push("Covered for another pro recently");
 
-  const raw = coverage + availability + rate + experience;
+  const raw = coverage + availability + rate + experience + cover;
   return {
     cleaner: c,
     ratePence,
     score: Math.round((raw / MAX_RAW) * 100),
-    parts: { coverage, availability, rate, experience },
+    parts: { coverage, availability, rate, experience, cover },
     reasons,
     exactSlots,
     sameDaySlots,
