@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { ADMIN_ADDRESSES } from "./tests/e2e/admin-addresses";
+import { E2E_WEBHOOK_SECRET } from "./tests/e2e/webhook-secret";
 
 const PORT = Number(process.env.E2E_PORT ?? 3210);
 const octet = () => 1 + Math.floor(Math.random() * 254);
@@ -7,6 +8,9 @@ const octet = () => 1 + Math.floor(Math.random() * 254);
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
+  // `next dev` compiles each route and server action on its first request, two workers at once; from a cold .next
+  // that alone can pass the default five seconds. Warm, every step answers in well under one.
+  expect: { timeout: 15_000 },
   retries: 0,
   use: {
     baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`,
@@ -25,6 +29,13 @@ export default defineConfig({
         timeout: 120_000,
         // Nothing reads ADMIN_EMAILS any more, but old servers still have it set. A server started here lists this run's
         // addresses in it, so tests/e2e/auth.spec.ts fails if a grant like the old one comes back.
-        env: { ADMIN_EMAILS: Object.values(ADMIN_ADDRESSES).join(",") },
+        // Payments run on the offline test double, whatever keys .env.local holds: Next never overrides a variable
+        // already set, and empty means unset to env.ts. So the suite needs no network and never reaches Stripe.
+        env: {
+          ADMIN_EMAILS: Object.values(ADMIN_ADDRESSES).join(","),
+          STRIPE_SECRET_KEY: "",
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "",
+          STRIPE_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
+        },
       },
 });

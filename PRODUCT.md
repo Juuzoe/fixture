@@ -23,7 +23,13 @@ accept / decline = the cleaner's two answers to a request, with no penalty for d
 withdraw      = the household cancelling a request it made
 approve / pause / reject = the admin's three decisions on a cleaner profile
 introduce     = the admin sending an introduction on a household's behalf from the board
-end           = either side closing an active introduction
+end           = either side closing an active introduction; every visit still to come is cancelled under the cancellation rules
+visit         = one occurrence of an accepted introduction, planned four weeks ahead from its rhythm (src/lib/visits.ts)   <- section "Visits" on /introductions/[id]
+hold          = the visit's price authorised on the household's saved card, up to six days before; the visit is "Confirmed" only once it is held
+capture       = taking the hold after the visit: the pro's share to their Stripe account, Fixture's fee kept as the application fee
+payouts       = the pro's Stripe Connect Express account, set up from /account   <- section "Payouts"
+cover         = a visit another pro takes when its own pro cancels, at the price the household agreed   <- route /admin/visits/[id]
+payment round = the job that plans visits, places holds, captures and closes; every ten minutes, and on demand from /admin
 
 ## Screens
 | Route | The one job of this screen | Primary action | Empty state says |
@@ -38,8 +44,8 @@ end           = either side closing an active introduction
 | /pros/[id] | Let a household decide on one pro, for one of their services | Book with obligation to pay | n/a (404 if not approved) |
 | /introductions | List every introduction for this account by status | Open one | per role, above |
 | /introductions/[id] | Show one introduction and the next action for this side | Accept / Decline / Withdraw / End | n/a |
-| /account (household) | Keep the home details and preferred slots current | Save changes | n/a |
-| /account (cleaner) | Set rate, districts, availability and document status | Save changes | n/a |
+| /account (household) | Keep the home details, preferred slots and the payment card current | Save changes | "No card saved yet." |
+| /account (cleaner) | Set rate, districts, availability and document status; set up payouts | Save changes | n/a |
 | /admin | Show what needs the admin today: profiles to vet, requests waiting over 48 hours | Vet next | "Nothing waiting. Every profile is decided and every request has an answer." |
 | /admin/pros | Filter and find any pro profile | Open one | "No pros match these filters." with counts |
 | /admin/pros/[id] | Approve, pause or reject with a reason | Approve | n/a |
@@ -47,6 +53,7 @@ end           = either side closing an active introduction
 | /admin/clients/[id] | See a household and start matching | Match this household | n/a |
 | /admin/match/[id] | Rank cleaners for this household's slots with the score breakdown | Introduce | "No approved cleaner covers this district." |
 | /admin/introductions | See every introduction and its age | Open one | "No introductions yet." |
+| /admin/visits/[id] | See where one visit's money stands, and give a visit its pro cancelled to another pro | Give it to them | "No approved pro is free near B15 that day." |
 | /pricing | Show the fee formula, worked examples and today's From prices | n/a | "—" where a service has no approved pro |
 | /blog | List the guides, newest first | Open one | "The first guides are on their way." |
 | /blog/[slug] | Answer one question a household or pro searches for, then offer the service | See pros near you | 404 if not published |
@@ -62,8 +69,17 @@ end           = either side closing an active introduction
 - DBS: the pro pays for their own Basic DBS. Consequence: the free DWP Find a Job listing is likely refused (it rejects roles where the jobseeker pays costs).
 - Late cancellation by a household, under 24 hours: half the visit price, all to the pro, no Fixture fee. Cancellation by a pro: the household is not charged; Fixture finds cover as soon as it can, and pros who take cover visits are ranked higher for a while. Built with the Stripe flow, which brings per-visit records.
 
+## Payments, as built (24 October 2026, Stripe test mode)
+- Stripe Connect with Express accounts. Each visit is a destination charge on Fixture's account on behalf of the pro (`on_behalf_of`), so the pro is the merchant the household sees and Fixture the disclosed agent. Stripe's fees come out of Fixture's balance, never the pro's.
+- The household's card is saved with a SetupIntent when it asks for its first introduction, through Stripe's Payment Element with any 3D Secure step. One card per household, replaceable on /account.
+- The first visit is the slot's next window at least 24 hours after the pro accepts. The hold is placed six days before the window opens, so it can still be captured after the window closes inside the seven days a hold lasts; a hold that would lapse first is replaced. A hold the bank stops for the household to confirm shows a "Confirm with your bank" button.
+- Capture after the window closes: the full price, Fixture's fee as the application fee. Household cancelling under 24 hours before the window: half the hold captured with no application fee, the rest released. Otherwise, and whenever a pro or Fixture cancels, the hold is released.
+- A pro who cancels leaves the visit on the admin board for cover; the admin gives it to another pro from /admin/visits/[id] at the same price, and that pro ranks higher on /find and the board for four weeks.
+- Live keys are refused by src/server/env.ts until Valten Studio Ltd is registered. With no key at all, an offline test double stands in for Stripe; it is what the end-to-end tests run on.
+
 ## Out of scope for v1
-- Card payments and payouts. The pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer. The October 2026 research (research/home-services-design-and-channels.md) makes Stripe Connect a launch blocker: this pattern is the riskiest under the Payment Services Regulations.
+- Live card payments. Built on Stripe Connect in test mode (see Payments, as built); switching to live keys waits for the Ltd. Until then the pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer, the pattern the October 2026 research calls the riskiest under the Payment Services Regulations.
+- Refunds after capture, disputes, and a household reporting a no-show in the app. The admin handles them in the Stripe dashboard.
 - Reviews and star ratings.
 - In-app messaging. An introduction shows the other side's phone number once accepted, and that is the channel.
 - Photo uploads. Profiles show initials.

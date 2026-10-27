@@ -89,6 +89,12 @@ declined:      --danger + cross glyph + "Declined"
 rejected:      --danger + cross glyph + "Not approved"
 withdrawn:     --text-muted + cross glyph + "Withdrawn"
 ended:         --text-muted + cross glyph + "Ended"
+scheduled:     --text-muted + clock glyph + "Coming up" (a visit not yet held)
+confirmed:     --ok + tick glyph + "Confirmed" (a visit held on the card)
+unconfirmed:   --warn + warning glyph + "Not confirmed" (the hold failed; the row says why and what to do)
+paid:          --ok + tick glyph + "Paid"
+cancelled:     --text-muted + cross glyph + "Cancelled" (the row says by whom and what it cost)
+payouts:       --ok + tick glyph + "Payouts on" / --warn + warning glyph + "Payouts not set up"
 Rule: never colour alone. The Status primitive takes the kind and renders all three channels.
 
 ## Tables
@@ -173,7 +179,8 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 ## Open
 - Rate bands: resolved 23 October 2026, guidance only.
 - Trademark clearance for Fixture. Trigger: before any spend on signage, domain or print.
-- Payments in-app. Trigger: pilot retention at or above 60% at week 12.
+- Payments in-app: built in Stripe test mode, 24 October 2026. Live keys. Trigger: Valten Studio Ltd registered.
+- The card form's look. Stripe's Payment Element sits in Stripe's own frame with its "stripe" theme and the 8px radius; it cannot read the tokens. Trigger: the first live booking.
 - Sign-in rate limiting. Trigger: before the first public link goes out; Caddy's rate limit on /sign-in is the cheap version.
 - Validation on blur. Today every form validates on the server at submit and echoes the input back; the zod schemas are shared, so a blur pass is wiring, not design. Trigger: the first household who abandons sign-up at a validation error.
 - JSON-LD on the landing page. Trigger: a search console account; the only way to inline it is the API the gates forbid, so it needs a documented exception.
