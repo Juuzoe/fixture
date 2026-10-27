@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/feedback";
 import { Status } from "@/components/status";
-import { CleanerForm, getCleanerProfile } from "@/features/cleaners";
+import { CleanerForm, getCleanerProfile, getTaxDetails, TaxForm } from "@/features/cleaners";
 import { getHouseholdProfile, HouseholdForm } from "@/features/households";
 import { requireUser } from "@/server/auth/session";
 
@@ -43,6 +43,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           </Notice>
         ) : null}
         <CleanerForm profile={profile} />
+        <TaxForm saved={getTaxDetails(user.id)} />
       </div>
     );
   }

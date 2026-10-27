@@ -24,7 +24,19 @@ export const SignUpSchema = z
     path: ["postcode"],
   });
 
-export type SignInInput = z.infer<typeof SignInSchema>;
+export const ForgotSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter the email you signed up with"),
+});
+
+export const ResetSchema = z
+  .object({
+    token: z.string().min(1),
+    password: z.string().min(8, "8 characters minimum"),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { message: "The two passwords do not match", path: ["confirm"] });
+
+export type SignInInput= z.infer<typeof SignInSchema>;
 export type SignUpInput = z.infer<typeof SignUpSchema>;
 
 /** Only paths on this site, never a protocol or a protocol-relative URL. */

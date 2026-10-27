@@ -16,6 +16,9 @@ export const env = z
           .filter(Boolean),
       ),
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+    /** Both needed to send real email; without them mail is only recorded in the outbox table. */
+    RESEND_API_KEY: z.string().optional().transform((v) => v || undefined),
+    MAIL_FROM: z.string().optional().transform((v) => v || undefined),
   })
   .parse(process.env);
 

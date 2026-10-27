@@ -7,6 +7,7 @@ import { isDistrict } from "@/lib/postcode";
 import { isServiceId } from "@/lib/services";
 import { parseSlotsParam } from "@/lib/slots";
 import { CleanerProfileSchema, DecisionSchema } from "./schema";
+import { addRightToWork, currentRightToWork, RtwSchema, saveTaxDetails, TaxDetailsSchema } from "./compliance";
 import { getCleanerProfile, saveCleanerProfile, setCleanerStatus } from "./queries";
 
 export type FormState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string>; saved?: boolean };
@@ -90,7 +91,37 @@ export async function decideCleaner(formData: FormData): Promise<void> {
   if (decision === "approved" && (profile.dbs_status !== "held" || profile.insurance_status !== "held")) {
     redirect(`/admin/pros/${cleanerId}?blocked=documents`);
   }
+  if (decision === "approved" && !currentRightToWork(cleanerId)) {
+    redirect(`/admin/pros/${cleanerId}?blocked=rtw`);
+  }
   setCleanerStatus(cleanerId, decision, reason);
   updateTag("market");
   redirect(`/admin/pros/${cleanerId}?decided=${decision}`);
+}
+
+export async function saveTax(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireAuth("cleaner");
+  const keys = ["legal_name", "date_of_birth", "address_line", "postcode", "ni_number", "utr", "vat_number"];
+  const raw = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")]));
+  const parsed = TaxDetailsSchema.safeParse(raw);
+  if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw };
+  saveTaxDetails(user.id, parsed.data);
+  return { saved: true, values: raw };
+}
+
+export async function recordRightToWork(formData: FormData): Promise<void> {
+  const admin = await requireAuth("admin");
+  const cleanerId = String(formData.get("cleanerId") ?? "");
+  const parsed = RtwSchema.safeParse({
+    cleanerId,
+    method: formData.get("method"),
+    checked_on: formData.get("checked_on"),
+    expires_on: formData.get("expires_on") ?? "",
+    reference: formData.get("reference") ?? "",
+    notes: formData.get("notes") ?? "",
+  });
+  if (!getCleanerProfile(cleanerId)) throw new Error("No such pro");
+  if (!parsed.success) redirect(`/admin/pros/${cleanerId}?rtw=invalid`);
+  addRightToWork(cleanerId, admin.id, parsed.data);
+  redirect(`/admin/pros/${cleanerId}?rtw=saved`);
 }

@@ -5,9 +5,12 @@ import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
+import { completeReset, issueResetToken, userForResetToken } from "@/server/auth/resets";
 import { env } from "@/server/env";
+import { sendMail } from "@/server/mail";
+import { BRAND } from "@/lib/brand";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
-import { safeNext, SignInSchema, SignUpSchema } from "./schema";
+import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema } from "./schema";
 
 export type AuthState = {
   error?: string;
@@ -83,6 +86,37 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const service = formData.get("service");
   const then = role === "household" && isServiceId(service) ? `&next=${encodeURIComponent(`/find?service=${service}`)}` : "";
   redirect(role === "admin" ? "/admin" : `/account?welcome=1${then}`);
+}
+
+export type ForgotState = AuthState & { sent?: boolean };
+
+/** Always answers the same way, so the form cannot be used to find out which emails have accounts. */
+export async function requestPasswordReset(_prev: ForgotState, formData: FormData): Promise<ForgotState> {
+  const raw = values(formData, ["email"]);
+  const parsed = ForgotSchema.safeParse(raw);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: raw };
+  const user = findUserByEmail(parsed.data.email);
+  if (user) {
+    const token = issueResetToken(user.id);
+    const link = `${BRAND.url}/reset-password?token=${token}`;
+    await sendMail({
+      to: user.email,
+      subject: `Reset your ${BRAND.name} password`,
+      text: `Hello ${user.name.split(" ")[0]},\n\nUse this link within the hour to choose a new password:\n${link}\n\nIf you did not ask for this, ignore this email; your password has not changed.\n\n${BRAND.name}`,
+    });
+  }
+  return { sent: true, values: raw };
+}
+
+export async function resetPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const raw = values(formData, ["token", "password", "confirm"]);
+  const parsed = ResetSchema.safeParse(raw);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: { token: raw.token } };
+  const userId = userForResetToken(parsed.data.token);
+  if (!userId || !completeReset(parsed.data.token, userId, await hashPassword(parsed.data.password))) {
+    return { error: "This link has expired or was already used.", values: { token: raw.token } };
+  }
+  redirect("/sign-in?reset=1");
 }
 
 export async function signOut(): Promise<void> {

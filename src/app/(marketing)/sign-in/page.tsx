@@ -23,5 +23,5 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 async function Form({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
   const sp = await searchParams;
   const next = safeNext(typeof sp.next === "string" ? sp.next : undefined);
-  return <SignInForm next={next} />;
+  return <SignInForm next={next} justReset={sp.reset === "1"} />;
 }

@@ -10,6 +10,7 @@ import { getHouseholdProfile, isHouseholdReady } from "@/features/households/que
 import { readMarket } from "@/features/cleaners/market";
 import { getPublicCleaner } from "@/features/cleaners/queries";
 import { quoteFee } from "@/lib/pricing";
+import { sendBookingConfirmation } from "./emails";
 import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
 
 export type AskState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string> };
@@ -113,6 +114,7 @@ export async function respondToIntroduction(_prev: RespondState, formData: FormD
   if (intro.status !== "requested") return { error: "This request has already been answered." };
   if (decision !== "accept" && decision !== "decline") return { error: "Choose accept or decline." };
   setIntroductionStatus(id, decision === "accept" ? "accepted" : "declined", note);
+  if (decision === "accept") await sendBookingConfirmation(intro);
   redirect(`/introductions/${id}?${decision === "accept" ? "accepted" : "declined"}=1`);
 }
 

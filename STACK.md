@@ -9,7 +9,7 @@
 | Data | Server components read; server actions write; no client fetching library | Every read is a server render and every list state lives in the URL. There are no client-side polling reads in v1. |
 | Forms | Native `<form>` + server actions with `useActionState`; one zod schema per feature shared by client hints and server parse | Largest form has nine fields. The server parses every submission regardless of the client. |
 | Validation | zod 4 | One schema module per feature, imported on both sides, so client and server cannot drift. |
-| Auth | Own sessions table, Lucia-style: 32-byte random token, SHA-256 at rest, 30-day sliding expiry, `httpOnly secure sameSite=lax` cookie; passwords with Node `crypto.scrypt` (N=16384, r=8, p=1) and `timingSafeEqual` | No email provider and no OAuth in v1, which is the case the Credentials flow of NextAuth fights. Node's scrypt is a standard KDF, not hand-rolled crypto. Every mutation calls `requireUser(role)` first. |
+| Auth | Own sessions table, Lucia-style: 32-byte random token, SHA-256 at rest, 30-day sliding expiry, `httpOnly secure sameSite=lax` cookie; passwords with Node `crypto.scrypt` (N=16384, r=8, p=1) and `timingSafeEqual` | No OAuth in v1 (email is only for booking confirmations and password reset, through `src/server/mail.ts`), which is the case the Credentials flow of NextAuth fights. Node's scrypt is a standard KDF, not hand-rolled crypto. Every mutation calls `requireUser(role)` first. |
 | DB | SQLite through `node:sqlite` (`DatabaseSync`), raw SQL, migrations as numbered files applied at boot, file at `DATABASE_PATH` | Five tables, one process, one server. Embedded SQLite is the under-chosen right answer. Needs Node 22.13 or later. |
 | Fonts | `next/font/google`: Bricolage Grotesque, Atkinson Hyperlegible | Self-hosted at build, no third-party request at runtime, no layout shift. |
 | Dates | ISO 8601 UTC strings in SQLite; `Intl.DateTimeFormat` with `Europe/London` to display | No date arithmetic beyond session expiry and "waiting for N days". |
@@ -29,7 +29,7 @@
 | date-fns / dayjs | `Intl` formats; nothing computes calendars. |
 | lucide-react | Second icon set; one is enough. |
 | Stripe SDK | Payments are out of scope for v1 (PRODUCT.md). |
-| Resend / Nodemailer | No email in v1. |
+| Nodemailer / an email SDK | Email is one `fetch` to Resend in `src/server/mail.ts`, and every message is recorded in the `outbox` table first. |
 | Analytics or session replay | Nothing in the critical path during a pilot; the admin board is the analytics. |
 | `middleware.ts` / `proxy.ts` | Redirects happen in the server layouts where the session is already resolved; the security boundary is `requireUser` inside each action and page. |
 
