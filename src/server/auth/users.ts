@@ -22,10 +22,11 @@ export function findUserById(id: string): UserRow | undefined {
   return one<UserRow>("SELECT * FROM users WHERE id = ?", id);
 }
 
+/** Sign-up's only writer. It cannot make an admin; that is scripts/admin-create.ts, on the server. */
 export function createUser(input: {
   email: string;
   passwordHash: string;
-  role: Role;
+  role: Exclude<Role, "admin">;
   name: string;
   phone: string;
   /** Household sign-up carries the postcode so the first /find already knows the district. */

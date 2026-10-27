@@ -5,7 +5,6 @@ import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
-import { env } from "@/server/env";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
@@ -16,6 +15,8 @@ import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema } from 
 
 export type AuthState = {
   error?: string;
+  /** What to do about `error`, when the message itself does not say. */
+  why?: string;
   fieldErrors?: Partial<Record<string, string>>;
   /** Echoed back so a failed submit never empties the form. */
   values?: Record<string, string>;
@@ -55,7 +56,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const user = findUserByEmail(parsed.data.email);
   const ok = user ? await verifyPassword(parsed.data.password, user.password_hash) : false;
   if (!user || !ok) {
-    return { error: "That email and password do not match.", values: { email: raw.email, next: raw.next } };
+    return { error: "That email and password do not match.", why: "Check both and try again. Passwords are case-sensitive.", values: { email: raw.email, next: raw.next } };
   }
   await createSession(user.id);
   redirect(safeNext(parsed.data.next, user.role === "admin" ? "/admin" : "/home"));
@@ -85,7 +86,9 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     household = { postcode, district };
   }
 
-  const role = env.ADMIN_EMAILS.includes(parsed.data.email) ? "admin" : parsed.data.role;
+  // Sign-up only ever makes the role the form asked for. Admins are made on the server with `npm run admin:create`,
+  // because nothing here proves the person typing an address owns it.
+  const role = parsed.data.role;
   const user = createUser({
     email: parsed.data.email,
     passwordHash: await hashPassword(parsed.data.password),
@@ -98,7 +101,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   // A household that started from a service on the landing page lands on that service's list after its slots.
   const service = formData.get("service");
   const then = role === "household" && isServiceId(service) ? `&next=${encodeURIComponent(`/find?service=${service}`)}` : "";
-  redirect(role === "admin" ? "/admin" : `/account?welcome=1${then}`);
+  redirect(`/account?welcome=1${then}`);
 }
 
 export type ForgotState = AuthState & { sent?: boolean };

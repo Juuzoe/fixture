@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test --experimental-strip-types \"src/**/*.test.ts\"",
     "seed": "node --experimental-strip-types scripts/seed.ts",
+    "admin:create": "node --experimental-strip-types scripts/admin-create.ts",
     "test:e2e": "playwright test",
     "gates": "bash gates.sh src"
   },

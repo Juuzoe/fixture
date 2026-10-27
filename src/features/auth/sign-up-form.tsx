@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
+import { InlineError } from "@/components/feedback";
 import { ChoiceTile, Field, Input, Legend } from "@/components/field";
 import { serviceById, type ServiceId } from "@/lib/services";
 import { signUp, type AuthState } from "./actions";
@@ -16,6 +17,7 @@ export function SignUpForm({ initialRole, service, initialPostcode }: { initialR
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
       {service ? <input type="hidden" name="service" value={service} /> : null}
+      {state.error ? <InlineError what={state.error} /> : null}
       <fieldset className="flex flex-col gap-3">
         <Legend>Which are you?</Legend>
         <div className="grid grid-cols-2 gap-3">
