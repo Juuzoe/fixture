@@ -195,9 +195,15 @@ export async function introduceFromBoard(formData: FormData): Promise<void> {
   if (shapeError(service, parsed.data.hours, parsed.data.frequency)) throw new Error("That visit shape does not fit the service");
   const ratePence = rateFor(cleaner.services, service.id);
   if (ratePence === undefined) throw new Error("This pro does not offer that service");
+  if (!cleaner.districts.includes(household.district) && cleaner.home_district !== household.district) {
+    throw new Error(`${cleaner.name} does not cover ${household.district}`);
+  }
+  const slot = parseSlotKey(parsed.data.slot);
+  if (!cleaner.availability.some((a) => slotKey(a) === slotKey(slot))) {
+    throw new Error(`${cleaner.name} is not free in that slot`);
+  }
   const open = findOpenBetween(householdId, cleanerId, service.id);
   if (open) redirect(`/admin/match/${householdId}?already=${open.id}`);
-  const slot = parseSlotKey(parsed.data.slot);
   const id = createIntroduction({
     householdId,
     cleanerId,
