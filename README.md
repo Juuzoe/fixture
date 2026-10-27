@@ -20,17 +20,19 @@ npm run seed -- --reset     # a realistic pilot: 40 cleaners and 16 trade pros, 
 npm run dev
 ```
 
-Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 with no introductions yet, to run the primary task from the start; a cleaner with two requests waiting, to accept or decline; and the admin, for the board. Set `ADMIN_EMAILS` in `.env.local` (see `.env.example`) to make your own sign-up the admin.
+Test accounts and their passwords are in `scripts/seed.ts`: a household in B15 with no introductions yet, to run the primary task from the start; a cleaner with two requests waiting, to accept or decline; and the admin, for the board. Sign-up never makes an admin; to make your own address one, run `npm run admin:create -- you@example.com` and type a password when it asks.
 
 ## Check it
 
 ```
 npm run typecheck
 npm run lint
-npm test                    # matching, pricing, services, markdown, postcodes, money
+npm test                    # matching, pricing, services, markdown, postcodes, money, rate limits
 npm run gates               # the build-web-app token and slop gates
-npm run test:e2e            # the primary task, end to end (needs the seed and a Chromium: npx playwright install chromium)
+npm run test:e2e            # the primary task and sign-up and sign-in, end to end (needs the seed and a Chromium: npx playwright install chromium)
 ```
+
+Next runs one `next dev` per folder. With `npm run dev` already up, point the end-to-end run at it with `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`; otherwise Playwright starts its own server on port 3210.
 
 `/states` shows every primitive in every state in development. Signed in as the admin, `/admin/dashboard` has the numbers and `/admin/blog` writes and publishes guides; `/pricing` publishes the fee formula, and `/sitemap.xml` and `/robots.txt` are generated.
 
