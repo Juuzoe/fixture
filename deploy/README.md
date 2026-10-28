@@ -19,7 +19,7 @@ ssh vps app-env fixture RESEND_API_KEY
 ssh vps app-env fixture MAIL_FROM="Fixture <hello@<domain>>"
 ```
 
-Without `RESEND_API_KEY` no email leaves the server: booking confirmations and password-reset links wait as `pending` rows in `email_outbox`. `MAIL_FROM` must be on a domain verified with the provider.
+Without `RESEND_API_KEY` no email leaves the server: every email waits as a `pending` row in `email_outbox`, readable on /admin/emails, and the ones still worth sending go out within ten minutes of the key being set. `MAIL_FROM` must be on a domain verified in Resend: add the SPF and DKIM records it gives you to the domain's DNS, and a DMARC record (`v=DMARC1; p=none; rua=mailto:<you>`) so the big inboxes accept it. `NEXT_PUBLIC_APP_URL` is the address every link in an email points at.
 
 Card payments run on Stripe in test mode. Without the three Stripe settings they run on the offline test double, which charges nothing; the card form says so.
 

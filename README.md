@@ -29,10 +29,12 @@ npm run typecheck
 npm run lint
 npm test                    # matching, pricing, services, visits, the Stripe gateway and its test double, markdown, postcodes, money, rate limits, emails
 npm run gates               # the build-web-app token and slop gates
-npm run test:e2e            # the primary task, sign-up and sign-in, and card payments, end to end (needs the seed and a Chromium: npx playwright install chromium)
+npm run test:e2e            # the primary task, sign-up and sign-in, card payments, and the account emails, end to end (needs the seed and a Chromium: npx playwright install chromium)
 ```
 
 Next runs one `next dev` per folder. With `npm run dev` already up, point the end-to-end run at it with `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`; otherwise Playwright starts its own server on port 3210. If pages under `next dev` reload in a loop, stop the server, delete `.next` and start it again: a stale Turbopack cache does that.
+
+Without `RESEND_API_KEY` in `.env.local` emails are printed in the dev server's terminal and kept in `email_outbox`; signed in as the admin, `/admin/emails` lists them.
 
 `/states` shows every primitive in every state in development. Signed in as the admin, `/admin/dashboard` has the numbers and `/admin/blog` writes and publishes guides; `/pricing` publishes the fee formula, and `/sitemap.xml` and `/robots.txt` are generated.
 
