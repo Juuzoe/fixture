@@ -38,6 +38,8 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 | /for-pros | Make a self-employed pro apply | Join as a pro | n/a (static) |
 | /sign-up | Create a household or cleaner account | Create account | n/a |
 | /sign-in | Get back in | Sign in | n/a |
+| /forgot-password, /reset-password | Get a forgotten account back by an emailed link | Send the link / Set the new password | "This link has expired or was already used." |
+| /verify-email | Confirm the address a new account gave, from its emailed link | Confirm my email | "This link has expired or was already used." |
 | /home (household) | Show where their introductions stand and push them to /find if they have none | Find a cleaner | "You have not asked anyone yet. Pick a slot and see who is free." |
 | /home (cleaner) | Show requests waiting for an answer and their vetting status | Accept / Decline per request | "No requests yet. Households see you once your profile is approved and your districts and availability are set." |
 | /find | Rank approved cleaners who cover the district and are free in the slot, with the weekly price | Ask for an introduction | "No cleaner covers B45 on Tuesday mornings yet. Try another window, or leave your details and we will tell you when one joins." |
@@ -59,6 +61,7 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 | /blog/[slug] | Answer one question a household or pro searches for, then offer the service | See pros near you | 404 if not published |
 | /admin/dashboard | Show the numbers that decide what to do next: supply, demand, money booked, funnel, renewals | Open the list behind a tile | per section |
 | /admin/blog | Write, edit, publish and delete guides | New post | "No posts yet." |
+| /admin/emails | See every email sent or waiting, and send the waiting ones | Send the waiting emails now | "No emails yet." |
 | /terms, /privacy | Say what Fixture is and is not responsible for | n/a | n/a |
 
 ## Decisions, 23 October 2026
@@ -77,13 +80,20 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 - A pro who cancels leaves the visit on the admin board for cover; the admin gives it to another pro from /admin/visits/[id] at the same price, and that pro ranks higher on /find and the board for four weeks.
 - Live keys are refused by src/server/env.ts until Valten Studio Ltd is registered. With no key at all, an offline test double stands in for Stripe; it is what the end-to-end tests run on.
 
+## Email, as built (28 October 2026)
+- Every email is written to `email_outbox` first and sent through Resend's HTTP API. With no key set nothing leaves the server; the admin reads what would have gone on /admin/emails. One that did not go out is tried again every ten minutes, five times at most, while it is still worth sending: an hour for a password link, a day for an email confirmation, three days for the rest.
+- Accounts: a confirmation link at sign-up (24 hours, spent on a click), and password reset (an hour). An unconfirmed account is reminded on Home and Your details; nothing is blocked yet.
+- Requests: the pro on a new request, with their share; the household on a decline with others to try; the pro on a withdrawal; each side that did not end an arrangement.
+- Bookings: the household's confirmation when the pro accepts, with the price split, how payment and late cancellation work, the 14-day right to cancel and the model cancellation form.
+- Visits: the other side on a cancellation; the household on a declined card, a bank confirm or a missing card; the pro on missing payouts; the household and the pro covering when cover is found.
+
 ## Out of scope for v1
 - Live card payments. Built on Stripe Connect in test mode (see Payments, as built); switching to live keys waits for the Ltd. Until then the pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer, the pattern the October 2026 research calls the riskiest under the Payment Services Regulations.
 - Refunds after capture, disputes, and a household reporting a no-show in the app. The admin handles them in the Stripe dashboard.
 - Reviews and star ratings.
 - In-app messaging. An introduction shows the other side's phone number once accepted, and that is the channel.
 - Photo uploads. Profiles show initials.
-- Email sending of any kind: no verification, no notifications, no password reset. The admin resets a password by hand. Also a launch blocker per the same research: consumer law wants a booking confirmation before the first visit.
+- HTML email and per-person email preferences. Every email is plain text and transactional; there is no marketing email to opt out of.
 - Trades that need a registration Fixture cannot yet check: gas work, notifiable electrical work, F-gas, professional pesticides, work at height and rubbish removal.
 - Automatic cover when a cleaner is ill. The admin rematches from the board.
 - DBS or identity API checks. The cleaner states what they hold; the admin sees the certificate in person before approving.
