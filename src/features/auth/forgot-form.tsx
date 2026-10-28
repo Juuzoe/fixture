@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { Field, Input } from "@/components/field";
-import { Notice } from "@/components/feedback";
+import { InlineError, Notice } from "@/components/feedback";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { requestPasswordReset, type ForgotState } from "./actions";
 
@@ -23,6 +23,7 @@ export function ForgotForm() {
   }
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
+      {state.error ? <InlineError what={state.error} why={state.why} /> : null}
       <Field label="Email" error={state.fieldErrors?.email}>
         {(aria) => <Input {...aria} type="email" name="email" autoComplete="email" inputMode="email" required autoFocus defaultValue={state.values?.email ?? ""} />}
       </Field>

@@ -111,6 +111,10 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   const raw = values(formData, ["email"]);
   const parsed = ForgotSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: raw };
+  // Each request can send an email, so it is limited like sign-in: per address, and per inbox it would land in.
+  if (!allow("reset-ip", await clientKey(), 10, 60 * MINUTE) || !allow("reset-email", parsed.data.email.toLowerCase(), 3, 60 * MINUTE)) {
+    return { error: TOO_MANY, values: raw };
+  }
   const user = findUserByEmail(parsed.data.email);
   if (user) {
     const token = issueResetToken(user.id);

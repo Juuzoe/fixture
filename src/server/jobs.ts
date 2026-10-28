@@ -1,5 +1,6 @@
 import "server-only";
 import { runPaymentRound } from "@/features/visits/engine";
+import { flushOutbox } from "@/server/mail/send";
 
 /** Often enough that a visit is captured within minutes of its window closing; holds are placed days ahead anyway. */
 const EVERY_MS = 10 * 60_000;
@@ -14,10 +15,17 @@ async function tick(): Promise<void> {
   } catch (e) {
     console.error("[payments] round failed:", e);
   }
+  // After the round, so the emails it wrote go out on this tick if the provider refused them the first time.
+  try {
+    const m = await flushOutbox();
+    if (m.sent || m.failed) console.log("[mail] retried", JSON.stringify(m));
+  } catch (e) {
+    console.error("[mail] retry failed:", e);
+  }
 }
 
 /** One timer per process: a dev-server reload re-runs instrumentation, and the timer must not double. */
-export function startPaymentRounds(): void {
+export function startBackgroundJobs(): void {
   if (g.__fixturePaymentTimer) return;
   g.__fixturePaymentTimer = setInterval(tick, EVERY_MS);
   g.__fixturePaymentTimer.unref();

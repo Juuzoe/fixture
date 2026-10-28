@@ -2,9 +2,10 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { one, run, transaction } from "../db/connection";
 import { nowIso } from "../../lib/ids";
+import { LINK_TTL_MINUTES } from "../mail/policy";
 import { setPasswordHash } from "./users";
 
-export const RESET_TTL_MINUTES = 60;
+export const RESET_TTL_MINUTES = LINK_TTL_MINUTES["password-reset"];
 /** One link per account per this long, so the form cannot be used to flood an inbox. */
 const RESEND_AFTER_MS = 60_000;
 
