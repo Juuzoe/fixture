@@ -28,6 +28,7 @@ const NAV: Record<"household" | "cleaner" | "admin", NavItem[]> = {
     { href: "/admin/clients", label: "Households" },
     { href: "/admin/introductions", label: "Introductions" },
     { href: "/admin/blog", label: "Blog" },
+    { href: "/admin/emails", label: "Emails" },
   ],
 };
 
