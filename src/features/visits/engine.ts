@@ -41,6 +41,7 @@ import {
   type PlanRow,
   type Visit,
 } from "./queries";
+import { emailCover, emailHoldProblem, emailVisitCancelled } from "./emails";
 
 // Every change to a visit's money goes through one lock per visit, so the payment round, a cancel button and a webhook
 // never act on the same hold at once. One lock table per process is enough: Fixture runs as one Node process.
@@ -108,6 +109,12 @@ function applyHold(v: Visit, state: HoldState, now: Date): void {
  * The visit is confirmed only if the hold succeeds; otherwise it is left unconfirmed with the reason.
  */
 export async function placeHold(visitId: string, now: Date = new Date()): Promise<Visit | null> {
+  const after = await holdLocked(visitId, now);
+  await emailHoldProblem(after);
+  return after;
+}
+
+async function holdLocked(visitId: string, now: Date): Promise<Visit | null> {
   return withVisit(visitId, async () => {
     const v = getVisit(visitId);
     if (!v || (v.status !== "scheduled" && v.status !== "unconfirmed") || !holdIsDue(v.starts_at, now)) return v;
@@ -164,8 +171,15 @@ export type CancelOutcome = { ok: true; visit: Visit } | { ok: false; error: str
 /**
  * Cancels one visit. A household under the late-cancellation window pays half the price from the hold, all of it to
  * the pro; otherwise the hold is released and nobody is charged. A pro cancelling leaves the visit for cover.
+ * The other side is emailed, unless the whole arrangement is ending and gets one email of its own.
  */
-export async function cancelVisit(visitId: string, by: Canceller, now: Date = new Date()): Promise<CancelOutcome> {
+export async function cancelVisit(visitId: string, by: Canceller, now: Date = new Date(), notify = true): Promise<CancelOutcome> {
+  const outcome = await cancelLocked(visitId, by, now);
+  if (outcome.ok && notify) await emailVisitCancelled(outcome.visit);
+  return outcome;
+}
+
+async function cancelLocked(visitId: string, by: Canceller, now: Date): Promise<CancelOutcome> {
   return withVisit(visitId, async () => {
     const v = getVisit(visitId);
     if (!v) return { ok: false, error: "That visit does not exist." };
@@ -187,12 +201,14 @@ export async function cancelVisit(visitId: string, by: Canceller, now: Date = ne
 
 /** After the household confirmed a stopped hold with their bank on the page, reads where it stands. */
 export async function refreshHold(visitId: string, now: Date = new Date()): Promise<Visit | null> {
-  return withVisit(visitId, async () => {
+  const after = await withVisit(visitId, async () => {
     const v = getVisit(visitId);
     if (!v?.payment_intent_id) return v;
     applyHold(v, await (await payments()).readHold(v.payment_intent_id), now);
     return getVisit(v.id);
   });
+  await emailHoldProblem(after);
+  return after;
 }
 
 /**
@@ -210,6 +226,8 @@ export async function assignCover(visitId: string, coverProId: string, now: Date
   const id = insertVisit({ introductionId: v.introduction_id, cleanerId: coverProId, coverFor: v.id, startsAt: v.starts_at, endsAt: v.ends_at, hours: v.hours, proSharePence: v.pro_share_pence, feePence: v.fee_pence });
   if (!id) return { ok: false, error: "That cover could not be saved." };
   if (holdIsDue(v.starts_at, now)) await placeHold(id, now);
+  const cover = getVisit(id);
+  if (cover) await emailCover(cover, v);
   return { ok: true, coverId: id };
 }
 
@@ -221,7 +239,7 @@ export async function startVisits(introductionId: string, now: Date = new Date()
 
 /** Cancels every visit still to come when an introduction ends, each under the same rules as a single cancel. */
 export async function stopVisits(introductionId: string, by: Canceller, now: Date = new Date()): Promise<void> {
-  for (const v of listOpenFrom(introductionId, now)) await cancelVisit(v.id, by, now);
+  for (const v of listOpenFrom(introductionId, now)) await cancelVisit(v.id, by, now, false);
 }
 
 /** A new card can confirm visits the old one could not: tries every one inside the hold window. */

@@ -1,7 +1,8 @@
 // Pure text builders, no "server-only", so node:test can import them.
-import { BRAND } from "../../lib/brand.ts";
+import { BRAND, OPERATOR } from "../../lib/brand.ts";
 import { formatPence } from "../../lib/money.ts";
 import { frequencyLabel, hoursLabel, slotLabel, type Day, type Frequency, type Window } from "../../lib/slots.ts";
+import { VISIT_RULES } from "../../lib/visits.ts";
 
 export type Email = { subject: string; text: string };
 
@@ -40,15 +41,31 @@ export function bookingConfirmation(b: BookingFacts): Email {
     `  Fixture's fee:     ${formatPence(b.feePence)}`,
     regular ? "The same price applies to every visit in this arrangement." : null,
     "",
+    "How you pay",
+    `Each visit's price is held on your card from ${VISIT_RULES.holdLeadDays} days before it and charged after it. Fixture takes the payment as the pro's agent and passes on their share.`,
+    "",
+    "Cancelling a visit",
+    `Free until ${VISIT_RULES.lateCancelHours} hours before the window opens. Later than that, half the visit price is charged, all of it to the pro. If the pro cancels, you are not charged and Fixture looks for cover at the same price.`,
+    "",
     "Your right to cancel",
-    "You can cancel this booking within 14 days of today without giving a reason, by replying to this email or ending the introduction in your account. If you agree a first visit that falls inside the 14 days, you ask for the service to start in that time and you pay for what has been done up to the moment you cancel.",
+    "You can cancel this booking within 14 days of today without giving a reason, by replying to this email, ending the introduction in your account, or sending the form below. If you agree a first visit that falls inside the 14 days, you ask for the service to start in that time and you pay for what has been done up to the moment you cancel.",
     regular ? "After that you can end a regular arrangement at any time from your account; it stops from the next visit." : null,
     "",
-    "Agree the first visit's exact day and time with the pro directly, by text or call.",
+    "Visits are planned for the window above. Agree the exact time inside it with the pro, by text or call.",
     "",
     `Reference: ${b.reference}`,
+    `${BRAND.name} is run by ${OPERATOR.form}.`,
     `${BRAND.name}, ${BRAND.url}`,
     `Questions: ${BRAND.supportEmail}`,
+    "",
+    "Model cancellation form (complete and return it only if you wish to cancel)",
+    `To: ${BRAND.name}, ${BRAND.supportEmail}`,
+    `I give notice that I cancel my contract for the following service: ${b.serviceName} with ${b.proName}, reference ${b.reference}.`,
+    "Ordered on: ...",
+    "Name: ...",
+    "Address: ...",
+    "Signature (only if sent on paper): ...",
+    "Date: ...",
   ];
   return {
     subject: `Booking confirmed: ${b.serviceName} with ${b.proName}`,

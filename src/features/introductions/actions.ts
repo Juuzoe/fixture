@@ -9,14 +9,12 @@ import { FrequencySchema, HoursSchema, slotKey, type Frequency, type Slot } from
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households/queries";
 import { readMarket } from "@/features/cleaners/market";
 import { getPublicCleaner } from "@/features/cleaners/queries";
-import { lockedQuote, quoteFee } from "@/lib/pricing";
-import { findUserById } from "@/server/auth/users";
-import { sendEmail } from "@/server/mail/send";
-import { bookingConfirmation } from "@/server/mail/templates";
+import { quoteFee } from "@/lib/pricing";
 import { getHouseholdBilling } from "@/features/payments/queries";
 import { readCardForm, saveCard } from "@/features/payments/service";
 import { startVisits, stopVisits } from "@/features/visits/engine";
-import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus, type Introduction } from "./queries";
+import { emailBookingConfirmation, emailDeclined, emailEnded, emailNewRequest, emailWithdrawn } from "./emails";
+import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
 
 export type AskState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string> };
 export type RespondState = { error?: string; values?: Record<string, string> };
@@ -111,30 +109,9 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
     createdBy: "household",
   });
   updateTag("market");
+  const created = getIntroduction(id);
+  if (created) await emailNewRequest(created);
   redirect(`/introductions/${id}?sent=1`);
-}
-
-/** The household's durable confirmation, sent once when the pro accepts: it must have it before the first visit. */
-async function emailBookingConfirmation(intro: Introduction): Promise<void> {
-  const household = findUserById(intro.household_id);
-  if (!household) return;
-  const quote = lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours);
-  const email = bookingConfirmation({
-    householdName: household.name,
-    proName: intro.cleaner_name,
-    proPhone: intro.cleaner_phone,
-    serviceName: serviceById(intro.service).name,
-    day: intro.day,
-    window: intro.window,
-    hours: intro.hours,
-    frequency: intro.frequency,
-    address: [intro.household_address_line, intro.household_postcode].filter(Boolean).join(", "),
-    proSharePence: quote.proSharePence,
-    feePence: quote.feePence,
-    totalPence: quote.totalPence,
-    reference: intro.id,
-  });
-  await sendEmail(household.email, email, "booking-confirmation", intro.id);
 }
 
 export async function respondToIntroduction(_prev: RespondState, formData: FormData): Promise<RespondState> {
@@ -152,6 +129,8 @@ export async function respondToIntroduction(_prev: RespondState, formData: FormD
     // the holds to the next payment round; the acceptance stands.
     await startVisits(id).catch((e) => console.error(`[payments] planning visits for ${id} failed:`, e));
     await emailBookingConfirmation(intro);
+  } else {
+    await emailDeclined(intro, note);
   }
   redirect(`/introductions/${id}?${decision === "accept" ? "accepted" : "declined"}=1`);
 }
@@ -164,6 +143,7 @@ export async function withdrawIntroduction(formData: FormData): Promise<void> {
   if (user.role === "household" && intro.household_id !== user.id) throw new Error("Not yours");
   if (intro.status !== "requested") redirect(`/introductions/${id}?stale=1`);
   setIntroductionStatus(id, "withdrawn");
+  await emailWithdrawn(intro);
   redirect(`/introductions/${id}?withdrawn=1`);
 }
 
@@ -176,8 +156,10 @@ export async function endIntroduction(formData: FormData): Promise<void> {
   if (!party) throw new Error("Not yours");
   if (intro.status !== "accepted") redirect(`/introductions/${id}?stale=1`);
   // Every visit still to come is cancelled by the side that ended it, under the same rules as cancelling one.
-  await stopVisits(id, user.role === "admin" ? "fixture" : user.role === "household" ? "household" : "pro");
+  const by = user.role === "admin" ? "fixture" : user.role === "household" ? "household" : "pro";
+  await stopVisits(id, by);
   setIntroductionStatus(id, "ended");
+  await emailEnded(intro, by);
   redirect(user.role === "admin" ? `/admin/introductions?ended=${id}` : `/introductions/${id}?ended=1`);
 }
 
@@ -233,5 +215,7 @@ export async function introduceFromBoard(formData: FormData): Promise<void> {
     createdBy: "admin",
   });
   updateTag("market");
+  const created = getIntroduction(id);
+  if (created) await emailNewRequest(created);
   redirect(`/admin/match/${householdId}?introduced=${id}`);
 }
