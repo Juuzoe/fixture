@@ -100,7 +100,10 @@ export function useCardField(config: CardFormConfig, error?: string): CardField 
     field: (
       <div className="flex flex-col gap-2">
         <p className="font-bold">Your card</p>
-        <p className="text-xs text-muted">Stripe test mode: use 4242 4242 4242 4242, any future date and any three digits. Your card details go to Stripe, never to Fixture.</p>
+        <p className="text-xs text-muted">
+          {publishableKey?.startsWith("pk_test_") ? "Stripe test mode: use 4242 4242 4242 4242, any future date and any three digits. " : ""}
+          Your card details go to Stripe, never to Fixture.
+        </p>
         {!ready && !loadError ? <Skeleton shape="form" rows={2} /> : null}
         <div ref={mount} />
         {loadError || error ? (

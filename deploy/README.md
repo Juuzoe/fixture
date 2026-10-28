@@ -23,7 +23,7 @@ Without `RESEND_API_KEY` no email leaves the server: every email waits as a `pen
 
 Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (`ssh vps app-env fixture GOOGLE_CLIENT_ID`, then the secret). In Google Cloud, create an OAuth client of type Web application, set up the consent screen (scopes `openid`, `email`, `profile`), and add `<NEXT_PUBLIC_APP_URL>/api/auth/google/callback` as an authorised redirect URI. While the consent screen is in Testing, only the test users you list can sign in. A Google address that matches an existing account signs into it and counts as confirmed; admins cannot use it.
 
-Card payments run on Stripe in test mode. Without the three Stripe settings they run on the offline test double, which charges nothing; the card form says so.
+Card payments run on Stripe, in test mode with test keys and for real with live keys. Without the three Stripe settings they run on the offline test double, which charges nothing; the card form says so.
 
 ```
 ssh vps app-env fixture STRIPE_SECRET_KEY
@@ -31,7 +31,7 @@ ssh vps app-env fixture NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ssh vps app-env fixture STRIPE_WEBHOOK_SECRET
 ```
 
-All three are test keys (`sk_test_`, `pk_test_`); `src/server/env.ts` refuses live ones until Valten Studio Ltd is registered. In the Stripe dashboard, in test mode, add two webhook endpoints at `https://<domain>/api/stripe/webhook`: one for your account's events (`payment_intent.*`, `setup_intent.succeeded`) and one for connected accounts' events (`account.updated`). Give both signing secrets, comma-separated, as `STRIPE_WEBHOOK_SECRET`. The publishable key is read at build time, so release after setting it.
+Use test keys (`sk_test_`, `pk_test_`) or live keys (`sk_live_`, `pk_live_`) as a set, with signing secrets from the same mode. In the Stripe dashboard, in the mode of the keys, add two webhook endpoints at `https://<domain>/api/stripe/webhook`: one for your account's events (`payment_intent.*`, `setup_intent.succeeded`) and one for connected accounts' events (`account.updated`). Give both signing secrets, comma-separated, as `STRIPE_WEBHOOK_SECRET`. The publishable key is read at build time, so release after setting it.
 
 The payment round runs inside the app every ten minutes; there is no cron to set up.
 

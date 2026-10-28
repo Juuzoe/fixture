@@ -13,9 +13,8 @@ export function paymentsMode(): PaymentGateway["mode"] {
 }
 
 /**
- * Stripe in test mode when a key is set; otherwise the offline test double. env.ts refuses live keys, so in this
- * build no real card is ever charged, whichever one runs. The SDK is loaded only when it is used: it is large, and the
- * double never needs it.
+ * Stripe when a key is set (test or live, whichever the key is); otherwise the offline test double, which charges
+ * nothing. The SDK is loaded only when it is used: it is large, and the double never needs it.
  */
 export async function payments(): Promise<PaymentGateway> {
   if (g.__fixturePayments) return g.__fixturePayments;
