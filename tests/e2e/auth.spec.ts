@@ -59,6 +59,7 @@ test.describe("sign-in is rate-limited", () => {
 async function fillSignUp(page: Page, email: string) {
   await page.getByLabel("Your name").fill("Ada Testwood");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mobile number").fill("07700 900789");
   await page.getByLabel("Password").fill("fixture-e2e-2026");
 }
 

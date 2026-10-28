@@ -30,11 +30,12 @@ export default defineConfig({
         // Nothing reads ADMIN_EMAILS any more, but old servers still have it set. A server started here lists this run's
         // addresses in it, so tests/e2e/auth.spec.ts fails if a grant like the old one comes back.
         // Payments run on the offline test double, whatever keys .env.local holds: Next never overrides a variable
-        // already set, and empty means unset to env.ts. So the suite needs no network and never reaches Stripe.
+        // already set, empty means unset to env.ts, and without the secret key the publishable one is ignored. So the
+        // suite needs no network and never reaches Stripe. Leave NEXT_PUBLIC_* alone: next dev 16.4 rebuilds and
+        // reloads every page in a loop when one is set to "".
         env: {
           ADMIN_EMAILS: Object.values(ADMIN_ADDRESSES).join(","),
           STRIPE_SECRET_KEY: "",
-          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "",
           STRIPE_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
         },
       },

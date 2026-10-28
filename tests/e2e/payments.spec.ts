@@ -100,7 +100,7 @@ test("a household books, saving and authenticating its card with the request", a
   await expect(household.getByRole("radio", { name: /Tuesday mornings, 8 to 12/ })).toBeChecked();
   // No card yet, so the request carries one: Stripe's test cards, 4242 picked first.
   await expect(household.getByRole("radio", { name: /4242 4242 4242 4242/ })).toBeChecked();
-  await household.getByRole("button", { name: "Ask for an introduction" }).click();
+  await household.getByRole("button", { name: "Book with obligation to pay" }).click();
   await expect(household).toHaveURL(/\/introductions\/[a-z0-9]+\?sent=1/);
   introId = new URL(household.url()).pathname.split("/").pop()!;
 

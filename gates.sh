@@ -151,7 +151,8 @@ emit warn "fetch inside useEffect" "A117" "$(printf '%s' "$fe" | sed '/^$/d')"
 # ── 6. Security ───────────────────────────────────────────────────────────────
 echo; echo "${bold}6. Security${off}"
 gate warn "client-exposed env vars"   "A119"     '(NEXT_PUBLIC_|VITE_|REACT_APP_)'
-gate fail "dangerouslySetInnerHTML"   "harden.md" 'dangerouslySetInnerHTML'
+# One reviewed use: JsonLd writes server-built JSON with `<` escaped, the pattern the Next JSON-LD guide gives.
+gate fail "dangerouslySetInnerHTML"   "harden.md" 'dangerouslySetInnerHTML' "" "" '^src/lib/json-ld\.tsx:'
 gate fail "any-typed request input"   "A121"     '(req|request|body|input|params)[[:space:]]*:[[:space:]]*any\b'
 gate warn "unchecked process.env"     "wiring.md" 'process[.]env[.][A-Z_]+!'
 

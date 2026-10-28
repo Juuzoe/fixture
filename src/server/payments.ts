@@ -36,7 +36,9 @@ export async function paymentsDouble(): Promise<TestDouble | null> {
 
 /** What the browser needs to show the right card form. The publishable key is public by design. */
 export function cardFormConfig(): { mode: "stripe"; publishableKey: string } | { mode: "test-double" } {
-  return env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ? { mode: "stripe", publishableKey: env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY } : { mode: "test-double" };
+  return env.STRIPE_SECRET_KEY && env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+    ? { mode: "stripe", publishableKey: env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }
+    : { mode: "test-double" };
 }
 
 /** Verifies a webhook against every configured endpoint secret. Throws when none matches. Needs no API key. */
