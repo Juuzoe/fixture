@@ -77,6 +77,7 @@ test("a household asks the same pro for a different service, a one-off deep clea
   await page.goto("/sign-up?role=household&service=deep-clean");
   await page.getByLabel("Your name").fill("Dev Testwood");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mobile number").fill("07700 900124");
   await page.getByLabel("Postcode").fill("B15 2TT");
   await page.getByLabel("Password").fill("fixture-e2e-2026");
   await page.getByRole("button", { name: "Create account" }).click();

@@ -20,8 +20,9 @@ export const env = z
     STRIPE_WEBHOOK_SECRET: optional.transform((s) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean)),
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optional.refine((k) => k === undefined || k.startsWith("pk_test_"), "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY must be a test key (pk_test_)."),
   })
-  .refine((e) => Boolean(e.STRIPE_SECRET_KEY) === Boolean(e.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY), {
-    message: "Set STRIPE_SECRET_KEY and NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY together: the card form needs the publishable key, the server the secret one.",
+  // The secret key is the switch: without it the publishable key is ignored and the double runs.
+  .refine((e) => !e.STRIPE_SECRET_KEY || Boolean(e.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY), {
+    message: "STRIPE_SECRET_KEY is set without NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: the card form needs the publishable key.",
   })
   .parse(process.env);
 
