@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SignInForm } from "@/features/auth";
+import { GoogleButton, OrDivider, SignInForm } from "@/features/auth";
+import { googleEnabled } from "@/server/auth/google";
 import { safeNext } from "@/features/auth/schema";
 import { Notice } from "@/components/feedback";
 import { Skeleton } from "@/components/skeleton";
@@ -27,7 +28,30 @@ async function Form({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams"
   return (
     <div className="flex flex-col gap-6">
       {sp.reset ? <Notice tone="ok" title="Password changed.">Sign in with the new one.</Notice> : null}
+      {googleNotice(sp.google)}
+      {googleEnabled() ? (
+        <>
+          <GoogleButton next={next} label="Continue with Google" />
+          <OrDivider />
+        </>
+      ) : null}
       <SignInForm next={next} />
     </div>
+  );
+}
+
+function googleNotice(code: string | string[] | undefined) {
+  const titles: Record<string, string> = {
+    failed: "Google sign-in did not complete.",
+    cancelled: "Google sign-in was cancelled.",
+    busy: "Too many attempts.",
+    admin: "Admins sign in with a password.",
+  };
+  const title = typeof code === "string" ? titles[code] : undefined;
+  if (!title) return null;
+  return (
+    <Notice tone="warn" title={title}>
+      {code === "busy" ? "Wait a few minutes and try again." : "Try again, or use your email and password."}
+    </Notice>
   );
 }
