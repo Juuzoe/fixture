@@ -78,7 +78,7 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 - The first visit is the slot's next window at least 24 hours after the pro accepts. The hold is placed six days before the window opens, so it can still be captured after the window closes inside the seven days a hold lasts; a hold that would lapse first is replaced. A hold the bank stops for the household to confirm shows a "Confirm with your bank" button.
 - Capture after the window closes: the full price, Fixture's fee as the application fee. Household cancelling under 24 hours before the window: half the hold captured with no application fee, the rest released. Otherwise, and whenever a pro or Fixture cancels, the hold is released.
 - A pro who cancels leaves the visit on the admin board for cover; the admin gives it to another pro from /admin/visits/[id] at the same price, and that pro ranks higher on /find and the board for four weeks.
-- Live keys are refused by src/server/env.ts until Valten Studio Ltd is registered. With no key at all, an offline test double stands in for Stripe; it is what the end-to-end tests run on.
+- src/server/env.ts accepts test and live keys. With no key at all, an offline test double stands in for Stripe; it is what the end-to-end tests run on.
 
 ## Email, as built (28 October 2026)
 - Every email is written to `email_outbox` first and sent through Resend's HTTP API. With no key set nothing leaves the server; the admin reads what would have gone on /admin/emails. One that did not go out is tried again every ten minutes, five times at most, while it is still worth sending: an hour for a password link, a day for an email confirmation, three days for the rest.
@@ -88,7 +88,7 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 - Visits: the other side on a cancellation; the household on a declined card, a bank confirm or a missing card; the pro on missing payouts; the household and the pro covering when cover is found.
 
 ## Out of scope for v1
-- Live card payments. Built on Stripe Connect in test mode (see Payments, as built); switching to live keys waits for the Ltd. Until then the pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer, the pattern the October 2026 research calls the riskiest under the Payment Services Regulations.
+- Live card payments until the live keys are in place. Built on Stripe Connect (see Payments, as built); the code takes live keys, and switching waits for the Ltd on Stripe. Until then the pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer, the pattern the October 2026 research calls the riskiest under the Payment Services Regulations.
 - Refunds after capture, disputes, and a household reporting a no-show in the app. The admin handles them in the Stripe dashboard.
 - Reviews and star ratings.
 - In-app messaging. An introduction shows the other side's phone number once accepted, and that is the channel.
