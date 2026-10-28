@@ -405,6 +405,9 @@ async function main() {
     for (const d of ["B45", "B45", "B45", "B27", "B27", "B38", "B38", "B23", "WS9"]) {
       run("INSERT INTO waitlist (id, email, postcode, district, created_at) VALUES (?, ?, ?, ?, ?)", newId(), `${pick(HOUSEHOLD_NAMES).toLowerCase().replace(/[^a-z]+/g, ".")}@fixture.local`, postcodeIn(d), d, daysAgo(int(1, 40)));
     }
+
+    // Seeded people confirmed their email when they signed up; new sign-ups in a demo are asked to.
+    run("UPDATE users SET email_verified_at = created_at");
   });
 
   const counts = {

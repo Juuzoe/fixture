@@ -26,6 +26,11 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
+  experimental: {
+    // The end-to-end server compiles from the source every run. A dev cache restored after the source changed with
+    // no server running can leave next dev 16.4 reloading every page in a loop, failing the suite for nothing in the code.
+    turbopackFileSystemCacheForDev: process.env.FIXTURE_E2E !== "1",
+  },
   turbopack: {
     rules: {
       "*.css": {

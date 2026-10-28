@@ -7,7 +7,9 @@ const octet = () => 1 + Math.floor(Math.random() * 254);
 
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 60_000,
+  // The server compiles every route from the source on its first request (no dev cache, see next.config.ts), and the
+  // primary task walks through a dozen of them in one test.
+  timeout: 90_000,
   // `next dev` compiles each route and server action on its first request, two workers at once; from a cold .next
   // that alone can pass the default five seconds. Warm, every step answers in well under one.
   expect: { timeout: 15_000 },
@@ -34,6 +36,7 @@ export default defineConfig({
         // suite needs no network and never reaches Stripe. Leave NEXT_PUBLIC_* alone: next dev 16.4 rebuilds and
         // reloads every page in a loop when one is set to "".
         env: {
+          FIXTURE_E2E: "1",
           ADMIN_EMAILS: Object.values(ADMIN_ADDRESSES).join(","),
           STRIPE_SECRET_KEY: "",
           STRIPE_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,

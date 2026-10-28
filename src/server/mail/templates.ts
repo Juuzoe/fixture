@@ -89,3 +89,20 @@ export function passwordResetEmail(name: string, link: string, ttlMinutes: numbe
     ].join("\n"),
   };
 }
+
+export function confirmEmailEmail(name: string, link: string, ttlHours: number): Email {
+  return {
+    subject: `Confirm your email for ${BRAND.name}`,
+    text: [
+      `Hello ${name},`,
+      "",
+      `To confirm this is your email, open this link within ${ttlHours} hours. Booking confirmations and visit notices come here, so it matters that it is right.`,
+      "",
+      link,
+      "",
+      `If you did not make a ${BRAND.name} account, ignore this email.`,
+      "",
+      `${BRAND.name}, ${BRAND.url}`,
+    ].join("\n"),
+  };
+}

@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { one, run, transaction } from "../db/connection";
 import { nowIso } from "../../lib/ids";
 import { LINK_TTL_MINUTES } from "../mail/policy";
-import { setPasswordHash } from "./users";
+import { markEmailVerified, setPasswordHash } from "./users";
 
 export const RESET_TTL_MINUTES = LINK_TTL_MINUTES["password-reset"];
 /** One link per account per this long, so the form cannot be used to flood an inbox. */
@@ -46,6 +46,8 @@ export function redeemResetToken(token: string, passwordHash: string): boolean {
     if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) return false;
     run("UPDATE password_resets SET used_at = ? WHERE token_hash = ?", nowIso(), hashToken(token));
     setPasswordHash(row.user_id, passwordHash);
+    // The link reached them, so the address is theirs.
+    markEmailVerified(row.user_id);
     run("DELETE FROM sessions WHERE user_id = ?", row.user_id);
     return true;
   });

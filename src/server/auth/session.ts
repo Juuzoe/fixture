@@ -12,7 +12,7 @@ export const SESSION_COOKIE = "fixture_session";
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type Role = "household" | "cleaner" | "admin";
-export type SessionUser = { id: string; email: string; role: Role; name: string; phone: string };
+export type SessionUser = { id: string; email: string; role: Role; name: string; phone: string; emailVerified: boolean };
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -44,8 +44,8 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
   await connection();
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const row = one<{ id: string; email: string; role: Role; name: string; phone: string; expires_at: string }>(
-    `SELECT u.id, u.email, u.role, u.name, u.phone, s.expires_at
+  const row = one<{ id: string; email: string; role: Role; name: string; phone: string; email_verified_at: string | null; expires_at: string }>(
+    `SELECT u.id, u.email, u.role, u.name, u.phone, u.email_verified_at, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.id = ?`,
     hashToken(token),
@@ -66,7 +66,7 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
       // The row is already extended, so the next call from one of those refreshes the cookie.
     }
   }
-  return { id: row.id, email: row.email, role: row.role, name: row.name, phone: row.phone };
+  return { id: row.id, email: row.email, role: row.role, name: row.name, phone: row.phone, emailVerified: Boolean(row.email_verified_at) };
 });
 
 /** Signed-out users go to sign-in and come back to `next`. Role checks are the caller's job, so a wrong role can render a real forbidden screen. */

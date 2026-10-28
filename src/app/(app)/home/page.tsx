@@ -15,6 +15,7 @@ import { serviceById } from "@/lib/services";
 import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
 import { getProPayouts } from "@/features/payments/queries";
 import { describeVisit, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
+import { ConfirmEmailNotice } from "@/features/auth";
 import { requireUser } from "@/server/auth/session";
 import { cardFormConfig } from "@/server/payments";
 
@@ -23,8 +24,14 @@ export const metadata: Metadata = { title: "Home" };
 export default async function HomePage() {
   const user = await requireUser("/home");
   if (user.role === "admin") redirect("/admin");
-  if (user.role === "cleaner") return <CleanerHome userId={user.id} name={user.name} />;
-  return <HouseholdHome userId={user.id} name={user.name} />;
+  const home = user.role === "cleaner" ? <CleanerHome userId={user.id} name={user.name} /> : <HouseholdHome userId={user.id} name={user.name} />;
+  if (user.emailVerified) return home;
+  return (
+    <div className="flex flex-col gap-8">
+      <ConfirmEmailNotice email={user.email} />
+      {home}
+    </div>
+  );
 }
 
 function HouseholdHome({ userId, name }: { userId: string; name: string }) {

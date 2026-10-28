@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/feedback";
 import { Status } from "@/components/status";
+import { ConfirmEmailNotice } from "@/features/auth";
 import { CleanerForm, getCleanerProfile } from "@/features/cleaners";
 import { getHouseholdProfile, HouseholdForm } from "@/features/households";
 import { CardPanel, PayoutsPanel } from "@/features/payments/panels";
@@ -41,6 +42,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             {profile.status_reason ? <span>{profile.status_reason}</span> : null}
           </div>
         </header>
+        {/* The welcome step is about the profile; the reminder waits for the next visit. */}
+        {!user.emailVerified && !welcome ? <ConfirmEmailNotice email={user.email} /> : null}
         {welcome ? (
           <Notice tone="info" title={`Welcome, ${user.name.split(" ")[0]}.`}>
             Fill this in once. We vet it in person, then households in your districts can ask you for a regular slot. You set your rate; Fixture adds its fee on top and never takes from your side.
@@ -66,6 +69,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         <h1 className="text-3xl">Your home</h1>
         <p className="text-text-2">What pros see on a request, and what we match on.</p>
       </header>
+      {!user.emailVerified && !welcome ? <ConfirmEmailNotice email={user.email} /> : null}
       {welcome ? (
         <Notice tone="info" title={`Welcome, ${user.name.split(" ")[0]}.`}>
           Tick the windows the work could happen in and save. Then Find a pro shows only people who cover {profile?.district || "your district"} and are free then.

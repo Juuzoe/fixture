@@ -66,6 +66,11 @@ export function setPasswordHash(userId: string, passwordHash: string): void {
   run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", passwordHash, nowIso(), userId);
 }
 
+/** The owner has shown they read this inbox. The first confirmation's time is kept. */
+export function markEmailVerified(userId: string): void {
+  run("UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?), updated_at = ? WHERE id = ?", nowIso(), nowIso(), userId);
+}
+
 export function countUsers(): number {
   return Number(one<{ n: number }>("SELECT COUNT(*) AS n FROM users")?.n ?? 0);
 }

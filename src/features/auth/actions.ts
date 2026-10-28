@@ -3,13 +3,14 @@
 import { redirect } from "next/navigation";
 import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, destroySession, getSession } from "@/server/auth/session";
+import { createSession, destroySession, getSession, requireAuth } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
 import { sendEmail } from "@/server/mail/send";
-import { passwordResetEmail } from "@/server/mail/templates";
+import { confirmEmailEmail, passwordResetEmail } from "@/server/mail/templates";
+import { issueVerifyToken, redeemVerifyToken, VERIFY_TTL_MINUTES } from "@/server/auth/verify";
 import { BRAND } from "@/lib/brand";
 import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema } from "./schema";
 
@@ -98,10 +99,36 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     household,
   });
   await createSession(user.id);
+  await sendConfirmLink(user);
   // A household that started from a service on the landing page lands on that service's list after its slots.
   const service = formData.get("service");
   const then = role === "household" && isServiceId(service) ? `&next=${encodeURIComponent(`/find?service=${service}`)}` : "";
   redirect(`/account?welcome=1${then}`);
+}
+
+/** Sends a link that confirms the address. False when one went out in the last minute. */
+async function sendConfirmLink(user: { id: string; email: string; name: string }): Promise<boolean> {
+  const token = issueVerifyToken(user.id);
+  if (!token) return false;
+  const link = `${BRAND.url}/verify-email?token=${encodeURIComponent(token)}`;
+  await sendEmail(user.email, confirmEmailEmail(user.name, link, VERIFY_TTL_MINUTES / 60), "email-verify");
+  return true;
+}
+
+export type ConfirmLinkState = { error?: string; sent?: boolean };
+
+export async function resendConfirmLink(): Promise<ConfirmLinkState> {
+  const user = await requireAuth("household", "cleaner");
+  if (user.emailVerified) return { sent: true };
+  if (!allow("verify-resend", user.id, 3, 60 * MINUTE)) return { error: TOO_MANY };
+  if (!(await sendConfirmLink(user))) return { error: "A link went out less than a minute ago. Check your inbox, and the spam folder." };
+  return { sent: true };
+}
+
+export async function confirmEmail(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const token = String(formData.get("token") ?? "");
+  if (!token || !redeemVerifyToken(token)) return { error: "This link has expired or was already used." };
+  redirect("/verify-email?done=1");
 }
 
 export type ForgotState = AuthState & { sent?: boolean };
