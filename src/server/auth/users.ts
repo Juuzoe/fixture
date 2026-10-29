@@ -10,9 +10,13 @@ export type UserRow = {
   role: Role;
   name: string;
   phone: string;
+  email_verified_at: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Not a scrypt string, so verifyPassword never accepts it: the account signs in with Google, or sets a password by reset. */
+export const NO_PASSWORD = "google";
 
 export function findUserByEmail(email: string): UserRow | undefined {
   return one<UserRow>("SELECT * FROM users WHERE email = ?", email.trim().toLowerCase());
@@ -69,6 +73,21 @@ export function setPasswordHash(userId: string, passwordHash: string): void {
 /** The owner has shown they read this inbox. The first confirmation's time is kept. */
 export function markEmailVerified(userId: string): void {
   run("UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?), updated_at = ? WHERE id = ?", nowIso(), nowIso(), userId);
+}
+
+/**
+ * Google has shown that the person signing in owns this address. If the account was never confirmed, whoever made it
+ * may not be them, so its password stops working and its sessions end: only the owner of the address keeps a way in.
+ */
+export function claimByProvider(userId: string): void {
+  transaction(() => {
+    const row = one<{ email_verified_at: string | null }>("SELECT email_verified_at FROM users WHERE id = ?", userId);
+    if (row && !row.email_verified_at) {
+      run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", NO_PASSWORD, nowIso(), userId);
+      run("DELETE FROM sessions WHERE user_id = ?", userId);
+    }
+    markEmailVerified(userId);
+  });
 }
 
 export function countUsers(): number {
