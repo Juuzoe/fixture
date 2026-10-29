@@ -2,10 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/features/auth/schema";
 import { exchangeCode, GOOGLE_COOKIE, googleEnabled, type GoogleAttempt } from "@/server/auth/google";
 import { createSession } from "@/server/auth/session";
-import { createUser, findUserByEmail, markEmailVerified } from "@/server/auth/users";
-
-/** Not a scrypt string, so verifyPassword never accepts it: an account made here signs in with Google or sets a password by reset. */
-const NO_PASSWORD = "google";
+import { claimByProvider, createUser, findUserByEmail, markEmailVerified, NO_PASSWORD } from "@/server/auth/users";
 
 function readAttempt(raw: string | undefined): GoogleAttempt | null {
   try {
@@ -36,7 +33,8 @@ export async function GET(req: NextRequest) {
   if (user) {
     // Admins sign in with a password only: their access is not worth tying to a second provider's account.
     if (user.role === "admin") return back("/sign-in?google=admin");
-    markEmailVerified(user.id);
+    // Someone could have signed up with this address before its owner did; signing in here takes the account back.
+    claimByProvider(user.id);
   } else {
     if (attempt.role !== "household" && attempt.role !== "cleaner") return back("/sign-up?google=noaccount");
     user = createUser({ email: profile.email, passwordHash: NO_PASSWORD, role: attempt.role, name: profile.name, phone: "" });
