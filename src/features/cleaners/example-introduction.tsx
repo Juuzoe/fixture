@@ -32,7 +32,7 @@ export function ExampleIntroduction() {
   if (!match) return null;
   return (
     <figure className="flex flex-col gap-3">
-      <ProCard match={match} service={service} quote={EXAMPLE_QUOTE} frequency="weekly" regulars={4} href="/sign-up?role=household" />
+      <ProCard match={match} service={service} quote={EXAMPLE_QUOTE} frequency="weekly" regulars={4} href="/find?service=cleaning" />
       <figcaption className="text-xs text-muted">What a household in B15 sees for a 2.5-hour weekly clean on Tuesday mornings, in a balanced week. Example details.</figcaption>
     </figure>
   );

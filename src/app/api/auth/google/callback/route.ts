@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNext } from "@/features/auth/schema";
+import { safeNext, welcomePath } from "@/features/auth/schema";
 import { exchangeCode, GOOGLE_COOKIE, googleEnabled, type GoogleAttempt } from "@/server/auth/google";
 import { createSession } from "@/server/auth/session";
 import { claimByProvider, createUser, findUserByEmail, markEmailVerified, NO_PASSWORD } from "@/server/auth/users";
@@ -39,10 +39,9 @@ export async function GET(req: NextRequest) {
     if (attempt.role !== "household" && attempt.role !== "cleaner") return back("/sign-up?google=noaccount");
     user = createUser({ email: profile.email, passwordHash: NO_PASSWORD, role: attempt.role, name: profile.name, phone: "" });
     markEmailVerified(user.id);
-    // A new account still needs its postcode or its profile, which the account page asks for.
+    // A new account still needs its postcode and windows, which the list asks for first, or its profile.
     await createSession(user.id);
-    const res = back(`/account?welcome=1${attempt.next ? `&next=${encodeURIComponent(attempt.next)}` : ""}`);
-    return res;
+    return back(welcomePath(attempt.role, attempt.next || undefined));
   }
   await createSession(user.id);
   return back(safeNext(attempt.next, "/home"));

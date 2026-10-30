@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Button, LinkButton } from "@/components/button";
 import { Notice } from "@/components/feedback";
@@ -11,15 +12,22 @@ import { WaitlistForm } from "./waitlist-form";
 
 type Result =
   | { kind: "idle" }
+  | { kind: "empty" }
   | { kind: "invalid" }
   | { kind: "covered"; postcode: string; district: string; service: ServiceId }
   | { kind: "not-yet"; postcode: string; district: string };
 
+function findHref(postcode: string, service: ServiceId): string {
+  return `/find?service=${service}&postcode=${encodeURIComponent(postcode)}`;
+}
+
 /**
  * The landing page's first job, laid out as one white search bar: what you need, where, and the button.
- * Pure client logic: the district list ships with the page, so there is no request to wait for.
+ * Pure client logic: the district list ships with the page, so there is no request to wait for. A covered postcode
+ * goes straight on to Find a pro, which needs no account; before the page is interactive, the form goes there itself.
  */
 export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: ServiceId }) {
+  const router = useRouter();
   const [result, setResult] = useState<Result>({ kind: "idle" });
   const [service, setService] = useState<ServiceId>(defaultService);
   const [value, setValue] = useState("");
@@ -29,15 +37,26 @@ export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: S
 
   function check(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!value.trim()) return setResult({ kind: "empty" });
     const postcode = normalisePostcode(value);
     const district = postcode ? districtOf(postcode) : null;
     if (!postcode || !district) return setResult({ kind: "invalid" });
-    setResult(isLaunchDistrict(district) ? { kind: "covered", postcode, district, service } : { kind: "not-yet", postcode, district });
+    if (!isLaunchDistrict(district)) return setResult({ kind: "not-yet", postcode, district });
+    setResult({ kind: "covered", postcode, district, service });
+    router.push(findHref(postcode, service));
   }
+
+  const error = result.kind === "empty" ? "Type your postcode to see who covers it." : result.kind === "invalid" ? "That does not look like a UK postcode. Try B15 2TT." : null;
 
   return (
     <div id="postcode" className="flex flex-col gap-4">
-      <form onSubmit={check} noValidate className="flex flex-col gap-2 rounded bg-surface p-2 text-text md:flex-row md:items-center md:gap-0 md:rounded-full">
+      <form
+        action="/find"
+        method="get"
+        onSubmit={check}
+        noValidate
+        className="flex flex-col gap-2 rounded bg-surface p-2 text-text md:flex-row md:items-center md:gap-0 md:rounded-full"
+      >
         <div className="relative flex flex-1 items-center">
           <IconSearch size={20} className="pointer-events-none absolute left-4 text-muted" aria-hidden />
           <label htmlFor={serviceId} className="sr-only">
@@ -71,8 +90,8 @@ export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: S
             placeholder="Your postcode"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            aria-invalid={result.kind === "invalid" || undefined}
-            aria-describedby={result.kind === "invalid" ? errorId : undefined}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
             className="h-12 w-full rounded-full bg-transparent pl-12 pr-4 font-mono uppercase placeholder:font-sans placeholder:normal-case focus-visible:outline-offset-0"
           />
         </div>
@@ -80,20 +99,19 @@ export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: S
           Find a pro
         </Button>
       </form>
-      {result.kind === "invalid" ? (
+      {error ? (
         <p id={errorId} role="alert" className="font-bold">
-          That does not look like a UK postcode. Try B15 2TT.
+          {error}
         </p>
       ) : null}
       <div aria-live="polite" className="text-text">
+        {/* Shown while the list loads, with the link in case it does not. */}
         {result.kind === "covered" ? (
           <Notice tone="ok" title={`${districtLabel(result.district)} is covered.`}>
             <div className="flex flex-col gap-3">
-              <p>Create a household account, tick when the work could happen, and see which {serviceById(result.service).pros} are free.</p>
+              <p>Tick when the work could happen and see which {serviceById(result.service).pros} are free. No account needed to look.</p>
               <div>
-                <LinkButton href={`/sign-up?role=household&postcode=${encodeURIComponent(result.postcode)}&service=${result.service}`}>
-                  See who is free in {result.district}
-                </LinkButton>
+                <LinkButton href={findHref(result.postcode, result.service)}>See who is free in {result.district}</LinkButton>
               </div>
             </div>
           </Notice>

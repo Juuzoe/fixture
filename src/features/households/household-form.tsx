@@ -18,14 +18,14 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-8" noValidate>
       {next ? <input type="hidden" name="next" value={next} /> : null}
-      {state.saved ? <Notice tone="ok" title="Saved.">Your slots and home details are what cleaners see on a request.</Notice> : null}
+      {state.saved ? <Notice tone="ok" title="Saved.">Find a pro now shows who is free in these windows.</Notice> : null}
       <p className="text-xs text-muted">Every field is needed unless it says optional.</p>
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <Field label="Postcode" hint="Cleaners are matched by the district: B15, B91." error={state.fieldErrors?.postcode}>
+        <Field label="Postcode" hint="Pros are matched by district, the first half of it." error={state.fieldErrors?.postcode}>
           {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" defaultValue={v.postcode ?? profile?.postcode ?? ""} required />}
         </Field>
-        <Field label="First line of address" hint="Shown to your cleaner only once an introduction is accepted." optional error={state.fieldErrors?.address_line}>
+        <Field label="First line of address" hint="Shown to your pro only once an introduction is accepted." optional error={state.fieldErrors?.address_line}>
           {(a) => <Input {...a} name="address_line" autoComplete="address-line1" defaultValue={v.address_line ?? profile?.address_line ?? ""} />}
         </Field>
         <Field label="Bedrooms" error={state.fieldErrors?.bedrooms}>
@@ -50,7 +50,7 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
             </Select>
           )}
         </Field>
-        <Field label="Hours per visit" hint="A two-bed with one bathroom is usually 2.5 hours." error={state.fieldErrors?.hours}>
+        <Field label="Hours per clean" hint="A two-bed with one bathroom is usually 2.5 hours. Other jobs start at their usual length." error={state.fieldErrors?.hours}>
           {(a) => (
             <Select {...a} name="hours" defaultValue={v.hours ?? String(profile?.hours ?? 2.5)} className="w-40">
               {HOURS_OPTIONS.map((h) => (
@@ -62,7 +62,7 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
           )}
         </Field>
         <fieldset className="flex flex-col gap-2">
-          <legend className="font-bold">How often</legend>
+          <legend className="font-bold">How often you want a clean</legend>
           <div className="grid grid-cols-2 gap-3">
             <ChoiceTile type="radio" name="frequency" value="weekly" label="Every week" defaultChecked={(v.frequency ?? profile?.frequency ?? "weekly") === "weekly"} />
             <ChoiceTile type="radio" name="frequency" value="fortnightly" label="Every two weeks" defaultChecked={(v.frequency ?? profile?.frequency) === "fortnightly"} />
@@ -72,11 +72,11 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
       </div>
 
       <div className="flex flex-col gap-2">
-        <SlotGrid selected={slots} legend="When could the clean happen?" hint="Tick every window you could do. The more you tick, the more cleaners you will see. One fixed slot is agreed at the introduction." />
+        <SlotGrid selected={slots} legend="When could someone come?" hint="Tick every window you could do. The more you tick, the more pros you see. One fixed slot is agreed at the introduction." />
         {state.fieldErrors?.slots ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.slots}</p> : null}
       </div>
 
-      <Field label="Anything your cleaner should know" hint="Pets, parking, products you prefer, a room to skip." optional error={state.fieldErrors?.notes}>
+      <Field label="Anything your pro should know" hint="Pets, parking, products you prefer, a room to skip. Your pro sees this once they accept." optional error={state.fieldErrors?.notes}>
         {(a) => <Textarea {...a} name="notes" maxLength={500} defaultValue={v.notes ?? profile?.notes ?? ""} />}
       </Field>
 

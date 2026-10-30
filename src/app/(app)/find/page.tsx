@@ -1,53 +1,111 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LinkButton } from "@/components/button";
-import { EmptyState, Forbidden, NoMatches } from "@/components/feedback";
+import { EmptyState, Forbidden, NoMatches, Notice } from "@/components/feedback";
 import { IconChevronRight } from "@/components/icons";
 import { ServiceTabs } from "@/components/service-tabs";
 import { FindFilters, listApprovedCleaners, ProCard, rankCleaners, toMatchCleaner } from "@/features/cleaners";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households";
+import { HouseholdSlotsSchema } from "@/features/households/schema";
+import { SearchStep } from "@/features/households/search-step";
+import { SlotsStep } from "@/features/households/slots-step";
 import { WaitlistForm } from "@/features/households/waitlist-form";
 import { readMarket } from "@/features/cleaners/market";
 import { countRegularsByCleaner } from "@/features/introductions";
 import { quoteFee } from "@/lib/pricing";
 import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
+import { shortName } from "@/lib/names";
+import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { hoursOptions, parseServiceParam, prosTitle, type ServiceId } from "@/lib/services";
-import { frequencyLabel, hoursLabel, parseSlotsParam, slotLabel, slotShort, type Frequency } from "@/lib/slots";
+import { frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotLabel, slotShort, type Frequency } from "@/lib/slots";
 import { countRecentCovers } from "@/features/visits";
-import { requireUser } from "@/server/auth/session";
+import { currentUser } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Find a pro" };
+// Each list is one search, and it names the pros free on it: not for search engines, whatever the site allows.
+export const metadata: Metadata = { title: "Find a pro", robots: { index: false } };
 
 export default async function FindPage({ searchParams }: PageProps<"/find">) {
-  const user = await requireUser("/find");
-  if (user.role === "cleaner") return <Forbidden requiredRole="household" />;
-  if (user.role === "admin") return <Forbidden requiredRole="household" backHref="/admin" />;
+  const user = await currentUser();
+  if (user?.role === "cleaner") return <Forbidden requiredRole="household" />;
+  if (user?.role === "admin") return <Forbidden requiredRole="household" backHref="/admin" />;
 
   const sp = await searchParams;
   const service = parseServiceParam(sp.service);
-  const profile = getHouseholdProfile(user.id);
-  if (!isHouseholdReady(profile)) {
+  const slotsFromUrl = parseSlotsParam(sp.slots);
+  const profile = user ? getHouseholdProfile(user.id) : null;
+  const home = isHouseholdReady(profile) ? profile : null;
+
+  if (user && !home) {
+    // Slot first: a new household names its windows here, then the same URL shows who is free in them.
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-3xl">Find a pro</h1>
-        <EmptyState title="Tell us your slot first." action={<LinkButton href={`/account?next=${encodeURIComponent(`/find?service=${service.id}`)}`}>Set your postcode and slots</LinkButton>}>
-          Pros only appear for a district and a window. Two minutes on Your home, then this page fills in.
-        </EmptyState>
+        <ServiceTabs active={service.id} hrefFor={(id) => `/find?service=${id}${sp.welcome ? "&welcome=1" : ""}`} />
+        <header className="flex flex-col gap-1">
+          <h1 className="text-3xl">{profile?.district ? `${prosTitle(service)} for ${districtLabel(profile.district)}` : prosTitle(service)}</h1>
+          <p className="text-text-2">One question before the list: when could the work happen?</p>
+        </header>
+        {sp.welcome ? (
+          <Notice tone="info" title={`Welcome, ${user.name.split(" ")[0]}.`}>
+            Your account is made. Tick your windows and you see the {service.pros} who are free then. You can change them any time, here or on Your home.
+          </Notice>
+        ) : null}
+        <SlotsStep serviceId={service.id} pros={service.pros} district={profile?.district || undefined} />
       </div>
     );
   }
 
-  const slotsFromUrl = parseSlotsParam(sp.slots);
-  const slots = slotsFromUrl.length ? slotsFromUrl : profile.slots;
+  // Signed out, the search is the URL: a postcode and the windows. Looking needs no account; booking does.
+  const typed = typeof sp.postcode === "string" ? sp.postcode.slice(0, 10) : "";
+  const searchPostcode = home ? null : normalisePostcode(typed);
+  const searchDistrict = searchPostcode ? districtOf(searchPostcode) : null;
+  const where = home ?? (searchPostcode && searchDistrict ? { postcode: searchPostcode, district: searchDistrict } : null);
+  const windows = HouseholdSlotsSchema.shape.slots.safeParse(slotsFromUrl);
+  if (!where || (!home && !windows.success)) {
+    const carry: Record<string, string> = {};
+    for (const k of ["hours", "frequency"] as const) {
+      const v = sp[k];
+      if (typeof v === "string") carry[k] = v;
+    }
+    // Errors only once the step itself was sent: arriving from the landing page with no windows is not a mistake.
+    const errors = sp.asked
+      ? {
+          postcode: !typed.trim() ? "Type your postcode to see who covers it." : !searchDistrict ? "That does not look like a UK postcode. Try B15 2TT." : undefined,
+          slots: windows.success ? undefined : windows.error.issues[0]?.message,
+        }
+      : {};
+    return (
+      <div className="flex flex-col gap-6">
+        <ServiceTabs active={service.id} hrefFor={(id) => `/find?service=${id}${searchPostcode ? `&postcode=${encodeURIComponent(searchPostcode)}` : ""}`} />
+        <header className="flex flex-col gap-1">
+          <h1 className="text-3xl">{searchDistrict ? `${prosTitle(service)} for ${districtLabel(searchDistrict)}` : `${prosTitle(service)} near you`}</h1>
+          <p className="text-text-2">Where and when, then the list. No account needed to look; you make one when you book.</p>
+        </header>
+        <SearchStep
+          serviceId={service.id}
+          pros={service.pros}
+          postcode={searchPostcode ?? typed}
+          district={searchDistrict ?? undefined}
+          slots={slotsFromUrl}
+          carry={carry}
+          errors={errors}
+        />
+      </div>
+    );
+  }
+
+  const slots = slotsFromUrl.length ? slotsFromUrl : (home?.slots ?? []);
+  // A signed-out search keeps its postcode on every link; a household's is on its profile.
+  const keep = home ? "" : `&postcode=${encodeURIComponent(where.postcode)}`;
+  // Windows ticked in the filters go on to the profile, so the ask form offers the ones this list was for.
+  const slotsParam = slotsFromUrl.length ? `&slots=${slotsFromUrl.map(slotKey).join(",")}` : "";
   const askedHours = Number(sp.hours);
   // A household's usual hours are for a regular clean; every other service starts at its own typical length.
-  const hours = hoursOptions(service).includes(askedHours) ? askedHours : service.id === "cleaning" ? profile.hours : service.hours.default;
+  const hours = hoursOptions(service).includes(askedHours) ? askedHours : home && service.id === "cleaning" ? home.hours : service.hours.default;
   const askedFrequency = String(sp.frequency ?? "") as Frequency;
   const frequency: Frequency = service.frequencies.includes(askedFrequency)
     ? askedFrequency
-    : service.frequencies.includes(profile.frequency)
-      ? profile.frequency
+    : home && service.frequencies.includes(home.frequency)
+      ? home.frequency
       : service.defaultFrequency;
   const maxRatePence = Number(sp.max) || undefined;
   const filtersActive = Boolean(sp.slots || sp.hours || sp.frequency || sp.max);
@@ -56,21 +114,24 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
   const covers = countRecentCovers();
   const approved = approvedProfiles.map((p) => toMatchCleaner(p, covers));
   // How busy this district is for this service sets one of the fee's factors; the same for every pro on the list.
-  const market = readMarket(approvedProfiles).signal(service.id, profile.district);
-  const query = { service: service.id, district: profile.district, slots, hours, frequency, maxRatePence };
+  const market = readMarket(approvedProfiles).signal(service.id, where.district);
+  const query = { service: service.id, district: where.district, slots, hours, frequency, maxRatePence };
   const matches = rankCleaners(query, approved);
   const coverAnyTime = rankCleaners({ ...query, slots: [], maxRatePence: undefined }, approved).length;
   const regulars = countRegularsByCleaner();
-  const tabHref = (id: ServiceId) => `/find?service=${id}`;
+  const tabHref = (id: ServiceId) => `/find?service=${id}${keep}${slotsParam}`;
+  const clearHref = `/find?service=${service.id}${keep}`;
   const summary = `${slots.map(slotShort).join(", ")}. ${hoursLabel(hours)}, ${frequencyLabel(frequency)}.${maxRatePence ? ` Pros charging up to ${formatPence(maxRatePence)} an hour.` : ""}`;
-  const filters = <FindFilters service={service} slots={slots} hours={hours} frequency={frequency} maxRatePence={maxRatePence} district={profile.district} />;
+  const filters = (
+    <FindFilters service={service} slots={slots} hours={hours} frequency={frequency} maxRatePence={maxRatePence} district={where.district} postcode={home ? undefined : where.postcode} />
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Breadcrumb" className="text-xs text-text-2">
         <ol className="flex flex-wrap items-center gap-1">
           <li>
-            <Link href="/home">Home</Link>
+            <Link href={user ? "/home" : "/"}>Home</Link>
           </li>
           <li aria-hidden>
             <IconChevronRight size={14} />
@@ -89,10 +150,11 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
 
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl">
-          {prosTitle(service)} free for {districtLabel(profile.district)}
+          {prosTitle(service)} free for {districtLabel(where.district)}
         </h1>
         <p className="text-text-2">
           Ranked by who lives closest and is free when you are. Every price is for {hoursLabel(hours)}, {frequencyLabel(frequency)}.
+          {user ? null : " No account needed to look; you make one when you book."}
         </p>
       </header>
 
@@ -123,7 +185,8 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
                   quote={quoteFee({ ratePence: m.ratePence, hours, frequency, market, proRegulars: regulars.get(m.cleaner.id) ?? 0 })}
                   frequency={frequency}
                   regulars={regulars.get(m.cleaner.id)}
-                  href={`/pros/${m.cleaner.id}?service=${service.id}&hours=${hours}&frequency=${frequency}`}
+                  name={user ? undefined : shortName(m.cleaner.name)}
+                  href={`/pros/${m.cleaner.id}?service=${service.id}&hours=${hours}&frequency=${frequency}${slotsParam}${keep}`}
                 />
               ))}
               <p className="rounded bg-surface-2 p-4 text-xs text-text-2">
@@ -135,21 +198,27 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
               what={service.pros}
               filters={[...slots.map((s) => slotLabel(s)), ...(maxRatePence ? [`Pros charging up to ${formatPence(maxRatePence)} an hour`] : [])]}
               total={coverAnyTime}
-              clearHref={`/find?service=${service.id}`}
+              clearHref={clearHref}
             >
               <p className="text-text-2">
-                {coverAnyTime} {coverAnyTime === 1 ? `${service.pro} covers` : `${service.pros} cover`} {profile.district} in other windows. Tick more windows, or <Link href="/account">change your usual slots</Link>.
+                {coverAnyTime} {coverAnyTime === 1 ? `${service.pro} covers` : `${service.pros} cover`} {where.district} in other windows. Tick more windows
+                {user ? (
+                  <>
+                    , or <Link href="/account">change your usual slots</Link>
+                  </>
+                ) : null}
+                .
               </p>
             </NoMatches>
           ) : (
-            <EmptyState title={`No ${service.pro} covers ${profile.district} yet.`}>
+            <EmptyState title={`No ${service.pro} covers ${where.district} yet.`}>
               <p>We add pros district by district. Leave your email and we tell you the day one joins who is free in your window.</p>
               <div className="pt-4">
-                <WaitlistForm postcode={profile.postcode} email={user.email} />
+                <WaitlistForm postcode={where.postcode} email={user?.email} />
               </div>
               {filtersActive ? (
                 <p className="pt-2 text-xs">
-                  <Link href={`/find?service=${service.id}`}>Clear filters</Link>
+                  <Link href={clearHref}>Clear filters</Link>
                 </p>
               ) : null}
             </EmptyState>

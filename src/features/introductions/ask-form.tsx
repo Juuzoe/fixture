@@ -81,7 +81,7 @@ export function AskForm({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="font-bold">Which slot?</legend>
-        <p className="text-xs text-muted">Your windows from Your home. Greyed ones are when {cleanerName} is not free.</p>
+        <p className="text-xs text-muted">The windows you could do. Greyed ones are when {cleanerName} is not free.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((o) => (
             <ChoiceTile

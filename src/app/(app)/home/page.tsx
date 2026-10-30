@@ -12,7 +12,7 @@ import { relativeTime, formatDateTime } from "@/lib/dates";
 import { formatPence } from "@/lib/money";
 import { lockedQuote } from "@/lib/pricing";
 import { serviceById } from "@/lib/services";
-import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
+import { frequencyLabel, hoursLabel, slotLabel, slotShort } from "@/lib/slots";
 import { getProPayouts } from "@/features/payments/queries";
 import { describeVisit, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
 import { ConfirmEmailNotice } from "@/features/auth";
@@ -45,12 +45,14 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl">{`${name.split(" ")[0]}’s home`}</h1>
-        <p className="text-text-2">{profile?.postcode ? `${profile.postcode}, ${hoursLabel(profile.hours)} ${frequencyLabel(profile.frequency)}` : "No home details yet."}</p>
+        <p className="text-text-2">
+          {profile?.postcode ? `${profile.postcode}.${profile.slots.length ? ` Your windows: ${profile.slots.map(slotShort).join(", ")}.` : ""}` : "No home details yet."}
+        </p>
       </header>
 
       {!isHouseholdReady(profile) ? (
-        <Notice tone="warn" title="Tell us when the clean could happen.">
-          Pros are matched by district and slot, so we need both before we can show anyone. <Link href="/account?next=/find">Set your slots</Link>.
+        <Notice tone="warn" title="Tell us when someone could come.">
+          Pros are matched by district and window, so we need both before we can show anyone. <Link href="/find">Pick your windows</Link>.
         </Notice>
       ) : null}
 
@@ -87,7 +89,7 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
       {!active.length && !open.length ? (
         <EmptyState
           title="You have not asked anyone yet."
-          action={isHouseholdReady(profile) ? <LinkButton href="/find">Find a pro</LinkButton> : <LinkButton href="/account?next=/find">Set your slots first</LinkButton>}
+          action={<LinkButton href="/find">{isHouseholdReady(profile) ? "Find a pro" : "Pick your windows"}</LinkButton>}
           secondary={intros.length ? <Link href="/introductions">See past introductions</Link> : undefined}
         >
           Pick a slot and see who is free. Introductions appear here once you ask, and the pro’s number appears once they accept.

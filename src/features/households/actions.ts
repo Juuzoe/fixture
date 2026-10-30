@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { requireAuth } from "@/server/auth/session";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
-import { parseSlotsParam } from "@/lib/slots";
-import { HouseholdProfileSchema, WaitlistSchema } from "./schema";
-import { addToWaitlist, saveHouseholdProfile } from "./queries";
+import { isServiceId } from "@/lib/services";
+import { parseSlotsParam, slotKey } from "@/lib/slots";
+import { HouseholdProfileSchema, HouseholdSlotsSchema, WaitlistSchema } from "./schema";
+import { addToWaitlist, getHouseholdProfile, saveHouseholdProfile, saveHouseholdSlots } from "./queries";
 
 export type FormState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string>; saved?: boolean };
 
@@ -40,6 +41,21 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
   const next = formData.get("next");
   if (typeof next === "string" && next.startsWith("/") && !next.startsWith("//")) redirect(next);
   return { saved: true };
+}
+
+/** The first step on Find a pro. The postcode comes from the profile unless the form asks for it (a Google sign-up has none). */
+export async function saveSlots(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireAuth("household");
+  const slots = parseSlotsParam(formData.getAll("slots").map(String));
+  const raw = { postcode: String(formData.get("postcode") ?? getHouseholdProfile(user.id)?.postcode ?? ""), slots: slots.map(slotKey).join(",") };
+  const parsed = HouseholdSlotsSchema.safeParse({ ...raw, slots });
+  if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw };
+  const postcode = normalisePostcode(parsed.data.postcode);
+  const district = postcode ? districtOf(postcode) : null;
+  if (!postcode || !district) return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: raw };
+  saveHouseholdSlots(user.id, { postcode, district, slots: parsed.data.slots });
+  const service = formData.get("service");
+  redirect(isServiceId(service) ? `/find?service=${service}` : "/find");
 }
 
 export async function joinWaitlist(_prev: FormState, formData: FormData): Promise<FormState> {
