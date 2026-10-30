@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   description:
     "Weekly and fortnightly home cleaning in south-west Birmingham, Sutton Coldfield and Solihull. £18.50 an hour, your cleaner keeps £14.50, no contract.",
   metadataBase: new URL(BRAND.url),
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

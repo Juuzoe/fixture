@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          // The demo is not for search engines yet; remove this and the robots settings in layout.tsx and robots.ts to launch.
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
