@@ -167,7 +167,7 @@ export default async function LandingPage() {
               return (
                 <li key={j.job}>
                   <Link
-                    href={`/sign-up?role=household&service=${s.id}`}
+                    href={`/find?service=${s.id}&hours=${j.hours}&frequency=${j.frequency}`}
                     className="flex h-full flex-col gap-4 rounded border border-border p-5 text-text no-underline transition-colors dur-fast hover:border-text hover:no-underline"
                   >
                     <ServiceIcon id={s.id} size={28} className="text-text-2" />
@@ -268,7 +268,7 @@ export default async function LandingPage() {
               See the pros who cover your district and are free then, with the price for your exact booking and their share of it. Read a profile and ask one.
             </Step>
             <Step n={3} title="They accept, you meet">
-              They answer within two days. Once accepted you both get each other’s number and agree the first visit. Regular slots are yours until either of you ends them.
+              They answer within two days. Once they accept, you both get each other’s number, and the first visit is your slot’s next window at least a day away. Regular slots are yours until either of you ends them.
             </Step>
           </ol>
         </div>

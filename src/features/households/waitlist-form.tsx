@@ -11,7 +11,7 @@ export function WaitlistForm({ postcode, email }: { postcode?: string; email?: s
   if (state.saved) {
     return (
       <Notice tone="ok" title={`Noted for ${state.values?.postcode}.`}>
-        One email when a cleaner who covers it joins. Nothing else.
+        One email when a pro who covers it joins. Nothing else.
       </Notice>
     );
   }

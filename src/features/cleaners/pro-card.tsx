@@ -21,6 +21,7 @@ export function ProCard({
   frequency,
   href,
   regulars,
+  name = match.cleaner.name,
 }: {
   match: Match;
   service: Service;
@@ -30,6 +31,8 @@ export function ProCard({
   href: string;
   /** Households with an accepted introduction to this pro, any service. */
   regulars?: number;
+  /** The full name, or first name and initial for someone not signed in. */
+  name?: string;
 }) {
   const c = match.cleaner;
   const first = c.name.split(" ")[0];
@@ -43,7 +46,7 @@ export function ProCard({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl">
                 <Link href={href} className="text-text no-underline hover:underline">
-                  {c.name}
+                  {name}
                 </Link>
               </h2>
               <Stamp title="ID, right to work, Basic DBS and liability insurance seen in person" />

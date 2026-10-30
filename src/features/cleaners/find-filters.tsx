@@ -16,6 +16,7 @@ export function FindFilters({
   frequency,
   maxRatePence,
   district,
+  postcode,
 }: {
   service: Service;
   slots: Slot[];
@@ -23,10 +24,13 @@ export function FindFilters({
   frequency: Frequency;
   maxRatePence?: number;
   district: string;
+  /** Someone not signed in searches by the postcode in the URL, so it goes along with every change. */
+  postcode?: string;
 }) {
   return (
     <form method="get" action="/find" className="flex flex-col gap-6">
       <input type="hidden" name="service" value={service.id} />
+      {postcode ? <input type="hidden" name="postcode" value={postcode} /> : null}
       <SlotGrid selected={slots} legend={`When, in ${district}?`} hint={`Only ${service.pros} free in a ticked window appear.`} compact />
       <Field label="Hours per visit">
         {(a) => (

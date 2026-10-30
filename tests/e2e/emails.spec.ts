@@ -25,7 +25,7 @@ async function signUp(page: Page, email: string) {
   await page.getByLabel("Postcode").fill("B15 2TT");
   await page.getByLabel("Password").fill("fixture-e2e-2026");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\?welcome=1/);
+  await expect(page).toHaveURL(/\/find\?welcome=1/);
 }
 
 test("a new account confirms its email from the link it was sent", async ({ page }) => {

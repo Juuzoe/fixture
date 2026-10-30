@@ -19,7 +19,7 @@ export function SiteHeader() {
             <ul className="absolute right-0 top-full z-dropdown mt-2 grid w-80 gap-1 rounded border border-border bg-surface p-2 shadow-raised">
               {SERVICES.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/sign-up?role=household&service=${s.id}`} className="flex items-center gap-3 rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
+                  <Link href={`/find?service=${s.id}`} className="flex items-center gap-3 rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
                     <ServiceIcon id={s.id} size={22} className="text-text-2" />
                     {s.name}
                   </Link>
@@ -46,7 +46,7 @@ export function SiteHeader() {
           </summary>
           <nav aria-label="Site" className="absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col gap-1 rounded border border-border bg-surface p-2 shadow-raised">
             {SERVICES.map((s) => (
-              <Link key={s.id} href={`/sign-up?role=household&service=${s.id}`} className="flex items-center gap-3 rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
+              <Link key={s.id} href={`/find?service=${s.id}`} className="flex items-center gap-3 rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
                 <ServiceIcon id={s.id} size={20} className="text-text-2" />
                 {s.name}
               </Link>

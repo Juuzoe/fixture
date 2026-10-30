@@ -57,6 +57,19 @@ export function saveHouseholdProfile(
   );
 }
 
+/** The first step on Find a pro: where and when, with the rest of the home left as it is. */
+export function saveHouseholdSlots(userId: string, data: { postcode: string; district: string; slots: Slot[] }): void {
+  run(
+    `INSERT INTO household_profiles (user_id, postcode, district, slots, updated_at) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET postcode = excluded.postcode, district = excluded.district, slots = excluded.slots, updated_at = excluded.updated_at`,
+    userId,
+    data.postcode,
+    data.district,
+    JSON.stringify(data.slots),
+    nowIso(),
+  );
+}
+
 export type HouseholdListRow = {
   id: string;
   name: string;

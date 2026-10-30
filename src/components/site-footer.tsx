@@ -21,7 +21,7 @@ export function SiteFooter() {
         <nav aria-label="Services" className="flex flex-col gap-2 text-text-2">
           <h2 className="text-base">Services</h2>
           {SERVICES.map((s) => (
-            <Link key={s.id} href={`/sign-up?role=household&service=${s.id}`}>
+            <Link key={s.id} href={`/find?service=${s.id}`}>
               {s.name}
             </Link>
           ))}

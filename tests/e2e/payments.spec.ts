@@ -90,10 +90,10 @@ test("a household books, saving and authenticating its card with the request", a
   await household.getByLabel("Postcode").fill("B15 2TT");
   await household.getByLabel("Password").fill("fixture-e2e-2026");
   await household.getByRole("button", { name: "Create account" }).click();
-  await expect(household).toHaveURL(/\/account\?welcome=1/);
+  await expect(household).toHaveURL(/\/find\?welcome=1/);
   await household.locator("label", { has: household.locator('input[name="slots"][value="2am"]') }).click();
-  await household.getByRole("button", { name: "Save changes" }).click();
-  await expect(household).toHaveURL(/\/find/);
+  await household.getByRole("button", { name: "See who is free" }).click();
+  await expect(household).toHaveURL(/\/find\?service=cleaning$/);
 
   const proId = row<{ id: string }>("SELECT id FROM users WHERE email = ?", PRO.email).id;
   await household.goto(`/pros/${proId}?service=cleaning`);

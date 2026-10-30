@@ -64,8 +64,8 @@ async function fillSignUp(page: Page, email: string) {
 }
 
 async function expectNotAdmin(page: Page) {
-  // An admin would have gone straight to /admin; everyone else lands on their account to finish setting up.
-  await expect(page).toHaveURL(/\/account\?welcome=1/);
+  // An admin would have gone straight to /admin; a household lands on Find a pro and a pro on their profile, to finish setting up.
+  await expect(page).toHaveURL(/\/(find|account)\?welcome=1/);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "This page is for the Fixture admin." })).toBeVisible();
 }
