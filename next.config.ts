@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
+  // The Vercel demo (deploy/README.md) ships its seeded database with every route, and the migrations the connection
+  // reads from disk when it opens. A server with the whole checkout, as on the VPS, needs neither.
+  ...(process.env.DATABASE_TEMPLATE ? { outputFileTracingIncludes: { "/**": [process.env.DATABASE_TEMPLATE, "src/server/db/migrations/*.sql"] } } : {}),
   experimental: {
     // The end-to-end server compiles from the source every run. A dev cache restored after the source changed with
     // no server running can leave next dev 16.4 reloading every page in a loop, failing the suite for nothing in the code.

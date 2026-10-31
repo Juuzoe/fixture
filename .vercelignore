@@ -1,0 +1,15 @@
+# What `vercel deploy` leaves behind when it uploads this checkout: Vercel installs and builds for itself, and the rest
+# is local working material. See deploy/README.md, "A demo on Vercel".
+.claude
+.next
+node_modules
+data
+docs
+research
+reports
+research_notes
+test-results
+playwright-report
+*.tsbuildinfo
+.env*
+!.env.example
