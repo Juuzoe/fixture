@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Stamp } from "@/components/stamp";
 import { LinkButton } from "@/components/button";
+import { Bone } from "@/components/skeleton";
 import { Tick } from "@/components/tick";
 import { formatPence } from "@/lib/money";
 import type { FeeQuote } from "@/lib/pricing";
@@ -39,17 +40,25 @@ export function ProCard({
   const others = c.services.filter((o) => o.id !== service.id).length;
   return (
     <div className="@container">
-      <article className="flex flex-col gap-5 rounded border border-border bg-surface p-5 @2xl:flex-row @2xl:items-start @2xl:gap-6">
-        <Avatar name={c.name} size="lg" />
+      <article className="flex flex-col gap-4 rounded border border-border bg-surface p-4 @md:p-5 @2xl:flex-row @2xl:items-start @2xl:gap-6">
+        {/* A column of its own when the card is wide; beside the name on a phone, where a row of its own costs a screen. */}
+        <span className="hidden @2xl:block">
+          <Avatar name={c.name} size="lg" />
+        </span>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl">
-                <Link href={href} className="text-text no-underline hover:underline">
-                  {name}
-                </Link>
-              </h2>
-              <Stamp title="ID, right to work, Basic DBS and liability insurance seen in person" />
+            <div className="flex items-center gap-3">
+              <span className="@2xl:hidden">
+                <Avatar name={c.name} />
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl">
+                  <Link href={href} className="text-text no-underline hover:underline">
+                    {name}
+                  </Link>
+                </h2>
+                <Stamp title="ID, right to work, Basic DBS and liability insurance seen in person" />
+              </div>
             </div>
             {c.headline ? <p className="text-text-2">&ldquo;{c.headline}&rdquo;</p> : null}
           </div>
@@ -90,6 +99,34 @@ export function ProCard({
           </LinkButton>
         </div>
       </article>
+    </div>
+  );
+}
+
+/** The card while the list loads: the same frame and columns, with blocks where the name, reasons and price go. */
+export function ProCardSkeleton() {
+  return (
+    <div className="@container">
+      <div className="flex flex-col gap-4 rounded border border-border bg-surface p-4 @md:p-5 @2xl:flex-row @2xl:items-start @2xl:gap-6">
+        <Bone shape="circle" className="hidden size-16 @2xl:block" />
+        <div className="flex flex-1 flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <Bone shape="circle" className="size-12 @2xl:hidden" />
+            <Bone className="h-6 w-40" />
+          </div>
+          <Bone className="h-4 w-3/4" />
+          <Bone className="h-4 w-1/2" />
+          <div className="flex gap-2">
+            <Bone shape="pill" className="h-6 w-16" />
+            <Bone shape="pill" className="h-6 w-16" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 border-t border-border pt-4 @2xl:w-60 @2xl:shrink-0 @2xl:border-l @2xl:border-t-0 @2xl:pl-6 @2xl:pt-0">
+          <Bone className="h-8 w-36" />
+          <Bone className="h-4 w-full" />
+          <Bone shape="pill" className="h-11 w-full" />
+        </div>
+      </div>
     </div>
   );
 }

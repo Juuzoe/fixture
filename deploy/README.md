@@ -80,6 +80,8 @@ NEXT_PUBLIC_APP_URL=https://<the project's vercel.app address>
 
 With no Stripe or Resend keys, payments run on the test double and emails only reach /admin/emails. The seeded accounts in `scripts/seed.ts` work there, the demo admin included, so anyone who can read the repository can sign in as it.
 
+Every page opens with a one-line test-version notice (`src/components/test-notice.tsx`), shown whenever `DATABASE_TEMPLATE` is set. Opened, it tells testers how to book as a household with the test cards, and gives the seeded pro's sign-in (`src/lib/demo.ts`) so they can answer requests, since a pro who signs up on the demo is never vetted.
+
 From the checkout, `npx vercel login` once, then `npx vercel deploy --prod`. `.vercelignore` keeps the local database and working folders out of the upload. `NEXT_PUBLIC_APP_URL` is read at build, so deploy again after changing it.
 
 ## Seeding a demo

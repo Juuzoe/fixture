@@ -164,6 +164,8 @@
 @utility control-h { height: var(--control-h); }
 @utility row-h { height: var(--row-h); }
 @utility cell-px { padding-inline: var(--cell-px); }
+/* A bar fixed to the bottom of a phone keeps clear of the home indicator where the browser reports one. */
+@utility safe-pb { padding-bottom: max(var(--sp-3), env(safe-area-inset-bottom)); }
 @utility gutter { padding-inline: var(--sp-4); @media (width >= 48rem) { padding-inline: var(--sp-5); } @media (width >= 64rem) { padding-inline: var(--sp-6); } }
 @utility dur-fast { transition-duration: var(--dur-fast); }
 @utility dur { transition-duration: var(--dur); }

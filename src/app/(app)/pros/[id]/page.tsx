@@ -19,7 +19,8 @@ import { formatPence } from "@/lib/money";
 import { cheapestFrequency, quoteFee } from "@/lib/pricing";
 import { IconChevronRight } from "@/components/icons";
 import { hoursOptions, parseServiceParam, prosTitle, rateFor, serviceById } from "@/lib/services";
-import { DAYS, parseSlotsParam, slotKey, slotLabel, WINDOWS, type Frequency } from "@/lib/slots";
+import { DAYS, frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotLabel, WINDOWS, type Frequency } from "@/lib/slots";
+import { StickyBar } from "@/components/sticky-bar";
 import { cardLabel, getHouseholdBilling } from "@/features/payments/queries";
 import { currentUser } from "@/server/auth/session";
 import { cardFormConfig } from "@/server/payments";
@@ -74,6 +75,10 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
   const here = `/pros/${cleaner.user_id}?service=${service.id}&hours=${hours}&frequency=${frequency}${slotsParam}`;
   const signUpHref = `/sign-up?role=household&service=${service.id}${keep}${slotsParam}&next=${encodeURIComponent(here)}`;
   const freeForYou = slotsFromUrl.filter((s) => cleaner.availability.some((a) => slotKey(a) === slotKey(s)));
+  // On a phone the booking panel is two to four screens down, under the profile: a bar at the bottom keeps the price
+  // and the way to book in reach. Only when there is a booking to make from here.
+  const canAsk = user?.role === "household" && !open && isHouseholdReady(profile) && coversYou;
+  const barHref = !user ? (district && !coversYou ? null : signUpHref) : canAsk ? "#book" : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -194,7 +199,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
           </section>
         </article>
 
-        <aside className="flex h-fit flex-col gap-6 rounded border border-border bg-surface p-6 lg:sticky lg:top-24">
+        <aside id="book" className="flex h-fit scroll-mt-24 flex-col gap-6 rounded border border-border bg-surface p-6 lg:sticky lg:top-24">
           {!user || user.role === "admin" || open || !isHouseholdReady(profile) || !coversYou ? <PriceSplit quote={quote} frequency={frequency} who={first} /> : null}
           {!user ? (
             district && !coversYou ? (
@@ -257,6 +262,23 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
           )}
         </aside>
       </div>
+      {barHref ? (
+        <>
+          {/* Room at the end of the page, so the bar never sits over its last lines. */}
+          <div aria-hidden className="h-20 lg:hidden" />
+          <StickyBar watch="book">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+              <p className="tnum leading-tight">
+                <strong className="text-lg">{formatPence(quote.totalPence)}</strong> a visit
+                <span className="block text-xs text-text-2">
+                  {hoursLabel(hours)}, {frequencyLabel(frequency)}
+                </span>
+              </p>
+              <LinkButton href={barHref}>{user ? `Book ${first}` : "Sign up to book"}</LinkButton>
+            </div>
+          </StickyBar>
+        </>
+      ) : null}
     </div>
   );
 }

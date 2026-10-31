@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Avatar } from "@/components/avatar";
 import { LinkButton } from "@/components/button";
 import { EmptyState, Notice } from "@/components/feedback";
-import { Status } from "@/components/status";
 import { getCleanerProfile, isCleanerComplete } from "@/features/cleaners";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households";
-import { listForCleaner, listForHousehold, type Introduction } from "@/features/introductions";
-import { relativeTime, formatDateTime } from "@/lib/dates";
+import { IntroductionCard, listForCleaner, listForHousehold } from "@/features/introductions";
 import { formatPence } from "@/lib/money";
-import { lockedQuote } from "@/lib/pricing";
-import { serviceById } from "@/lib/services";
-import { frequencyLabel, hoursLabel, slotLabel, slotShort } from "@/lib/slots";
+import { slotShort } from "@/lib/slots";
 import { getProPayouts } from "@/features/payments/queries";
 import { describeVisit, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
 import { ConfirmEmailNotice } from "@/features/auth";
@@ -72,7 +67,7 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Your pros</h2>
           {active.map((i) => (
-            <IntroCard key={i.id} intro={i} who={i.cleaner_name} />
+            <IntroductionCard key={i.id} intro={i} who={i.cleaner_name} />
           ))}
         </section>
       ) : null}
@@ -81,7 +76,7 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Waiting for an answer</h2>
           {open.map((i) => (
-            <IntroCard key={i.id} intro={i} who={i.cleaner_name} />
+            <IntroductionCard key={i.id} intro={i} who={i.cleaner_name} />
           ))}
         </section>
       ) : null}
@@ -170,7 +165,7 @@ function CleanerHome({ userId, name }: { userId: string; name: string }) {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl">Requests waiting for you</h2>
         {waiting.length ? (
-          waiting.map((i) => <IntroCard key={i.id} intro={i} who={i.household_name} />)
+          waiting.map((i) => <IntroductionCard key={i.id} intro={i} who={i.household_name} />)
         ) : (
           <EmptyState title="No requests yet.">
             Households see you once your profile is approved and your districts and availability are set. Requests land here, and you answer each one with accept or decline.
@@ -182,32 +177,10 @@ function CleanerHome({ userId, name }: { userId: string; name: string }) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Your regulars</h2>
           {active.map((i) => (
-            <IntroCard key={i.id} intro={i} who={i.household_name} />
+            <IntroductionCard key={i.id} intro={i} who={i.household_name} />
           ))}
         </section>
       ) : null}
     </div>
-  );
-}
-
-function IntroCard({ intro, who }: { intro: Introduction; who: string }) {
-  return (
-    <Link href={`/introductions/${intro.id}`} className="flex flex-col gap-3 rounded border border-border bg-surface p-4 text-text no-underline hover:border-border-strong hover:no-underline sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3">
-        <Avatar name={who} />
-        <div className="flex flex-col">
-          <span className="font-bold">{who}</span>
-          <span className="text-text-2">
-            {serviceById(intro.service).name}, {slotLabel({ day: intro.day, window: intro.window })}. {hoursLabel(intro.hours)}, {frequencyLabel(intro.frequency)}, <span className="tnum">{formatPence(lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours).totalPence)}</span> a visit.
-          </span>
-        </div>
-      </div>
-      <div className="flex items-center gap-3">
-        <span className="text-xs text-muted" title={formatDateTime(intro.created_at)}>
-          {relativeTime(intro.created_at)}
-        </span>
-        <Status kind={intro.status} />
-      </div>
-    </Link>
   );
 }

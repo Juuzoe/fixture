@@ -175,6 +175,9 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - The hero shows the product's own object: a cleaner tile rendered by the real component and scored by the real matcher, with example details and a caption saying so. Not a screenshot, not a fake UI of divs.
 - A dated price comparison on the landing page. The figures are the research's (agency pages, Housekeep's quote tool, lead-site pricing), with the check date printed, because a comparison without a date is a claim.
 - A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
+- On a phone, a pro's profile keeps the price and the way to book in a bar fixed to the bottom, which steps aside while the booking panel is on screen. Without it the panel is two to four screens down, under the profile. Border, no shadow, like the header.
+- Introductions are cards on a phone and a table from tablet width; seven columns do not fit 375px.
+- Loading states are laid out as the page they stand in for, in the avatar and chip grey (surface-3): surface-2 all but vanishes on white, and on a phone in daylight it does.
 
 ## Open
 - Rate bands: resolved 23 October 2026, guidance only.
