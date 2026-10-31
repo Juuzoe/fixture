@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 type Shape = "table" | "tiles" | "text" | "form" | "shell";
@@ -70,5 +71,25 @@ export function Skeleton({ shape, rows = 6, className }: { shape: Shape; rows?: 
 }
 
 function Block({ w, h = "h-4" }: { w: string; h?: string }) {
-  return <div className={cn("rounded bg-surface-2", w, h)} />;
+  return <Bone className={cn(w, h)} />;
+}
+
+/**
+ * The frame for a skeleton laid out as one particular page: it waits the same 200ms and announces loading the same
+ * way as the shapes above, so a page whose shape is its own does not have to fake one of them.
+ */
+export function SkeletonFrame({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("skeleton-in", className)} role="status" aria-label="Loading">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * One grey block, sized by the caller to the thing it stands in for: text and panels, an avatar, or a button. In the
+ * avatar and chip grey: the lighter surface-2 all but vanishes on white, and on a phone in daylight it does.
+ */
+export function Bone({ className, shape = "block" }: { className?: string; shape?: "block" | "circle" | "pill" }) {
+  return <div className={cn("bg-surface-3", shape === "block" ? "rounded" : "rounded-full", className)} />;
 }
