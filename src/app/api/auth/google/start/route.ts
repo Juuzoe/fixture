@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/features/auth/schema";
 import { authorizeUrl, GOOGLE_COOKIE, GOOGLE_STATE_TTL_SECONDS, googleEnabled, newAttempt } from "@/server/auth/google";
+import { parseSlotsParam, slotKey } from "@/lib/slots";
 import { isProduction } from "@/server/env";
 import { allow, clientKey } from "@/server/rate-limit";
 
@@ -11,7 +12,8 @@ export async function GET(req: NextRequest) {
   const next = safeNext(req.nextUrl.searchParams.get("next") ?? undefined, "");
   if (!allow("google-start", await clientKey(), 20, 15 * 60_000)) return NextResponse.redirect(new URL("/sign-in?google=busy", req.url));
 
-  const attempt = newAttempt(role === "household" || role === "cleaner" ? role : "", next);
+  const slots = parseSlotsParam(req.nextUrl.searchParams.get("slots") ?? undefined).slice(0, 6).map(slotKey).join(",");
+  const attempt = newAttempt(role === "household" || role === "cleaner" ? role : "", next, slots);
   const res = NextResponse.redirect(authorizeUrl(attempt));
   res.cookies.set(GOOGLE_COOKIE, JSON.stringify(attempt), {
     httpOnly: true,
