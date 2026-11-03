@@ -1,10 +1,11 @@
 import { IconBrandGoogle } from "@tabler/icons-react";
 
 /** A plain link, not a form: the whole exchange is redirects handled by the route. Rendered only when Google is configured. */
-export function GoogleButton({ role, next, label }: { role?: "household" | "cleaner"; next?: string; label: string }) {
+export function GoogleButton({ role, next, slots, label }: { role?: "household" | "cleaner"; next?: string; slots?: string; label: string }) {
   const params = new URLSearchParams();
   if (role) params.set("role", role);
   if (next) params.set("next", next);
+  if (slots) params.set("slots", slots);
   const query = params.size ? `?${params}` : "";
   return (
     <a

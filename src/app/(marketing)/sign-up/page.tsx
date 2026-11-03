@@ -51,7 +51,7 @@ async function Form({ searchParams }: Pick<PageProps<"/sign-up">, "searchParams"
         </Notice>
       ) : null}
       {role !== "cleaner" && postcode && district ? <Coverage postcode={postcode} district={district} service={service} booking={Boolean(next)} /> : null}
-      {googleEnabled() ? <GoogleSignUp role={role} next={role === "household" ? back : undefined} /> : null}
+      {googleEnabled() ? <GoogleSignUp role={role} next={role === "household" ? back : undefined} slots={slots || undefined} /> : null}
       <SignUpForm
         initialRole={role}
         service={service}
@@ -86,10 +86,10 @@ function Coverage({ postcode, district, service, booking }: { postcode: string; 
 }
 
 /** The role is chosen by which button is pressed, because Google's page cannot ask it. A known address signs in whichever is used. */
-function GoogleSignUp({ role, next }: { role?: "household" | "cleaner"; next?: string }) {
+function GoogleSignUp({ role, next, slots }: { role?: "household" | "cleaner"; next?: string; slots?: string }) {
   return (
     <div className="flex flex-col gap-3">
-      {role !== "cleaner" ? <GoogleButton role="household" next={next} label="Continue with Google, I need help at home" /> : null}
+      {role !== "cleaner" ? <GoogleButton role="household" next={next} slots={slots} label="Continue with Google, I need help at home" /> : null}
       {role !== "household" ? <GoogleButton role="cleaner" label="Continue with Google, I am a pro" /> : null}
       <OrDivider />
     </div>
