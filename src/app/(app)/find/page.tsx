@@ -49,7 +49,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
             Your account is made. Tick your windows and you see the {service.pros} who are free then. You can change them any time, here or on Your home.
           </Notice>
         ) : null}
-        <SlotsStep serviceId={service.id} pros={service.pros} district={profile?.district || undefined} />
+        <SlotsStep serviceId={service.id} pros={service.pros} district={profile?.district || undefined} saved={profile?.slots} />
       </div>
     );
   }
