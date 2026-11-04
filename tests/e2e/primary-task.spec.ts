@@ -17,14 +17,14 @@ test("a household finds a free cleaner, asks, and the cleaner accepts", async ({
   await page.getByLabel("Postcode").fill("b15 2tt");
   await page.getByLabel("Password").fill("fixture-e2e-2026");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\?welcome=1/);
+  await expect(page).toHaveURL(/\/find\?welcome=1/);
 
-  // Set a Tuesday-morning slot and save; the welcome flow sends us to /find.
+  // Find a pro asks for the windows first. Tick Tuesday mornings; the same page then shows the list.
   // The checkbox sits visually hidden behind its tile, so click the tile.
   await page.locator("label", { has: page.locator('input[name="slots"][value="2am"]') }).click();
   await expect(page.locator('input[name="slots"][value="2am"]')).toBeChecked();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page).toHaveURL(/\/find/);
+  await page.getByRole("button", { name: "See who is free" }).click();
+  await expect(page).toHaveURL(/\/find\?service=cleaning$/);
 
   // The ranked list shows the seeded B15 cleaner, who lives there and is free Tuesday mornings.
   await expect(page.getByRole("heading", { name: /Cleaners free for B15/ })).toBeVisible();
@@ -82,10 +82,10 @@ test("a household asks the same pro for a different service, a one-off deep clea
   await page.getByLabel("Password").fill("fixture-e2e-2026");
   await page.getByRole("button", { name: "Create account" }).click();
   // The service chosen on the landing page is carried through: after the slots, the list is for deep cleans.
-  await expect(page).toHaveURL(/\/account\?welcome=1&next=/);
+  await expect(page).toHaveURL(/\/find\?service=deep-clean&welcome=1/);
   await page.locator("label", { has: page.locator('input[name="slots"][value="2am"]') }).click();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page).toHaveURL(/\/find\?service=deep-clean/);
+  await page.getByRole("button", { name: "See who is free" }).click();
+  await expect(page).toHaveURL(/\/find\?service=deep-clean$/);
   await expect(page.getByRole("heading", { name: /Cleaners free for B15/ })).toBeVisible();
 
   // The seeded B15 cleaner does deep cleans at £16.50; five hours, one visit: £82.50 to her plus the fee.
@@ -105,9 +105,63 @@ test("a household asks the same pro for a different service, a one-off deep clea
   await expect(details.getByText("5 hours, one visit")).toBeVisible();
 });
 
+test("a visitor finds a free cleaner without an account, then signs up from the profile to book", async ({ page }) => {
+  // The landing search goes straight to the list, which asks for the windows first. No account yet.
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Your postcode" }).fill("b15 2tt");
+  await page.getByRole("button", { name: "Find a pro" }).click();
+  await expect(page).toHaveURL(/\/find\?service=cleaning&postcode=B15%202TT/);
+  await page.locator("label", { has: page.locator('input[name="slots"][value="2am"]') }).click();
+  await page.getByRole("button", { name: "See who is free" }).click();
+  await expect(page.getByRole("heading", { name: /Cleaners free for B15/ })).toBeVisible();
+
+  // Signed out, a pro is named by first name and initial. The landing page's example card has the same name and
+  // Cache Components keeps it mounted but hidden, so only visible cards count.
+  const tile = page.locator("article").filter({ hasText: "Agnieszka N.", visible: true }).first();
+  await expect(tile).toContainText("Lives in B15");
+  await expect(page.getByText("Agnieszka Nowak")).toHaveCount(0);
+  await tile.getByRole("link", { name: "See profile and ask" }).click();
+  await expect(page.getByRole("heading", { name: "Agnieszka N." })).toBeVisible();
+  await page.getByRole("link", { name: "Create an account to book" }).click();
+
+  // Sign-up already has the postcode, and brings the new account back to the profile with the windows searched.
+  await expect(page.getByRole("textbox", { name: "Postcode" })).toHaveValue("B15 2TT");
+  await page.getByLabel("Your name").fill("Gil Testwood");
+  await page.getByLabel("Email").fill(`e2e.browse.${Date.now()}@fixture.local`);
+  await page.getByLabel("Mobile number").fill("07700 900126");
+  await page.getByLabel("Password").fill("fixture-e2e-2026");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/pros\/[a-z0-9]+\?.*welcome=1/);
+  await expect(page.getByRole("heading", { name: "Agnieszka Nowak" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Tuesday mornings, 8 to 12/ })).toBeChecked();
+  await page.getByRole("button", { name: "Book with obligation to pay" }).click();
+  await expect(page).toHaveURL(/\/introductions\/[a-z0-9]+\?sent=1/);
+});
+
+test("windows ticked in the filters carry through to the ask form", async ({ page }) => {
+  await page.goto("/sign-up?role=household");
+  await page.getByLabel("Your name").fill("Fen Testwood");
+  await page.getByLabel("Email").fill(`e2e.filters.${Date.now()}@fixture.local`);
+  await page.getByLabel("Mobile number").fill("07700 900125");
+  await page.getByLabel("Postcode").fill("B15 2TT");
+  await page.getByLabel("Password").fill("fixture-e2e-2026");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/find\?welcome=1/);
+
+  // The usual window is Thursday mornings; the filters then look at Tuesday mornings, when the seeded B15 cleaner is free.
+  await page.locator("label", { has: page.locator('input[name="slots"][value="4am"]') }).click();
+  await page.getByRole("button", { name: "See who is free" }).click();
+  await expect(page).toHaveURL(/\/find\?service=cleaning$/);
+  await page.goto("/find?service=cleaning&slots=2am");
+  await page.locator("article", { hasText: "Agnieszka Nowak" }).first().getByRole("link", { name: "See profile and ask" }).click();
+  await expect(page).toHaveURL(/slots=2am/);
+  await expect(page.getByRole("radio", { name: /Tuesday mornings, 8 to 12/ })).toBeChecked();
+});
+
 test("a signed-out visitor is sent to sign in and comes back", async ({ page }) => {
-  await page.goto("/find");
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Ffind/);
+  // Find a pro and the profiles are open to look at; everything that belongs to an account is not.
+  await page.goto("/introductions");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fintroductions/);
 });
 
 test("the states page renders every primitive", async ({ page }) => {

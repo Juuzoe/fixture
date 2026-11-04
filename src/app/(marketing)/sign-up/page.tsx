@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { GoogleButton, OrDivider, SignUpForm } from "@/features/auth";
+import { GoogleButton, OrDivider, safeNext, SignUpForm } from "@/features/auth";
+import { WaitlistForm } from "@/features/households/waitlist-form";
 import { Notice } from "@/components/feedback";
 import { googleEnabled } from "@/server/auth/google";
+import { currentUser } from "@/server/auth/session";
 import { Skeleton } from "@/components/skeleton";
-import { isServiceId } from "@/lib/services";
+import { districtLabel, isLaunchDistrict } from "@/lib/districts";
+import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { isServiceId, serviceById, type ServiceId } from "@/lib/services";
+import { parseSlotsParam, slotKey } from "@/lib/slots";
 
 export const metadata: Metadata = { title: "Create an account" };
 
@@ -26,7 +32,17 @@ async function Form({ searchParams }: Pick<PageProps<"/sign-up">, "searchParams"
   const sp = await searchParams;
   const role = sp.role === "cleaner" ? "cleaner" : sp.role === "household" ? "household" : undefined;
   const service = isServiceId(sp.service) ? sp.service : undefined;
-  const postcode = typeof sp.postcode === "string" ? sp.postcode.slice(0, 10) : undefined;
+  // A household booking a pro it found while signed out comes back to that profile, with the windows it searched.
+  const next = typeof sp.next === "string" && sp.next.startsWith("/pros/") ? safeNext(sp.next, "") : "";
+  const slots = parseSlotsParam(sp.slots).map(slotKey).join(",");
+  // Someone already signed in has no account to make: a household goes on to what it came for.
+  const user = await currentUser();
+  if (user) redirect(user.role === "household" ? next || (service ? `/find?service=${service}` : "/home") : "/home");
+
+  const typed = typeof sp.postcode === "string" ? sp.postcode.slice(0, 10) : undefined;
+  const postcode = typed ? normalisePostcode(typed) : null;
+  const district = postcode ? districtOf(postcode) : null;
+  const back = next || (service ? `/find?service=${service}` : "/find");
   return (
     <div className="flex flex-col gap-6">
       {sp.google === "noaccount" ? (
@@ -34,17 +50,46 @@ async function Form({ searchParams }: Pick<PageProps<"/sign-up">, "searchParams"
           Pick household or pro below and continue with Google again, or fill in the form.
         </Notice>
       ) : null}
-      {googleEnabled() ? <GoogleSignUp role={role} /> : null}
-      <SignUpForm initialRole={role} service={service} initialPostcode={postcode} />
+      {role !== "cleaner" && postcode && district ? <Coverage postcode={postcode} district={district} service={service} booking={Boolean(next)} /> : null}
+      {googleEnabled() ? <GoogleSignUp role={role} next={role === "household" ? back : undefined} slots={slots || undefined} /> : null}
+      <SignUpForm
+        initialRole={role}
+        service={service}
+        initialPostcode={postcode ?? typed}
+        signInHref={role === "cleaner" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(back)}`}
+        next={next || undefined}
+        slots={slots || undefined}
+      />
     </div>
   );
 }
 
+/** The postcode check from the landing page, answered again here: it is what the household came to find out. */
+function Coverage({ postcode, district, service, booking }: { postcode: string; district: string; service?: ServiceId; booking: boolean }) {
+  if (isLaunchDistrict(district)) {
+    return (
+      <Notice tone="ok" title={`${districtLabel(district)} is covered.`}>
+        {booking
+          ? "Create your account and you come straight back to the profile to pick the slot and book."
+          : `Create your account, then tick when the work could happen. The ${service ? serviceById(service).pros : "pros"} free then are on the next page.`}
+      </Notice>
+    );
+  }
+  return (
+    <Notice tone="warn" title={`${district} is not covered yet.`}>
+      <div className="flex flex-col gap-3">
+        <p>We add districts as pros join them. Leave your email and we tell you the day {district} opens.</p>
+        <WaitlistForm postcode={postcode} />
+      </div>
+    </Notice>
+  );
+}
+
 /** The role is chosen by which button is pressed, because Google's page cannot ask it. A known address signs in whichever is used. */
-function GoogleSignUp({ role }: { role?: "household" | "cleaner" }) {
+function GoogleSignUp({ role, next, slots }: { role?: "household" | "cleaner"; next?: string; slots?: string }) {
   return (
     <div className="flex flex-col gap-3">
-      {role !== "cleaner" ? <GoogleButton role="household" label="Continue with Google, I need help at home" /> : null}
+      {role !== "cleaner" ? <GoogleButton role="household" next={next} slots={slots} label="Continue with Google, I need help at home" /> : null}
       {role !== "household" ? <GoogleButton role="cleaner" label="Continue with Google, I am a pro" /> : null}
       <OrDivider />
     </div>

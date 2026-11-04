@@ -1,6 +1,6 @@
 // No "server-only" here on purpose: scripts/seed.ts imports this module directly under Node.
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { migrate } from "./migrate.ts";
 
@@ -13,6 +13,10 @@ export function db(): DatabaseSync {
   if (g.__fixtureDb) return g.__fixtureDb;
   const path = resolve(/* turbopackIgnore: true */ process.env.DATABASE_PATH ?? "./data/app.db");
   mkdirSync(dirname(path), { recursive: true });
+  // A host with no lasting disk (the Vercel demo, deploy/README.md) starts each server from the database seeded at build.
+  // The build itself seeds the template in place, so a template that is this file is left alone.
+  const template = process.env.DATABASE_TEMPLATE ? resolve(/* turbopackIgnore: true */ process.env.DATABASE_TEMPLATE) : null;
+  if (template && template !== path && !existsSync(path)) copyFileSync(template, path);
   const conn = new DatabaseSync(path);
   conn.exec("PRAGMA journal_mode = WAL");
   conn.exec("PRAGMA foreign_keys = ON");

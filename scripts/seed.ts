@@ -2,7 +2,7 @@
 // a waitlist, one admin and two test accounts.
 // Run: npm run seed            (refuses if users exist)
 //      npm run seed -- --reset (deletes the database file first)
-// Test credentials live here and nowhere else.
+// Test credentials live here, except the pro's, which the Vercel demo shows testers (src/lib/demo.ts).
 import { existsSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { db, one, run, transaction } from "../src/server/db/connection.ts";
@@ -11,6 +11,7 @@ import { newId } from "../src/lib/ids.ts";
 import { LAUNCH_DISTRICTS } from "../src/lib/districts.ts";
 import { quoteFee } from "../src/lib/pricing.ts";
 import { SEED_POSTS } from "./seed-posts.ts";
+import { DEMO_PRO } from "../src/lib/demo.ts";
 import { hoursOptions, isUsualRate, rateOptions, serviceById, type ServiceId, type ServiceOffer } from "../src/lib/services.ts";
 import { slotKey, type Slot } from "../src/lib/slots.ts";
 
@@ -21,7 +22,7 @@ const TEST = {
   // A demo admin only. On a real server the admin is made with npm run admin:create.
   admin: { email: "admin@fixture.local", password: "fixture-admin-2026", name: "Fixture admin" },
   household: { email: "priya@fixture.local", password: "fixture-household-2026", name: "Priya Chauhan" },
-  cleaner: { email: "agnieszka@fixture.local", password: "fixture-cleaner-2026", name: "Agnieszka Nowak" },
+  cleaner: DEMO_PRO,
 };
 
 // Deterministic so a reseed produces the same pilot.

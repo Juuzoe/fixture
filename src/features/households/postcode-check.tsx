@@ -35,9 +35,9 @@ export function PostcodeCheck() {
         {result.kind === "covered" ? (
           <Notice tone="ok" title={`${districtLabel(result.district)} is covered.`}>
             <div className="flex flex-col gap-3">
-              <p>Create a household account, tick when the clean could happen, and see who is free.</p>
+              <p>Tick when the work could happen and see who is free. No account needed to look.</p>
               <div>
-                <LinkButton href={`/sign-up?role=household&postcode=${encodeURIComponent(result.postcode)}`}>See who is free in {result.district}</LinkButton>
+                <LinkButton href={`/find?postcode=${encodeURIComponent(result.postcode)}`}>See who is free in {result.district}</LinkButton>
               </div>
             </div>
           </Notice>
@@ -45,7 +45,7 @@ export function PostcodeCheck() {
         {result.kind === "not-yet" ? (
           <Notice tone="warn" title={`${result.district} is not covered yet.`}>
             <div className="flex flex-col gap-3">
-              <p>We add districts as cleaners join them. Leave your email and we tell you the day {result.district} opens.</p>
+              <p>We add districts as pros join them. Leave your email and we tell you the day {result.district} opens.</p>
               <WaitlistForm postcode={result.postcode} />
             </div>
           </Notice>

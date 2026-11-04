@@ -18,15 +18,15 @@ export function SiteFooter() {
             Vetted
           </Stamp>
         </div>
-        <nav aria-label="Services" className="flex flex-col gap-2 text-text-2">
+        <nav aria-label="Services" className="flex flex-col text-text-2 md:gap-2 [&>a]:py-2 md:[&>a]:py-0">
           <h2 className="text-base">Services</h2>
           {SERVICES.map((s) => (
-            <Link key={s.id} href={`/sign-up?role=household&service=${s.id}`}>
+            <Link key={s.id} href={`/find?service=${s.id}`}>
               {s.name}
             </Link>
           ))}
         </nav>
-        <nav aria-label="Households" className="flex flex-col gap-2 text-text-2">
+        <nav aria-label="Households" className="flex flex-col text-text-2 md:gap-2 [&>a]:py-2 md:[&>a]:py-0">
           <h2 className="text-base">Households</h2>
           <Link href="/#how-it-works">How it works</Link>
           <Link href="/#prices">Prices</Link>
@@ -36,7 +36,7 @@ export function SiteFooter() {
           <Link href="/sign-up?role=household">Sign up</Link>
           <Link href="/sign-in">Sign in</Link>
         </nav>
-        <nav aria-label="Pros and Fixture" className="flex flex-col gap-2 text-text-2">
+        <nav aria-label="Pros and Fixture" className="flex flex-col text-text-2 md:gap-2 [&>a]:py-2 md:[&>a]:py-0">
           <h2 className="text-base">Pros</h2>
           <Link href="/for-pros">Join as a pro</Link>
           <Link href="/sign-up?role=cleaner">Create a pro account</Link>

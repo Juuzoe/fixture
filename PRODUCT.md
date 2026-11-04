@@ -36,14 +36,14 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 |---|---|---|---|
 | / | Make a household in a covered district type its postcode | Check my postcode | n/a (static) |
 | /for-pros | Make a self-employed pro apply | Join as a pro | n/a (static) |
-| /sign-up | Create a household or cleaner account | Create account | n/a |
+| /sign-up | Create a household or cleaner account; a household arriving from the landing search sees whether its postcode is covered, with the waitlist if not | Create account | n/a |
 | /sign-in | Get back in | Sign in | n/a |
 | /forgot-password, /reset-password | Get a forgotten account back by an emailed link | Send the link / Set the new password | "This link has expired or was already used." |
 | /verify-email | Confirm the address a new account gave, from its emailed link | Confirm my email | "This link has expired or was already used." |
 | /home (household) | Show where their introductions stand and push them to /find if they have none | Find a cleaner | "You have not asked anyone yet. Pick a slot and see who is free." |
 | /home (cleaner) | Show requests waiting for an answer and their vetting status | Accept / Decline per request | "No requests yet. Households see you once your profile is approved and your districts and availability are set." |
-| /find | Rank approved cleaners who cover the district and are free in the slot, with the weekly price | Ask for an introduction | "No cleaner covers B45 on Tuesday mornings yet. Try another window, or leave your details and we will tell you when one joins." |
-| /pros/[id] | Let a household decide on one pro, for one of their services | Book with obligation to pay | n/a (404 if not approved) |
+| /find | Ask for the windows (and the postcode, when signed out or after Google sign-up), then rank approved pros who cover the district and are free in the slot, with the price for that booking. Open without an account | Ask for an introduction | "No cleaner covers B45 on Tuesday mornings yet. Try another window, or leave your details and we will tell you when one joins." |
+| /pros/[id] | Let a household decide on one pro, for one of their services. Open without an account | Book with obligation to pay; signed out, Create an account to book | n/a (404 if not approved) |
 | /introductions | List every introduction for this account by status | Open one | per role, above |
 | /introductions/[id] | Show one introduction and the next action for this side | Accept / Decline / Withdraw / End | n/a |
 | /account (household) | Keep the home details, preferred slots and the payment card current | Save changes | "No card saved yet." |
@@ -71,6 +71,12 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 - Rate bands: guidance only. Pros may set any rate; the usual range is shown beside the control.
 - DBS: the pro pays for their own Basic DBS. Consequence: the free DWP Find a Job listing is likely refused (it rejects roles where the jobseeker pays costs).
 - Late cancellation by a household, under 24 hours: half the visit price, all to the pro, no Fixture fee. Cancellation by a pro: the household is not charged; Fixture finds cover as soon as it can, and pros who take cover visits are ranked higher for a while. Built with the Stripe flow, which brings per-visit records.
+
+## Looking before an account, 30 October 2026
+- /find and /pros/[id] are open to someone not signed in. Their search is the URL (service, postcode, windows, hours, how often); nothing is saved until they book.
+- The account is made at booking: Create an account to book on a profile goes through sign-up with the postcode filled in, saves the windows searched as the household's, and comes back to the profile with the ask form.
+- Signed out, a pro is shown by first name and initial (Agnieszka N.), as on the landing page; the full name once signed in. Phone numbers stay hidden until an introduction is accepted, as before.
+- Both pages carry noindex whatever robots.txt allows: each list is one search, and it names the people free on it.
 
 ## Payments, as built (24 October 2026, Stripe test mode)
 - Stripe Connect with Express accounts. Each visit is a destination charge on Fixture's account on behalf of the pro (`on_behalf_of`), so the pro is the merchant the household sees and Fixture the disclosed agent. Stripe's fees come out of Fixture's balance, never the pro's.

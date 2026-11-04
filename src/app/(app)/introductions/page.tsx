@@ -5,7 +5,7 @@ import { LinkButton } from "@/components/button";
 import { EmptyState, NoMatches } from "@/components/feedback";
 import { Status } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
-import { listForCleaner, listForHousehold, type Introduction } from "@/features/introductions";
+import { IntroductionCard, listForCleaner, listForHousehold, type Introduction } from "@/features/introductions";
 import { formatDateTime, relativeTime } from "@/lib/dates";
 import { serviceById } from "@/lib/services";
 import { formatPence } from "@/lib/money";
@@ -45,14 +45,25 @@ export default async function IntroductionsPage({ searchParams }: PageProps<"/in
             key={f.key}
             href={f.key ? `/introductions?status=${f.key}` : "/introductions"}
             aria-current={filter === f.key ? "page" : undefined}
-            className={`rounded border px-3 py-1 no-underline hover:no-underline ${filter === f.key ? "border-text bg-accent-tint font-bold text-text" : "border-border-strong text-text hover:bg-surface-2"}`}
+            className={`inline-flex min-h-10 items-center rounded border px-3 no-underline hover:no-underline ${filter === f.key ? "border-text bg-accent-tint font-bold text-text" : "border-border-strong text-text hover:bg-surface-2"}`}
           >
             {f.label}
           </Link>
         ))}
       </nav>
 
+      {/* Seven columns do not fit a phone: there the rows are cards, as on Home, and the table starts at tablet width. */}
+      {rows.length ? (
+        <ul className="flex flex-col gap-3 md:hidden" aria-label={isCleaner ? "Requests" : "Introductions"}>
+          {rows.map((i) => (
+            <li key={i.id}>
+              <IntroductionCard intro={i} who={isCleaner ? i.household_name : i.cleaner_name} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Table
+        className="hidden md:block"
         status={rows.length ? "ready" : "empty"}
         loading={null}
         error={null}

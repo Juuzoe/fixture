@@ -58,7 +58,7 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
           </div>
         </header>
 
-        {sp.sent ? <Notice tone="ok" title={`Sent to ${intro.cleaner_name}.`}>They answer within two days. You will see it here and on your home.</Notice> : null}
+        {sp.sent ? <Notice tone="ok" title={`Sent to ${intro.cleaner_name}.`}>They answer within two days. We email you as soon as they do, and it shows here and on your home.</Notice> : null}
         {sp.accepted ? <Notice tone="ok" title="Accepted.">Numbers are now shown on both sides. Agree the first visit by text or a call.</Notice> : null}
         {sp.declined ? <Notice tone="info" title="Declined.">The household can ask someone else straight away.</Notice> : null}
         {sp.withdrawn ? <Notice tone="info" title="Withdrawn.">The pro has been told it is no longer needed.</Notice> : null}

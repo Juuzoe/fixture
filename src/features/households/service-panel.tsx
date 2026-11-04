@@ -69,7 +69,7 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
             ))}
           </ul>
           <div>
-            <LinkButton href={`/sign-up?role=household&service=${s.id}`}>See {s.pros} near you</LinkButton>
+            <LinkButton href={`/find?service=${s.id}`}>See {s.pros} near you</LinkButton>
           </div>
         </div>
         <div className="flex flex-col gap-4">
