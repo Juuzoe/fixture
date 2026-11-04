@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start -p ${PORT:-3200}",
+    "start": "next start -H 127.0.0.1 -p ${PORT:-3200}",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test --experimental-strip-types \"src/**/*.test.ts\"",
