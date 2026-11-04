@@ -4,11 +4,16 @@ Fixture is a Next.js 16 app with a SQLite database in one file. It fits the serv
 
 Needs Node 22.13 or later on the server (for `node:sqlite`).
 
+Live on the VPS at 169.58.202.198 as `fixture.169-58-202-198.sslip.io`, port 3200, since 4 November 2026.
+
 ## First time
 
 ```
-ssh vps new-app fixture <domain> 3200 --health /api/health --build "npm ci && npm run build" --start "npm start"
+ssh vps new-app fixture <domain> 3200 --health /api/health --build "npm ci --include=dev && npm run build" --start "npm start"
+ssh vps install -d -m 700 -o fixture -g fixture /var/lib/fixture
 ```
+
+The build runs with `NODE_ENV=production`, under which `npm ci` leaves out the devDependencies the build needs (Tailwind, TypeScript), hence `--include=dev`. The data folder is made by hand because the build opens the database to prerender pages, before the service has ever started and made it. `npm start` listens on 127.0.0.1 only: the service's sandbox cannot list network interfaces, which `next start` otherwise does to print a network address.
 
 Then the deploy key and clone as the kit's README describes, and the settings:
 
