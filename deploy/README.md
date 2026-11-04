@@ -66,6 +66,24 @@ ssh vps app-release fixture
 
 `/var/lib/fixture/app.db` is inside the nightly `app-backup`. SQLite runs in WAL mode; the `-wal` file next to it is part of the database until a checkpoint, so restore both or run `PRAGMA wal_checkpoint` before copying by hand.
 
+## A demo on Vercel
+
+Vercel keeps no disk between servers, so there Fixture runs as a demo that resets, not as the pilot. The build (`vercel.json`) seeds a database, folds it into one file with `scripts/demo-db.ts` and ships it with every route; each server copies it to `/tmp` when it starts and works on its copy. Sign-ups and bookings last only as long as that server, and two servers do not see each other's. The payment round runs only while a server is up. Anything real goes on the VPS, above.
+
+The project's Production settings:
+
+```
+DATABASE_PATH=/tmp/fixture.db
+DATABASE_TEMPLATE=data/demo.db
+NEXT_PUBLIC_APP_URL=https://<the project's vercel.app address>
+```
+
+With no Stripe or Resend keys, payments run on the test double and emails only reach /admin/emails. The seeded accounts in `scripts/seed.ts` work there, the demo admin included, so anyone who can read the repository can sign in as it.
+
+Every page opens with a one-line test-version notice (`src/components/test-notice.tsx`), shown whenever `DATABASE_TEMPLATE` is set. Opened, it tells testers how to book as a household with the test cards, and gives the seeded pro's sign-in (`src/lib/demo.ts`) so they can answer requests, since a pro who signs up on the demo is never vetted.
+
+From the checkout, `npx vercel login` once, then `npx vercel deploy --prod`. `.vercelignore` keeps the local database and working folders out of the upload. `NEXT_PUBLIC_APP_URL` is read at build, so deploy again after changing it.
+
 ## Seeding a demo
 
 Never on production. Locally:

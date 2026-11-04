@@ -87,7 +87,7 @@ export default function PrivacyPage() {
 
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">4. Who sees it</h2>
-        <p>A household sees a cleaner&rsquo;s name, headline, description, districts, free windows, rate and whether they hold the documents. A cleaner sees a household&rsquo;s name, district, home details and notes when asked for an introduction, and the postcode, address line and phone number only once they accept. The person running {BRAND.name} sees everything in order to vet, match and handle payments.</p>
+        <p>Anyone looking for help on the site, with or without an account, sees a pro&rsquo;s first name and the initial of their surname, headline, description, districts, free windows, rate and whether they hold the documents; a signed-in household also sees the full name. Those pages are kept out of search engines. A cleaner sees a household&rsquo;s name, district, home details and notes when asked for an introduction, and the postcode, address line and phone number only once they accept. The person running {BRAND.name} sees everything in order to vet, match and handle payments.</p>
         <p>We share data with: HMRC, as required by law; our payment provider, Stripe, which holds and charges cards and pays pros out; and our hosting provider, on whose server the service runs <ToConfirm>Contabo, server location</ToConfirm>. We do not sell personal data and we do not share it with advertisers. Data stays in the UK or the EEA. <ToConfirm>confirm server region; if outside the UK/EEA, add the transfer safeguard.</ToConfirm></p>
       </section>
 

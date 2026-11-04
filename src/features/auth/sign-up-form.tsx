@@ -9,7 +9,24 @@ import { ChoiceTile, Field, Input, Legend } from "@/components/field";
 import { serviceById, type ServiceId } from "@/lib/services";
 import { signUp, type AuthState } from "./actions";
 
-export function SignUpForm({ initialRole, service, initialPostcode }: { initialRole?: "household" | "cleaner"; service?: ServiceId; initialPostcode?: string }) {
+export function SignUpForm({
+  initialRole,
+  service,
+  initialPostcode,
+  signInHref = "/sign-in",
+  next,
+  slots,
+}: {
+  initialRole?: "household" | "cleaner";
+  service?: ServiceId;
+  initialPostcode?: string;
+  /** Carries where they were heading, so signing in instead lands in the same place. */
+  signInHref?: string;
+  /** The pro profile a household was booking from, to go back to once the account is made. */
+  next?: string;
+  /** The windows a household searched before signing up, as "2am,4am": they become its own. */
+  slots?: string;
+}) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
   useFocusFirstError(state.fieldErrors);
   const [role, setRole] = useState<"household" | "cleaner">((state.values?.role as "household" | "cleaner") || initialRole || "household");
@@ -17,6 +34,8 @@ export function SignUpForm({ initialRole, service, initialPostcode }: { initialR
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
       {service ? <input type="hidden" name="service" value={service} /> : null}
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {slots ? <input type="hidden" name="slots" value={slots} /> : null}
       {state.error ? <InlineError what={state.error} /> : null}
       <fieldset className="flex flex-col gap-3">
         <Legend>Which are you?</Legend>
@@ -52,7 +71,7 @@ export function SignUpForm({ initialRole, service, initialPostcode }: { initialR
         <Button type="submit" loading={pending}>
           Create account
         </Button>
-        <Link href="/sign-in">I already have one</Link>
+        <Link href={signInHref}>I already have one</Link>
       </div>
       <p className="text-xs text-muted">
         By creating an account you agree to the <Link href="/terms">terms</Link> and the <Link href="/privacy">privacy notice</Link>.

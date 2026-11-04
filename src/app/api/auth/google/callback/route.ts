@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNext } from "@/features/auth/schema";
+import { safeNext, welcomePath } from "@/features/auth/schema";
 import { exchangeCode, GOOGLE_COOKIE, googleEnabled, type GoogleAttempt } from "@/server/auth/google";
+import { parseSlotsParam } from "@/lib/slots";
 import { createSession } from "@/server/auth/session";
 import { claimByProvider, createUser, findUserByEmail, markEmailVerified, NO_PASSWORD } from "@/server/auth/users";
 
@@ -37,12 +38,20 @@ export async function GET(req: NextRequest) {
     claimByProvider(user.id);
   } else {
     if (attempt.role !== "household" && attempt.role !== "cleaner") return back("/sign-up?google=noaccount");
-    user = createUser({ email: profile.email, passwordHash: NO_PASSWORD, role: attempt.role, name: profile.name, phone: "" });
+    // The windows searched before signing up become the household's, as with the form. The postcode is still asked for.
+    const slots = parseSlotsParam(attempt.slots).slice(0, 6);
+    user = createUser({
+      email: profile.email,
+      passwordHash: NO_PASSWORD,
+      role: attempt.role,
+      name: profile.name,
+      phone: "",
+      household: attempt.role === "household" && slots.length ? { postcode: "", district: "", slots } : undefined,
+    });
     markEmailVerified(user.id);
-    // A new account still needs its postcode or its profile, which the account page asks for.
+    // A new account still needs its postcode, which the list asks for first, or its profile.
     await createSession(user.id);
-    const res = back(`/account?welcome=1${attempt.next ? `&next=${encodeURIComponent(attempt.next)}` : ""}`);
-    return res;
+    return back(welcomePath(attempt.role, attempt.next || undefined));
   }
   await createSession(user.id);
   return back(safeNext(attempt.next, "/home"));

@@ -42,3 +42,13 @@ export function safeNext(next: string | undefined, fallback = "/home"): string {
   if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
   return next;
 }
+
+/**
+ * Where a new account lands. A household goes back to the pro it was about to book, or to the list it came for, which
+ * asks for its windows before showing anyone; a pro goes to the profile it has to fill in before it can be vetted.
+ */
+export function welcomePath(role: "household" | "cleaner", next?: string): string {
+  if (role === "cleaner") return `/account?welcome=1${next ? `&next=${encodeURIComponent(next)}` : ""}`;
+  const back = next?.startsWith("/find") || next?.startsWith("/pros/") ? safeNext(next, "/find") : "/find";
+  return `${back}${back.includes("?") ? "&" : "?"}welcome=1`;
+}

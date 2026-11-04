@@ -7,12 +7,13 @@ import { createSession, destroySession, getSession, requireAuth } from "@/server
 import { createUser, findUserByEmail } from "@/server/auth/users";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { parseSlotsParam, type Slot } from "@/lib/slots";
 import { issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
 import { sendEmail } from "@/server/mail/send";
 import { confirmEmailEmail, passwordResetEmail } from "@/server/mail/templates";
 import { issueVerifyToken, redeemVerifyToken, VERIFY_TTL_MINUTES } from "@/server/auth/verify";
 import { BRAND } from "@/lib/brand";
-import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema } from "./schema";
+import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema, welcomePath } from "./schema";
 
 export type AuthState = {
   error?: string;
@@ -77,14 +78,16 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     return { fieldErrors: { email: "There is already an account with this email. Sign in instead." }, values: echo };
   }
 
-  let household: { postcode: string; district: string } | undefined;
+  let household: { postcode: string; district: string; slots: Slot[] } | undefined;
   if (parsed.data.role === "household") {
     const postcode = normalisePostcode(parsed.data.postcode ?? "");
     const district = postcode ? districtOf(postcode) : null;
     if (!postcode || !district) {
       return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: echo };
     }
-    household = { postcode, district };
+    // The windows searched before signing up become the household's, so the booking it came for can go ahead.
+    // Six at most, as Your home allows.
+    household = { postcode, district, slots: parseSlotsParam(String(formData.get("slots") ?? "")).slice(0, 6) };
   }
 
   // Sign-up only ever makes the role the form asked for. Admins are made on the server with `npm run admin:create`,
@@ -100,10 +103,11 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   });
   await createSession(user.id);
   await sendConfirmLink(user);
-  // A household that started from a service on the landing page lands on that service's list after its slots.
+  // A household goes back to the pro it was booking, or on to the list for the service it started from.
+  const next = formData.get("next");
   const service = formData.get("service");
-  const then = role === "household" && isServiceId(service) ? `&next=${encodeURIComponent(`/find?service=${service}`)}` : "";
-  redirect(`/account?welcome=1${then}`);
+  const back = typeof next === "string" && next ? next : isServiceId(service) ? `/find?service=${service}` : undefined;
+  redirect(welcomePath(role, role === "household" ? back : undefined));
 }
 
 /** Sends a link that confirms the address. False when one went out in the last minute. */

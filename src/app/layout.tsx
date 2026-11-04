@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
+import { TestNotice } from "@/components/test-notice";
 import { BRAND } from "@/lib/brand";
 import { THEME_COLOR } from "@/styles/theme";
 
@@ -11,10 +12,11 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
-  title: { default: `${BRAND.name}: a vetted cleaner, every week, in Birmingham`, template: `%s · ${BRAND.name}` },
+  title: { default: `${BRAND.name}: cleaners and handymen, checked in person, in Birmingham`, template: `%s · ${BRAND.name}` },
   description:
-    "Weekly and fortnightly home cleaning in south-west Birmingham, Sutton Coldfield and Solihull. £18.50 an hour, your cleaner keeps £14.50, no contract.",
+    "Regular cleaning, deep cleans, ironing, handyman jobs, flat-pack, gardening and windows in south-west Birmingham, Sutton Coldfield and Solihull. Every pro met in person. The price and their share shown up front.",
   metadataBase: new URL(BRAND.url),
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -33,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <TestNotice />
         {children}
         {/* Persistent live region: mounted before any message so announcements are heard. */}
         <div id="live" aria-live="polite" aria-atomic="true" className="sr-only" />

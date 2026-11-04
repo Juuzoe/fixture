@@ -1,6 +1,7 @@
 import "server-only";
 import { all, one, run, transaction } from "../db/connection";
 import { newId, nowIso } from "../../lib/ids";
+import type { Slot } from "../../lib/slots";
 import type { Role } from "./session";
 
 export type UserRow = {
@@ -33,8 +34,8 @@ export function createUser(input: {
   role: Exclude<Role, "admin">;
   name: string;
   phone: string;
-  /** Household sign-up carries the postcode so the first /find already knows the district. */
-  household?: { postcode: string; district: string };
+  /** Household sign-up carries the postcode so the first /find already knows the district, and the windows when it searched first. */
+  household?: { postcode: string; district: string; slots?: Slot[] };
 }): UserRow {
   const id = newId();
   const now = nowIso();
@@ -52,10 +53,11 @@ export function createUser(input: {
     );
     if (input.role === "household") {
       run(
-        "INSERT INTO household_profiles (user_id, postcode, district, updated_at) VALUES (?, ?, ?, ?)",
+        "INSERT INTO household_profiles (user_id, postcode, district, slots, updated_at) VALUES (?, ?, ?, ?, ?)",
         id,
         input.household?.postcode ?? "",
         input.household?.district ?? "",
+        JSON.stringify(input.household?.slots ?? []),
         now,
       );
     }

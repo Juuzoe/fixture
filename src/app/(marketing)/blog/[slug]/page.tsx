@@ -88,7 +88,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
             <h2 className="text-2xl">Need {service.name.toLowerCase()}?</h2>
             <p className="text-on-night-2">See vetted {service.pros} who cover your district and are free when you are, with the price and their share shown before you ask anyone.</p>
             <div>
-              <LinkButton href={`/sign-up?role=household&service=${service.id}`} variant="accent">
+              <LinkButton href={`/find?service=${service.id}`} variant="accent">
                 See {service.pros} near you
               </LinkButton>
             </div>
@@ -98,7 +98,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
             <h2 className="text-2xl">Help at home, from people we have met.</h2>
             <p className="text-on-night-2">Cleaners, handymen, gardeners and more in south-west Birmingham, Sutton Coldfield and Solihull, every one met in person.</p>
             <div>
-              <LinkButton href="/sign-up?role=household" variant="accent">
+              <LinkButton href="/find" variant="accent">
                 Find a pro
               </LinkButton>
             </div>

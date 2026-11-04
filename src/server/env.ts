@@ -9,6 +9,8 @@ export const env = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_PATH: z.string().min(1).default("./data/app.db"),
+    /** Set only for the Vercel demo (deploy/README.md): each server starts from this seeded copy, so the data resets. */
+    DATABASE_TEMPLATE: optional,
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
     /** Outgoing email goes through Resend's HTTP API. Unset, emails wait in email_outbox. */
     RESEND_API_KEY: optional,
@@ -33,3 +35,6 @@ export const env = z
   .parse(process.env);
 
 export const isProduction = env.NODE_ENV === "production";
+
+/** The demo that resets to the seeded pilot: every page says so, and how to try it. */
+export const isResettingDemo = Boolean(env.DATABASE_TEMPLATE);

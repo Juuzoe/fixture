@@ -40,7 +40,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   );
 }
 
-/** Reads the session once. Signed-out visitors still get the frame; each page sends them to sign in with its own return path. */
+/**
+ * Reads the session once. Signed-out visitors still get the frame: Find a pro and the profiles are open to them, and
+ * every other page sends them to sign in with its own return path.
+ */
 async function Shell({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   return (
@@ -48,7 +51,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
       <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
           <div className="flex items-center gap-6">
-            <Logo href={user?.role === "admin" ? "/admin" : "/home"} capHeight={20} />
+            <Logo href={!user ? "/" : user.role === "admin" ? "/admin" : "/home"} capHeight={20} />
             {user ? <NavLinks items={NAV[user.role]} className="hidden md:flex" /> : null}
           </div>
           {user ? (

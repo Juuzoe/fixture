@@ -17,16 +17,17 @@ export function googleEnabled(): boolean {
 
 export const googleRedirectUri = () => `${BRAND.url}/api/auth/google/callback`;
 
-export type GoogleAttempt = { state: string; verifier: string; nonce: string; role: string; next: string };
+export type GoogleAttempt = { state: string; verifier: string; nonce: string; role: string; next: string; slots?: string };
 
-/** What the browser carries to the callback: a one-use state, a nonce and the PKCE verifier. */
-export function newAttempt(role: string, next: string): GoogleAttempt {
+/** What the browser carries to the callback: a one-use state, a nonce and the PKCE verifier. `slots` are the windows a new household searched, as "2am,4am". */
+export function newAttempt(role: string, next: string, slots = ""): GoogleAttempt {
   return {
     state: randomBytes(24).toString("base64url"),
     verifier: randomBytes(32).toString("base64url"),
     nonce: randomBytes(16).toString("base64url"),
     role,
     next,
+    slots,
   };
 }
 

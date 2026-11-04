@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
 import { BRAND } from "@/lib/brand";
 
-/** Public pages are open to search engines; signed-in areas are not, and nothing there is linked publicly anyway. */
+/**
+ * The demo is closed to search engines for now. To open the public pages, allow "/" and keep the signed-in areas
+ * disallowed. /find and /pros/[id] are open to visitors but carry noindex of their own: they list named people.
+ */
 export default function robots(): MetadataRoute.Robots {
-  const base = BRAND.url.replace(/\/$/, "");
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/account", "/home", "/find", "/introductions", "/pros/", "/states", "/api/"] }],
-    sitemap: `${base}/sitemap.xml`,
+    rules: [{ userAgent: "*", disallow: "/" }],
+    sitemap: `${BRAND.url.replace(/\/$/, "")}/sitemap.xml`,
   };
 }
