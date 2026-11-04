@@ -5,18 +5,19 @@ import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { Field, Input } from "@/components/field";
 import { SlotGrid } from "@/components/slot-grid";
-import { parseSlotsParam, slotKey } from "@/lib/slots";
+import { parseSlotsParam, slotKey, type Slot } from "@/lib/slots";
 import { saveSlots, type FormState } from "./actions";
 
 /**
  * Find a pro's first step: the windows, and the postcode when the account has none yet. The list only ever shows
  * pros free in a window, so it asks for one before showing anybody. The rest of the home waits for Your home.
  */
-export function SlotsStep({ serviceId, pros, district }: { serviceId: string; pros: string; district?: string }) {
+export function SlotsStep({ serviceId, pros, district, saved = [] }: { serviceId: string; pros: string; district?: string; saved?: Slot[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSlots, {});
   useFocusFirstError(state.fieldErrors);
-  // A failed submit comes back with what was ticked, so the grid is redrawn from it rather than emptied.
-  const ticked = parseSlotsParam(state.values?.slots);
+  // Windows a Google sign-up already brought start ticked. A failed submit comes back with what was ticked, so the
+  // grid is redrawn from that rather than emptied.
+  const ticked = state.values?.slots !== undefined ? parseSlotsParam(state.values.slots) : saved;
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-6" noValidate>
       <input type="hidden" name="service" value={serviceId} />

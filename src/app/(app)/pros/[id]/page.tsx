@@ -78,6 +78,8 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
   // On a phone the booking panel is two to four screens down, under the profile: a bar at the bottom keeps the price
   // and the way to book in reach. Only when there is a booking to make from here.
   const canAsk = user?.role === "household" && !open && isHouseholdReady(profile) && coversYou;
+  // A Google sign-up brings its windows but not its postcode, so that is what is missing.
+  const needsPostcode = Boolean(profile?.slots.length && !profile.district);
   const barHref = !user ? (district && !coversYou ? null : signUpHref) : canAsk ? "#book" : null;
 
   return (
@@ -234,7 +236,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
               <Link href={`/introductions/${open.id}`}>Open that introduction</Link>
             </Notice>
           ) : !isHouseholdReady(profile) ? (
-            <Notice tone="warn" title="Set your slots first.">
+            <Notice tone="warn" title={needsPostcode ? "Tell us your postcode first." : "Set your slots first."}>
               <Link href={`/account?next=${encodeURIComponent(`/pros/${cleaner.user_id}?service=${service.id}`)}`}>Two minutes on Your home</Link>, then you can ask {first}.
             </Notice>
           ) : !coversYou ? (
