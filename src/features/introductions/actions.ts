@@ -8,7 +8,9 @@ import { isServiceId, rateFor, serviceById, type Service, type ServiceId } from 
 import { FrequencySchema, HoursSchema, slotKey, type Frequency, type Slot } from "@/lib/slots";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households/queries";
 import { readMarket } from "@/features/cleaners/market";
-import { getPublicCleaner } from "@/features/cleaners/queries";
+import { awayUntil, getPublicCleaner } from "@/features/cleaners/queries";
+import { formatDate } from "@/lib/dates";
+import { londonDate } from "@/lib/visits";
 import { quoteFee } from "@/lib/pricing";
 import { getHouseholdBilling } from "@/features/payments/queries";
 import { readCardForm, saveCard } from "@/features/payments/service";
@@ -79,6 +81,8 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   if (shape) return { fieldErrors: shape, values: raw };
   const cleaner = getPublicCleaner(parsed.data.cleanerId);
   if (!cleaner) return { error: "This pro is not taking introductions right now.", values: raw };
+  const away = awayUntil(cleaner, londonDate(new Date()));
+  if (away) return { error: `${cleaner.name.split(" ")[0]} is on a break until ${formatDate(away)}. Ask again after that, or ask someone else.`, values: raw };
   const ratePence = rateFor(cleaner.services, service.id);
   if (ratePence === undefined) return { error: `${cleaner.name} does not do ${service.name.toLowerCase()}.`, values: raw };
   if (!cleaner.districts.includes(profile.district) && cleaner.home_district !== profile.district) {

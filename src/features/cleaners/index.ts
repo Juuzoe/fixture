@@ -4,6 +4,7 @@ export { FindFilters } from "./find-filters";
 export { rankCleaners, type Match, type MatchQuery } from "./matching";
 export { decideCleaner } from "./actions";
 export {
+  awayUntil,
   getCleanerProfile,
   getPublicCleaner,
   isCleanerComplete,

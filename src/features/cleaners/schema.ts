@@ -24,7 +24,7 @@ export const CleanerProfileSchema = z.object({
   bio: z.string().trim().max(600, "600 characters at most").default(""),
   years_experience: z.coerce.number().int().min(0).max(40),
   services: z.array(OfferSchema).min(1, "Tick at least one service you offer"),
-  home_district: DistrictCode,
+  home_district: z.string().trim().min(1, "Choose the district you live in").pipe(DistrictCode),
   districts: z.array(DistrictCode).min(1, "Tick at least one district").max(25, "25 districts at most"),
   availability: z.array(SlotSchema).min(1, "Tick at least one window you are free"),
   dbs_status: z.enum(["none", "applied", "held"]),

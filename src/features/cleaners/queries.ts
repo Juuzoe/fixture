@@ -31,6 +31,10 @@ export type CleanerProfile = {
   status_reason: string;
   status_changed_at: string | null;
   updated_at: string;
+  /** Bumped by every photo upload; null with no photo. The photo is at photoUrl(user_id, photo_version). */
+  photo_version: number | null;
+  /** A break the pro set: no new requests up to and including this London date. */
+  away_until: string | null;
 };
 
 type Row = Omit<CleanerProfile, "districts" | "availability" | "services"> & { districts: string; availability: string; services: string };
@@ -46,6 +50,19 @@ function fromRow(r: Row): CleanerProfile {
     districts = [];
   }
   return { ...r, districts, availability: parseSlotsJson(r.availability), services: parseOffersJson(r.services) };
+}
+
+/** The date a pro's break runs to, or null when they are taking requests today (London dates, YYYY-MM-DD). */
+export function awayUntil(p: Pick<CleanerProfile, "away_until">, today: string): string | null {
+  return p.away_until && p.away_until >= today ? p.away_until : null;
+}
+
+export function setCleanerPhoto(userId: string, version: number | null): void {
+  run(`UPDATE cleaner_profiles SET photo_version = ?, updated_at = ? WHERE user_id = ?`, version, nowIso(), userId);
+}
+
+export function setCleanerAway(userId: string, until: string | null): void {
+  run(`UPDATE cleaner_profiles SET away_until = ?, updated_at = ? WHERE user_id = ?`, until, nowIso(), userId);
 }
 
 export function getCleanerProfile(userId: string): CleanerProfile | null {
@@ -75,6 +92,7 @@ export function toMatchCleaner(p: CleanerProfile, recentCovers: Map<string, numb
     years_experience: p.years_experience,
     status: p.status,
     recentCovers: recentCovers.get(p.user_id) ?? 0,
+    photo_version: p.photo_version,
   };
 }
 
@@ -84,7 +102,7 @@ export function listApprovedCleaners(): CleanerProfile[] {
 
 export function saveCleanerProfile(
   userId: string,
-  d: Omit<CleanerProfile, "user_id" | "name" | "email" | "phone" | "created_at" | "rate_pence" | "status" | "status_reason" | "status_changed_at" | "updated_at">,
+  d: Omit<CleanerProfile, "user_id" | "name" | "email" | "phone" | "created_at" | "rate_pence" | "status" | "status_reason" | "status_changed_at" | "updated_at" | "photo_version" | "away_until">,
 ): void {
   run(
     `UPDATE cleaner_profiles SET headline = ?, bio = ?, years_experience = ?, rate_pence = ?, services = ?, home_district = ?, districts = ?, availability = ?,

@@ -61,7 +61,7 @@ export async function runPaymentRoundNow(): Promise<void> {
   await requireAuth("admin");
   const s = await runPaymentRound();
   const q = new URLSearchParams({ round: "1", held: String(s.held), captured: String(s.captured), unconfirmed: String(s.unconfirmed), planned: String(s.planned), lapsed: String(s.lapsed), renewed: String(s.renewed), failed: String(s.failed) });
-  redirect(`/admin?${q}`);
+  redirect(`/admin/board?${q}`);
 }
 
 export async function assignCoverAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {

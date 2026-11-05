@@ -9,7 +9,14 @@ import { parseSlotsParam, slotKey } from "@/lib/slots";
 import { HouseholdProfileSchema, HouseholdSlotsSchema, WaitlistSchema } from "./schema";
 import { addToWaitlist, getHouseholdProfile, saveHouseholdProfile, saveHouseholdSlots } from "./queries";
 
-export type FormState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string>; saved?: boolean };
+export type FormState = {
+  error?: string;
+  fieldErrors?: Partial<Record<string, string>>;
+  values?: Record<string, string>;
+  saved?: boolean;
+  /** New on every failed save of Your home; its form is keyed on it, so it is built again from what was submitted. */
+  attempt?: number;
+};
 
 function issuesToFields(issues: Array<{ path: PropertyKey[]; message: string }>): Partial<Record<string, string>> {
   const out: Partial<Record<string, string>> = {};
@@ -32,11 +39,17 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
     notes: String(formData.get("notes") ?? ""),
   };
   const slots = parseSlotsParam(formData.getAll("slots").map(String));
+  // A failed save sends back the windows too, with a fresh stamp the form is keyed on (household-form.tsx).
+  const failed = (fieldErrors: Partial<Record<string, string>>): FormState => ({
+    fieldErrors,
+    values: { ...raw, slots: slots.map(slotKey).join(",") },
+    attempt: Date.now(),
+  });
   const parsed = HouseholdProfileSchema.safeParse({ ...raw, slots });
-  if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw };
+  if (!parsed.success) return failed(issuesToFields(parsed.error.issues));
   const postcode = normalisePostcode(parsed.data.postcode);
   const district = postcode ? districtOf(postcode) : null;
-  if (!postcode || !district) return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: raw };
+  if (!postcode || !district) return failed({ postcode: "That does not look like a UK postcode. Try B15 2TT." });
   saveHouseholdProfile(user.id, { ...parsed.data, postcode, district });
   const next = formData.get("next");
   if (typeof next === "string" && next.startsWith("/") && !next.startsWith("//")) redirect(next);

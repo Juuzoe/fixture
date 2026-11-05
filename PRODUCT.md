@@ -29,7 +29,7 @@ hold          = the visit's price authorised on the household's saved card, up t
 capture       = taking the hold after the visit: the pro's share to their Stripe account, Fixture's fee kept as the application fee
 payouts       = the pro's Stripe Connect Express account, set up from /account   <- section "Payouts"
 cover         = a visit another pro takes when its own pro cancels, at the price the household agreed   <- route /admin/visits/[id]
-payment round = the job that plans visits, places holds, captures and closes; every ten minutes, and on demand from /admin
+payment round = the job that plans visits, places holds, captures and closes; every ten minutes, and on demand from /admin/board
 
 ## Screens
 | Route | The one job of this screen | Primary action | Empty state says |
@@ -41,14 +41,18 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 | /forgot-password, /reset-password | Get a forgotten account back by an emailed link | Send the link / Set the new password | "This link has expired or was already used." |
 | /verify-email | Confirm the address a new account gave, from its emailed link | Confirm my email | "This link has expired or was already used." |
 | /home (household) | Show where their introductions stand and push them to /find if they have none | Find a cleaner | "You have not asked anyone yet. Pick a slot and see who is free." |
-| /home (cleaner) | Show requests waiting for an answer and their vetting status | Accept / Decline per request | "No requests yet. Households see you once your profile is approved and your districts and availability are set." |
+| /home (cleaner) | Show requests waiting for an answer and their vetting status; where a saved profile lands, saying what happens next | Accept / Decline per request | "No requests yet. Households see you once your profile is approved and your districts and availability are set." |
 | /find | Ask for the windows (and the postcode, when signed out or after Google sign-up), then rank approved pros who cover the district and are free in the slot, with the price for that booking. Open without an account | Ask for an introduction | "No cleaner covers B45 on Tuesday mornings yet. Try another window, or leave your details and we will tell you when one joins." |
 | /pros/[id] | Let a household decide on one pro, for one of their services. Open without an account | Book with obligation to pay; signed out, Create an account to book | n/a (404 if not approved) |
 | /introductions | List every introduction for this account by status | Open one | per role, above |
 | /introductions/[id] | Show one introduction and the next action for this side | Accept / Decline / Withdraw / End | n/a |
 | /account (household) | Keep the home details, preferred slots and the payment card current | Save changes | "No card saved yet." |
-| /account (cleaner) | Set rate, districts, availability and document status; set up payouts | Save changes | n/a |
-| /admin | Show what needs the admin today: profiles to vet, requests waiting over 48 hours | Vet next | "Nothing waiting. Every profile is decided and every request has an answer." |
+| /account (cleaner) | Set rate, districts, availability and document status; add a photo; take a break; set up payouts; invite another pro. A failed save keeps everything ticked; a good one goes on to /home | Save changes | n/a |
+| /admin | The admin, in Payload: what needs doing today (pros to vet, requests waiting two days, visits with a problem, unsent emails), the headline numbers, who is arriving, and the content | Open the card's page | zeros, never an empty page |
+| /admin/audience | Who comes and who signs up, households and pros side by side: sources, devices, districts and services searched, how people heard of Fixture, windows wanted, rates, supply against demand by district | Change the period | "No visits recorded yet." per section |
+| /admin/collections/posts | Write, preview, publish and unpublish guides (Payload, rich text, drafts and versions) | Create new | Payload's own |
+| /admin/globals/site-settings | The announcement bar across the public pages | Save | off |
+| /admin/board | Show what needs the admin today in detail: profiles to vet, requests waiting over 48 hours, visits needing cover, the payment round | Vet next | "Nothing waiting. Every profile is decided and every request has an answer." |
 | /admin/pros | Filter and find any pro profile | Open one | "No pros match these filters." with counts |
 | /admin/pros/[id] | Approve, pause or reject with a reason | Approve | n/a |
 | /admin/clients | Find any household | Match | "No households yet." |
@@ -60,9 +64,8 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 | /blog | List the guides, newest first | Open one | "The first guides are on their way." |
 | /blog/[slug] | Answer one question a household or pro searches for, then offer the service | See pros near you | 404 if not published |
 | /admin/dashboard | Show the numbers that decide what to do next: supply, demand, money booked, funnel, renewals | Open the list behind a tile | per section |
-| /admin/blog | Write, edit, publish and delete guides | New post | "No posts yet." |
 | /admin/emails | See every email sent or waiting, and send the waiting ones | Send the waiting emails now | "No emails yet." |
-| /terms, /privacy | Say what Fixture is and is not responsible for | n/a | n/a |
+| /terms, /privacy | Say what Fixture is and is not responsible for, and what it collects, cookies included | n/a | n/a |
 
 ## Decisions, 23 October 2026
 - Operator: Valten Studio, run by its owner as a sole trader until Valten Studio Ltd is registered. The terms show the owner's name and address once confirmed, as the law requires of a sole trader.
@@ -93,12 +96,18 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 - Bookings: the household's confirmation when the pro accepts, with the price split, how payment and late cancellation work, the 14-day right to cancel and the model cancellation form.
 - Visits: the other side on a cancellation; the household on a declined card, a bank confirm or a missing card; the pro on missing payouts; the household and the pro covering when cover is found.
 
+## Accounts and the admin, as built (November 2026)
+- Every signed-in page has the account's name at the top right; it opens the account's own places (for a pro: profile, photo, how households see them, a break, payouts, inviting a pro) and signing out. The logo always goes to the main site, and the public pages show a signed-in visitor their name menu and the way back in.
+- A pro's photo is cropped to a 640-pixel square and stripped of its metadata on upload, kept beside the database, and shown to households once the pro is approved.
+- A break: a pro picks the last day, and until then Find a pro leaves them off and their profile says when they are back. Regulars and booked visits carry on.
+- Analytics are Fixture's own, and only after a yes to the cookie question: page views with the district searched (never the postcode), the device class and where the visit came from. A new account from such a browser keeps its first source. Sign-up asks, optionally, how the person heard of Fixture. The Audience report reads both.
+- The admin is Payload at /admin, signed in through the site's own session: guides, pictures and the announcement bar live there, with the dashboard and the Audience report. The operations screens (board, vetting, matching, visits, emails, numbers) are the site's own pages under /admin, linked from Payload's sidebar.
+
 ## Out of scope for v1
 - Live card payments until the live keys are in place. Built on Stripe Connect (see Payments, as built); the code takes live keys, and switching waits for the Ltd on Stripe. Until then the pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer, the pattern the October 2026 research calls the riskiest under the Payment Services Regulations.
 - Refunds after capture, disputes, and a household reporting a no-show in the app. The admin handles them in the Stripe dashboard.
 - Reviews and star ratings.
 - In-app messaging. An introduction shows the other side's phone number once accepted, and that is the channel.
-- Photo uploads. Profiles show initials.
 - HTML email and per-person email preferences. Every email is plain text and transactional; there is no marketing email to opt out of.
 - Trades that need a registration Fixture cannot yet check: gas work, notifiable electrical work, F-gas, professional pesticides, work at height and rubbish removal.
 - Automatic cover when a cleaner is ill. The admin rematches from the board.

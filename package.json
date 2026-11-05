@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "payload migrate && next build",
     "start": "next start -H 127.0.0.1 -p ${PORT:-3200}",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -12,15 +12,24 @@
     "seed": "node --experimental-strip-types scripts/seed.ts",
     "admin:create": "node --experimental-strip-types scripts/admin-create.ts",
     "test:e2e": "playwright test",
-    "gates": "bash gates.sh src"
+    "gates": "bash gates.sh src",
+    "cms:migration": "payload migrate:create",
+    "cms:types": "payload generate:types && payload generate:importmap"
   },
   "dependencies": {
+    "@payloadcms/db-sqlite": "^3.93.0",
+    "@payloadcms/next": "^3.93.0",
+    "@payloadcms/richtext-lexical": "^3.93.0",
+    "@payloadcms/ui": "^3.93.0",
     "@stripe/stripe-js": "^10.0.0",
     "@tabler/icons-react": "^3.49.0",
+    "graphql": "^16.15.0",
     "next": "16.4.1",
+    "payload": "^3.93.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "stripe": "^23.0.0",
     "zod": "^4.6.7"
   },

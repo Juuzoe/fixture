@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { attributeNewAccount } from "@/features/analytics/record";
 import { safeNext, welcomePath } from "@/features/auth/schema";
 import { exchangeCode, GOOGLE_COOKIE, googleEnabled, type GoogleAttempt } from "@/server/auth/google";
 import { parseSlotsParam } from "@/lib/slots";
@@ -49,6 +50,7 @@ export async function GET(req: NextRequest) {
       household: attempt.role === "household" && slots.length ? { postcode: "", district: "", slots } : undefined,
     });
     markEmailVerified(user.id);
+    await attributeNewAccount(user.id);
     // A new account still needs its postcode, which the list asks for first, or its profile.
     await createSession(user.id);
     return back(welcomePath(attempt.role, attempt.next || undefined));
