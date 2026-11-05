@@ -5,7 +5,8 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { InlineError } from "@/components/feedback";
-import { ChoiceTile, Field, Input, Legend } from "@/components/field";
+import { ChoiceTile, Field, Input, Legend, Select } from "@/components/field";
+import { HEARD_FROM } from "@/lib/heard-from";
 import { serviceById, type ServiceId } from "@/lib/services";
 import { signUp, type AuthState } from "./actions";
 
@@ -66,6 +67,18 @@ export function SignUpForm({
       ) : null}
       <Field label="Password" hint="8 characters minimum." error={state.fieldErrors?.password}>
         {(aria) => <Input {...aria} type="password" name="password" autoComplete="new-password" required minLength={8} />}
+      </Field>
+      <Field label="How did you hear about Fixture?" optional hint="It tells us where to find more people like you.">
+        {(aria) => (
+          <Select key={v.heard_from ?? ""} {...aria} name="heard_from" defaultValue={v.heard_from ?? ""} className="w-full max-w-sm">
+            <option value="">Choose one</option>
+            {HEARD_FROM.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.label}
+              </option>
+            ))}
+          </Select>
+        )}
       </Field>
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" loading={pending}>

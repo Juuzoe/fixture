@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { ADMIN_ADDRESSES } from "./tests/e2e/admin-addresses";
 import { E2E_WEBHOOK_SECRET } from "./tests/e2e/webhook-secret";
+import { CONSENT_NO } from "./tests/e2e/consent";
 
 const PORT = Number(process.env.E2E_PORT ?? 3210);
 const octet = () => 1 + Math.floor(Math.random() * 254);
@@ -21,6 +22,9 @@ export default defineConfig({
     // keeps one run's sign-ups from counting against the next. Behind a real proxy, the proxy's own entry wins.
     extraHTTPHeaders: { "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` },
     ...devices["Desktop Chrome"],
+    // Every browser has already answered the cookie question with "essential only": the banner never covers a button
+    // and no visit is recorded. tests/e2e/audience.spec.ts starts without it to ask the question for real.
+    storageState: { cookies: [CONSENT_NO], origins: [] },
   },
   webServer: process.env.E2E_BASE_URL
     ? undefined

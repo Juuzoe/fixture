@@ -15,6 +15,8 @@ export type MatchCleaner = {
   status: "pending" | "approved" | "paused" | "rejected";
   /** Cover visits taken for other pros in the last few weeks (visits/queries.ts, COVER_BOOST_DAYS). */
   recentCovers?: number;
+  /** The photo's version (lib/photos.ts), when the pro has one. */
+  photo_version?: number | null;
 };
 
 export type MatchQuery = {

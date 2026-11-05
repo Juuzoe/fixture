@@ -176,18 +176,29 @@ test.describe("admin", () => {
     await page.getByLabel("Email").fill("admin@fixture.local");
     await page.getByLabel("Password").fill("fixture-admin-2026");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/admin/);
+    // The admin's home is Payload's, at /admin itself.
+    await expect(page).toHaveURL(/\/admin$/);
   });
 
-  test("publishes a guide from the editor and it is live on the blog at once", async ({ page }) => {
+  test("the admin home in Payload says what needs doing", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Needs you" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Pros to vet/ })).toBeVisible();
+    await page.goto("/admin/audience");
+    await expect(page.getByRole("heading", { name: "Audience" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Supply and demand by district" })).toBeVisible();
+  });
+
+  test("publishes a guide in Payload and it is live on the blog at once", async ({ page }) => {
     const title = `Test guide ${Date.now()}`;
-    await page.goto("/admin/blog/new");
+    await page.goto("/admin/collections/posts/create");
     await page.getByLabel("Title").fill(title);
     await page.getByLabel("Summary").fill("A summary long enough for a search result, written for the end-to-end test of publishing.");
-    await page.getByLabel("Post").fill("A first paragraph for the test guide. ".repeat(8) + "\n\n## A section\n\n- one point\n- another point");
-    await page.locator("label", { has: page.locator('input[name="status"][value="published"]') }).click();
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page).toHaveURL(/\/admin\/blog\/[a-z0-9]+\?saved=published/);
+    const editor = page.locator('[contenteditable="true"]').first();
+    await editor.click();
+    await editor.pressSequentially("A first paragraph for the test guide, long enough to read as one.");
+    await page.getByRole("button", { name: /^Publish/ }).click();
+    // Saved: the address is the new guide's, and its slug was made from the title.
+    await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+/);
     await page.goto("/blog");
     await expect(page.getByRole("link", { name: title })).toBeVisible();
   });

@@ -1,98 +1,73 @@
 import "server-only";
+import config from "@payload-config";
+import { convertLexicalToMarkdown, editorConfigFactory } from "@payloadcms/richtext-lexical";
 import { cacheLife, cacheTag } from "next/cache";
-import { all, one, run } from "@/server/db/connection";
-import { newId, nowIso } from "@/lib/ids";
+import { getPayload, type Where } from "payload";
+import type { Media } from "@/cms/payload-types";
 import type { ServiceId } from "@/lib/services";
-import type { PostInput } from "./schema";
 
 export type Post = {
   id: string;
   slug: string;
   title: string;
   excerpt: string;
+  /** Markdown, converted from the rich text written in the admin and rendered by markdown.tsx, as before the move. */
   body: string;
   service: ServiceId | null;
-  status: "draft" | "published";
-  author_id: string | null;
-  author_name: string | null;
+  cover: { url: string; alt: string; width: number; height: number } | null;
   published_at: string | null;
-  created_at: string;
   updated_at: string;
 };
 
-const SELECT = "SELECT p.*, u.name AS author_name FROM posts p LEFT JOIN users u ON u.id = p.author_id";
-
-/** Every post, drafts first then newest: the admin's list. */
-export function listPosts(): Post[] {
-  return all<Post>(`${SELECT} ORDER BY CASE p.status WHEN 'draft' THEN 0 ELSE 1 END, COALESCE(p.published_at, p.updated_at) DESC`);
+function coverOf(m: unknown): Post["cover"] {
+  if (!m || typeof m !== "object") return null;
+  const media = m as Media;
+  const card = media.sizes?.card;
+  const url = card?.url ?? media.url;
+  if (!url) return null;
+  // Payload gives absolute addresses when the site's address is set; the page wants its own path.
+  const path = url.replace(/^https?:\/\/[^/]+/, "");
+  return { url: path, alt: media.alt, width: card?.width ?? media.width ?? 800, height: card?.height ?? media.height ?? 450 };
 }
 
-export function getPost(id: string): Post | null {
-  return one<Post>(`${SELECT} WHERE p.id = ?`, id) ?? null;
+/** Published guides from the admin (src/cms/collections/posts.ts), newest first. */
+async function published(where?: Where): Promise<Post[]> {
+  const payload = await getPayload({ config });
+  const editorConfig = await editorConfigFactory.default({ config: payload.config });
+  const res = await payload.find({
+    collection: "posts",
+    where: where ? { and: [{ _status: { equals: "published" } }, where] } : { _status: { equals: "published" } },
+    sort: "-publishedAt",
+    limit: 500,
+    depth: 1,
+  });
+  // The slug is filled from the title on save (the collection's hook), so a saved guide always has one.
+  return res.docs.filter((d) => d.slug).map((d) => ({
+    id: String(d.id),
+    slug: d.slug as string,
+    title: d.title,
+    excerpt: d.excerpt,
+    body: convertLexicalToMarkdown({ data: d.content, editorConfig }),
+    service: (d.service ?? null) as ServiceId | null,
+    cover: coverOf(d.cover),
+    published_at: d.publishedAt ?? null,
+    updated_at: d.updatedAt,
+  }));
 }
 
-export function slugTaken(slug: string, exceptId?: string): boolean {
-  return Boolean(one<{ id: string }>("SELECT id FROM posts WHERE slug = ? AND id <> ?", slug, exceptId ?? ""));
-}
-
-/** Published posts, newest first. Cached for a day and refreshed the moment the admin saves a post. */
+/** Cached for a day, and refreshed the moment a guide is saved in the admin (the collection's afterChange hook). */
 export async function getPublishedPosts(): Promise<Post[]> {
   "use cache";
   cacheLife("days");
   cacheTag("posts");
-  // node:sqlite rows have a null prototype, which the cache cannot serialise; copy them into plain objects.
-  return all<Post>(`${SELECT} WHERE p.status = 'published' ORDER BY p.published_at DESC`).map((r) => ({ ...r }));
+  return published();
 }
 
 export async function getPublishedPost(slug: string): Promise<Post | null> {
   "use cache";
   cacheLife("days");
   cacheTag("posts");
-  const r = one<Post>(`${SELECT} WHERE p.slug = ? AND p.status = 'published'`, slug);
-  return r ? { ...r } : null;
-}
-
-export function createPost(input: PostInput, authorId: string): string {
-  const id = newId();
-  const now = nowIso();
-  run(
-    "INSERT INTO posts (id, slug, title, excerpt, body, service, status, author_id, published_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    id,
-    input.slug,
-    input.title,
-    input.excerpt,
-    input.body,
-    input.service,
-    input.status,
-    authorId,
-    input.status === "published" ? now : null,
-    now,
-    now,
-  );
-  return id;
-}
-
-/** Keeps the first publication date when a published post is edited; sets it when a draft is first published. */
-export function updatePost(id: string, input: PostInput): void {
-  const now = nowIso();
-  run(
-    `UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, service = ?, status = ?,
-       published_at = CASE WHEN ? = 'published' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ? WHERE id = ?`,
-    input.slug,
-    input.title,
-    input.excerpt,
-    input.body,
-    input.service,
-    input.status,
-    input.status,
-    now,
-    now,
-    id,
-  );
-}
-
-export function deletePost(id: string): void {
-  run("DELETE FROM posts WHERE id = ?", id);
+  return (await published({ slug: { equals: slug } }))[0] ?? null;
 }
 
 /** About 200 words a minute, never less than one. */

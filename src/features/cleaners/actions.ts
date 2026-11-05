@@ -1,15 +1,25 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/server/auth/session";
 import { isDistrict } from "@/lib/postcode";
 import { isServiceId } from "@/lib/services";
 import { parseSlotsParam } from "@/lib/slots";
 import { CleanerProfileSchema, DecisionSchema } from "./schema";
-import { getCleanerProfile, saveCleanerProfile, setCleanerStatus } from "./queries";
+import { getCleanerProfile, isCleanerComplete, saveCleanerProfile, setCleanerAway, setCleanerPhoto, setCleanerStatus } from "./queries";
+import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/photos";
+import { addDays, londonDate } from "@/lib/visits";
+import { allow } from "@/server/rate-limit";
+import { deletePhoto, storePhoto } from "@/server/photos";
 
-export type FormState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string>; saved?: boolean };
+export type FormState = {
+  error?: string;
+  fieldErrors?: Partial<Record<string, string>>;
+  values?: Record<string, string>;
+  /** New on every failed save. The form is keyed on it (cleaner-form.tsx). */
+  attempt?: number;
+};
 
 function issuesToFields(issues: Array<{ path: PropertyKey[]; message: string }>): Partial<Record<string, string>> {
   const out: Partial<Record<string, string>> = {};
@@ -33,6 +43,8 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
     insurance_status: String(formData.get("insurance_status") ?? "none"),
     insurance_expires_on: String(formData.get("insurance_expires_on") ?? ""),
   };
+  // What the select said, before "Somewhere else" is swapped for a typed district: echoed back as chosen.
+  const homeChoice = raw.home_district;
   const ticked = formData.getAll("districts").map((d) => String(d).toUpperCase());
   const other = raw.districts_other
     .split(",")
@@ -47,7 +59,14 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
   // Each ticked service carries its own rate select, named rate_<service>.
   const offered = formData.getAll("services").map(String).filter(isServiceId);
   const services = offered.map((id) => ({ id, rate_pence: String(formData.get(`rate_${id}`) ?? "") }));
-  const echo: Record<string, string> = { ...raw, services: offered.join(",") };
+  // Everything ticked goes back on a failed save, so the tiles and the grid keep what was picked.
+  const echo: Record<string, string> = {
+    ...raw,
+    home_district: homeChoice,
+    services: offered.join(","),
+    districts: ticked.join(","),
+    slots: formData.getAll("slots").map(String).join(","),
+  };
   for (const o of services) echo[`rate_${o.id}`] = o.rate_pence;
   const parsed = CleanerProfileSchema.safeParse({
     ...raw,
@@ -59,9 +78,10 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
   });
   const fieldErrors = parsed.success ? {} : issuesToFields(parsed.error.issues);
   if (badOther) fieldErrors.districts_other = `${badOther} is not a postcode district`;
-  if (!parsed.success || badOther) return { fieldErrors, values: echo };
+  if (!parsed.success || badOther) return { fieldErrors, values: echo, attempt: Date.now() };
 
   const before = getCleanerProfile(user.id);
+  const firstTime = !isCleanerComplete(before);
   saveCleanerProfile(user.id, {
     ...parsed.data,
     dbs_issued_on: parsed.data.dbs_issued_on ?? null,
@@ -73,7 +93,8 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
   }
   // Rates and coverage feed the public From prices.
   updateTag("market");
-  return { saved: true };
+  // Saved: on to the week view, which says what happens next (vetting, or that households can see the change).
+  redirect(firstTime ? "/home?profile=sent" : "/home?profile=saved");
 }
 
 export async function decideCleaner(formData: FormData): Promise<void> {
@@ -93,4 +114,52 @@ export async function decideCleaner(formData: FormData): Promise<void> {
   setCleanerStatus(cleanerId, decision, reason);
   updateTag("market");
   redirect(`/admin/pros/${cleanerId}?decided=${decision}`);
+}
+
+export type SmallFormState = { error?: string; done?: string };
+
+export async function uploadPhoto(_prev: SmallFormState, formData: FormData): Promise<SmallFormState> {
+  const user = await requireAuth("cleaner");
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a photo first." };
+  if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) return { error: "That is not a JPEG, PNG or WebP photo." };
+  if (file.size > PHOTO_MAX_BYTES) return { error: "That photo is over 10 MB. Try a smaller one." };
+  if (!allow("photo", user.id, 20, 60 * 60 * 1000)) return { error: "That is a lot of photos in an hour. Try again later." };
+  try {
+    await storePhoto(user.id, Buffer.from(await file.arrayBuffer()));
+  } catch {
+    return { error: "We could not read that file as a photo. Try a JPEG or PNG." };
+  }
+  setCleanerPhoto(user.id, Math.floor(Date.now() / 1000));
+  // The page shows the new photo's address, and so does the name menu.
+  refresh();
+  return { done: "Photo saved." };
+}
+
+export async function removePhoto(): Promise<void> {
+  const user = await requireAuth("cleaner");
+  deletePhoto(user.id);
+  setCleanerPhoto(user.id, null);
+  refresh();
+}
+
+/** A break of up to 90 days. Requests already accepted, and their visits, carry on; nobody new can ask until it ends. */
+export async function takeBreak(_prev: SmallFormState, formData: FormData): Promise<SmallFormState> {
+  const user = await requireAuth("cleaner");
+  const until = String(formData.get("away_until") ?? "");
+  const today = londonDate(new Date());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) return { error: "Pick the last day of your break." };
+  if (until < today) return { error: "That day has passed. Pick today or a day after it." };
+  if (until > addDays(today, 90)) return { error: "Breaks go up to 90 days. For longer, email us and we pause your profile." };
+  setCleanerAway(user.id, until);
+  updateTag("market");
+  refresh();
+  return { done: "Break saved." };
+}
+
+export async function endBreak(): Promise<void> {
+  const user = await requireAuth("cleaner");
+  setCleanerAway(user.id, null);
+  updateTag("market");
+  refresh();
 }

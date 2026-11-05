@@ -1,5 +1,7 @@
 "use server";
 
+import { attributeNewAccount } from "@/features/analytics/record";
+import { parseHeardFrom } from "@/lib/heard-from";
 import { redirect } from "next/navigation";
 import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
@@ -67,7 +69,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const existing = await getSession();
   if (existing) redirect("/home");
-  const raw = values(formData, ["role", "name", "email", "phone", "password", "postcode"]);
+  const raw = values(formData, ["role", "name", "email", "phone", "password", "postcode", "heard_from"]);
   const echo = { ...raw, password: "" };
   const parsed = SignUpSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: echo };
@@ -100,8 +102,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     name: parsed.data.name,
     phone: parsed.data.phone,
     household,
+    heardFrom: parseHeardFrom(raw.heard_from),
   });
   await createSession(user.id);
+  await attributeNewAccount(user.id);
   await sendConfirmLink(user);
   // A household goes back to the pro it was booking, or on to the list for the service it started from.
   const next = formData.get("next");

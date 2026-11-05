@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { CONSENT_NO } from "./consent";
 import { expect, test, type Page } from "@playwright/test";
 import { gbp, moveVisit, row, rows, signIn } from "./support";
 import { E2E_WEBHOOK_SECRET } from "./webhook-secret";
@@ -43,7 +44,7 @@ const offsite: string[] = [];
 
 /** The admin's button for the payment round, which otherwise runs by itself every ten minutes. */
 async function runRound() {
-  await admin.goto("/admin");
+  await admin.goto("/admin/board");
   await admin.getByRole("button", { name: "Run the payment round now" }).click();
   await expect(admin).toHaveURL(/round=1/);
   await expect(admin.getByText("Payment round done.")).toBeVisible();
@@ -52,7 +53,7 @@ async function runRound() {
 test.beforeAll(async ({ browser, baseURL }) => {
   const app = new URL(baseURL!).origin;
   const open = async () => {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ storageState: { cookies: [CONSENT_NO], origins: [] } });
     context.on("request", (r) => {
       if (!r.url().startsWith(app) && !r.url().startsWith("data:")) offsite.push(r.url());
     });
