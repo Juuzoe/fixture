@@ -16,6 +16,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Session worktrees live here, each with its own .next output.
     ".claude/**",
+    // Written by Payload's CLI (npm run cms:migration, npm run cms:types), not by hand.
+    "src/cms/migrations/**",
+    "src/cms/payload-types.ts",
+    "src/app/(payload)/admin/importMap.js",
   ]),
 ]);
 

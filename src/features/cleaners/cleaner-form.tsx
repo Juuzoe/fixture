@@ -4,10 +4,10 @@ import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { DistrictPicker } from "@/components/district-picker";
-import { Notice } from "@/components/feedback";
 import { ChoiceTile, Field, Input, Select, Textarea } from "@/components/field";
 import { SlotGrid } from "@/components/slot-grid";
 import { isLaunchDistrict, LAUNCH_DISTRICTS } from "@/lib/districts";
+import { parseSlotsParam } from "@/lib/slots";
 import { saveCleaner, type FormState } from "./actions";
 import { ServicesPicker } from "./services-picker";
 import type { CleanerProfile } from "./queries";
@@ -17,9 +17,13 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
   useFocusFirstError(state.fieldErrors);
   const v = state.values ?? {};
   const otherDefault = v.districts_other ?? profile.districts.filter((d) => !isLaunchDistrict(d)).join(", ");
+  // After a failed save the form shows what was submitted, not what was saved before.
+  const districts = v.districts !== undefined ? v.districts.split(",").filter(Boolean) : profile.districts;
+  const slots = v.slots !== undefined ? parseSlotsParam(v.slots) : profile.availability;
   return (
-    <form action={action} className="flex max-w-3xl flex-col gap-10" noValidate>
-      {state.saved ? <Notice tone="ok" title="Saved.">Households see these details once you are approved.</Notice> : null}
+    // Built again after each failed save, from what was submitted. React resets a form after its action, which put
+    // every tick back to the last saved profile (the services' controlled ticks too); a new form has nothing to reset.
+    <form key={state.attempt ?? 0} action={action} className="flex max-w-3xl flex-col gap-10" noValidate>
       <p className="text-xs text-muted">Every field is needed unless it says optional.</p>
 
       <section className="flex flex-col gap-6">
@@ -47,7 +51,9 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
         <h2 className="text-xl">Where you work</h2>
         <Field label="Your own district" hint="Where you live. Households there see you first." error={state.fieldErrors?.home_district}>
           {(a) => (
-            <Select {...a} name="home_district" defaultValue={v.home_district ?? profile.home_district} className="w-72">
+            // Keyed on the value: React sets a select's default only when it mounts, so the reset after a failed save would
+            // otherwise put back the saved district instead of the one just chosen.
+            <Select key={v.home_district ?? profile.home_district} {...a} name="home_district" defaultValue={v.home_district ?? profile.home_district} className="w-72">
               <option value="">Choose a district</option>
               {LAUNCH_DISTRICTS.map((d) => (
                 <option key={d.code} value={d.code}>
@@ -58,12 +64,12 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
             </Select>
           )}
         </Field>
-        <DistrictPicker selected={profile.districts} otherDefault={otherDefault} error={state.fieldErrors?.districts ?? state.fieldErrors?.districts_other} />
+        <DistrictPicker selected={districts} otherDefault={otherDefault} error={state.fieldErrors?.districts ?? state.fieldErrors?.districts_other} />
       </section>
 
       <section className="flex flex-col gap-4">
         <h2 className="text-xl">When you are free</h2>
-        <SlotGrid selected={profile.availability} legend="Windows you could take work in" hint="Tick what is genuinely free now. You can decline any request without penalty, but a clean grid saves everyone’s time." />
+        <SlotGrid selected={slots} legend="Windows you could take work in" hint="Tick what is genuinely free now. You can decline any request without penalty, but a clean grid saves everyone’s time." />
         {state.fieldErrors?.availability ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.availability}</p> : null}
       </section>
 

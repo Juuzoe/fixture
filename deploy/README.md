@@ -50,6 +50,16 @@ The first request runs the migrations. `/api/health` answers 200 once the databa
 
 ## The admin
 
+The admin is Payload, at /admin, and signs in through the site: there is no second password. Payload keeps its own SQLite file, `cms.db`, and the pictures uploaded to it, `media/`, in the database's folder, beside `app.db` and the pros' photos (`photos/`). `npm run build` runs Payload's migrations first (`payload migrate`), so a release brings `cms.db` up to date before any page is built; a changed collection needs `npm run cms:migration -- <name>` and `npm run cms:types` in the checkout, committed with it.
+
+Payload signs its own tokens with `PAYLOAD_SECRET`. Unset, it makes a random one once and keeps it in `payload-secret` in the same folder, which is enough: the admin's sign-in is the site's session, not Payload's token. To set one anyway:
+
+```
+ssh vps app-env fixture PAYLOAD_SECRET
+```
+
+The first start copies the guides from the old `posts` table into Payload, once.
+
 Sign-up on the site only ever makes households and pros. The admin is made on the server, from the app's checkout, as the user the service runs as, with the same `DATABASE_PATH`:
 
 ```
@@ -69,11 +79,11 @@ ssh vps app-release fixture
 
 ## Backups
 
-`/var/lib/fixture/app.db` is inside the nightly `app-backup`. SQLite runs in WAL mode; the `-wal` file next to it is part of the database until a checkpoint, so restore both or run `PRAGMA wal_checkpoint` before copying by hand.
+`/var/lib/fixture` is inside the nightly `app-backup`: `app.db`, Payload's `cms.db`, the uploads in `media/` and the pros' photos in `photos/`. SQLite runs in WAL mode; the `-wal` file next to it is part of the database until a checkpoint, so restore both or run `PRAGMA wal_checkpoint` before copying by hand.
 
 ## A demo on Vercel
 
-Vercel keeps no disk between servers, so there Fixture runs as a demo that resets, not as the pilot. The build (`vercel.json`) seeds a database, folds it into one file with `scripts/demo-db.ts` and ships it with every route; each server copies it to `/tmp` when it starts and works on its copy. Sign-ups and bookings last only as long as that server, and two servers do not see each other's. The payment round runs only while a server is up. Anything real goes on the VPS, above.
+Vercel keeps no disk between servers, so there Fixture runs as a demo that resets, not as the pilot. The build (`vercel.json`) seeds a database, folds it into one file with `scripts/demo-db.ts` and ships it with every route; each server copies it to `/tmp` when it starts and works on its copy. Sign-ups and bookings last only as long as that server, and two servers do not see each other's. The admin's content store (Payload's `cms.db`) is made fresh in `/tmp` the same way and copies the seeded guides in when it first starts; pictures uploaded in the admin there vanish with the server. The payment round runs only while a server is up. Anything real goes on the VPS, above.
 
 The project's Production settings:
 

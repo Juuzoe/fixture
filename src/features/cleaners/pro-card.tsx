@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import { photoUrl } from "@/lib/photos";
 import { Stamp } from "@/components/stamp";
 import { LinkButton } from "@/components/button";
 import { Bone } from "@/components/skeleton";
@@ -43,13 +44,13 @@ export function ProCard({
       <article className="flex flex-col gap-4 rounded border border-border bg-surface p-4 @md:p-5 @2xl:flex-row @2xl:items-start @2xl:gap-6">
         {/* A column of its own when the card is wide; beside the name on a phone, where a row of its own costs a screen. */}
         <span className="hidden @2xl:block">
-          <Avatar name={c.name} size="lg" />
+          <Avatar name={c.name} src={photoUrl(c.id, c.photo_version)} size="lg" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
               <span className="@2xl:hidden">
-                <Avatar name={c.name} />
+                <Avatar name={c.name} src={photoUrl(c.id, c.photo_version)} />
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-xl">

@@ -1,3 +1,4 @@
+import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -10,6 +11,9 @@ const nextConfig: NextConfig = {
       { source: "/admin/cleaners", destination: "/admin/pros", permanent: true },
       { source: "/admin/cleaners/:id", destination: "/admin/pros/:id", permanent: true },
       { source: "/for-cleaners", destination: "/for-pros", permanent: true },
+      // The blog editor and the numbers moved into the admin (Payload) in November 2026.
+      { source: "/admin/blog", destination: "/admin/collections/posts", permanent: false },
+      { source: "/admin/blog/:path*", destination: "/admin/collections/posts", permanent: false },
     ];
   },
   async headers() {
@@ -32,6 +36,10 @@ const nextConfig: NextConfig = {
   // reads from disk when it opens. A server with the whole checkout, as on the VPS, needs neither.
   ...(process.env.DATABASE_TEMPLATE ? { outputFileTracingIncludes: { "/**": [process.env.DATABASE_TEMPLATE, "src/server/db/migrations/*.sql"] } } : {}),
   experimental: {
+    // The site and the admin (Payload) each have their own root layout, so an unmatched address gets its own document.
+    globalNotFound: true,
+    // A pro's photo comes straight from a phone camera: up to 10 MB (lib/photos.ts), plus the form around it.
+    serverActions: { bodySizeLimit: "11mb" },
     // The end-to-end server compiles from the source every run. A dev cache restored after the source changed with
     // no server running can leave next dev 16.4 reloading every page in a loop, failing the suite for nothing in the code.
     turbopackFileSystemCacheForDev: process.env.FIXTURE_E2E !== "1",
@@ -46,4 +54,21 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * Payload's wrapper adds its build settings, and a colour-scheme client hint on every response for its admin theme.
+ * The hint is kept to /admin: on the public pages, Critical-CH would make a browser fetch the first page twice.
+ */
+const withAdmin = withPayload(nextConfig, { devBundleServerPackages: false });
+// Payload turns server fast refresh off in development. With it off, next dev 16.4.1 fails any server action whose page
+// reads cookies after the first save ("underlying cookies object does not match"); with it on, both the site and the
+// admin work. Development only: a build is the same either way.
+if (withAdmin.experimental) delete withAdmin.experimental.turbopackServerFastRefresh;
+const payloadHeaders = withAdmin.headers;
+withAdmin.headers = async () => {
+  const all = payloadHeaders ? await payloadHeaders() : [];
+  return all.map((rule) =>
+    rule.source === "/:path*" && rule.headers.some((h) => h.key === "Critical-CH") ? { ...rule, source: "/admin/:path*" } : rule,
+  );
+};
+
+export default withAdmin;

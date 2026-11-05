@@ -167,7 +167,7 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - Button colours: marigold on ink (primary), ink on marigold (accent, on dark bands), ink on grey (secondary), white on brick (danger). Yellow never carries white text.
 - The tick is drawn by hand and stays as the status and bullet glyph. It is no longer the brand mark: a tick in a rounded yellow square is every task app's icon.
 - The Vetted stamp is the one uppercase, tracked label in the app. It is a stamp, not an eyebrow, and it appears only where vetting is the point.
-- Initials in a circle instead of a photo. No uploads in v1, and no SVG egg avatars. The pro card shows only true fields (reasons, real regular-household counts); no ratings until verified reviews exist.
+- A pro's own photo in the circle when they have added one, initials otherwise; never an SVG egg avatar. The pro card shows only true fields (reasons, real regular-household counts); no ratings until verified reviews exist.
 - Prices with the fee broken out on every tile. Busier than a single number, and the point.
 - No optimistic updates. Every mutation is a server action that redirects to the result; the button's loading state covers the wait, and the result page is the confirmation. Rollback has nothing to roll back.
 - The slot grid's checkboxes and the choice tiles' radios are visually hidden behind their tiles. They stay in the tab order and announce their full label ("Tuesday mornings, 8 to 12"); the tile is the visible state.
@@ -177,6 +177,9 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
 - On a phone, a pro's profile keeps the price and the way to book in a bar fixed to the bottom, which steps aside while the booking panel is on screen. Without it the panel is two to four screens down, under the profile. Border, no shadow, like the header.
 - Introductions are cards on a phone and a table from tablet width; seven columns do not fit 375px.
+- The account lives under the name at the top right, as a disclosure (it opens without JavaScript, and closes on Escape, a click outside or a new page). The nav keeps only the role's working pages; the logo is always the way to the main site.
+- The cookie question sits bottom left on a laptop and across the bottom on a phone, with "Essential only" the same size and weight as "Allow analytics". It never blocks the page.
+- The admin (Payload) keeps Payload's own look, with the hallmark in its corner. It is a tool for one person on a laptop; restyling it would be a fork to maintain.
 - Loading states are laid out as the page they stand in for, in the avatar and chip grey (surface-3): surface-2 all but vanishes on white, and on a phone in daylight it does.
 
 ## Open

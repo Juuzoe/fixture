@@ -36,18 +36,21 @@ export function createUser(input: {
   phone: string;
   /** Household sign-up carries the postcode so the first /find already knows the district, and the windows when it searched first. */
   household?: { postcode: string; district: string; slots?: Slot[] };
+  /** The answer to "How did you hear about Fixture?" (lib/heard-from.ts), or empty. */
+  heardFrom?: string;
 }): UserRow {
   const id = newId();
   const now = nowIso();
   transaction(() => {
     run(
-      "INSERT INTO users (id, email, password_hash, role, name, phone, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO users (id, email, password_hash, role, name, phone, heard_from, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       id,
       input.email.trim().toLowerCase(),
       input.passwordHash,
       input.role,
       input.name.trim(),
       input.phone.trim(),
+      input.heardFrom ?? "",
       now,
       now,
     );
