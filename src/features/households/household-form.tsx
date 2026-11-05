@@ -6,7 +6,7 @@ import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { Notice } from "@/components/feedback";
 import { ChoiceTile, Field, Input, Select, Textarea } from "@/components/field";
 import { SlotGrid } from "@/components/slot-grid";
-import { HOURS_OPTIONS, type Slot } from "@/lib/slots";
+import { HOURS_OPTIONS, parseSlotsParam, type Slot } from "@/lib/slots";
 import { saveHousehold, type FormState } from "./actions";
 import type { HouseholdProfile } from "./queries";
 
@@ -14,9 +14,11 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
   const [state, action, pending] = useActionState<FormState, FormData>(saveHousehold, {});
   useFocusFirstError(state.fieldErrors);
   const v = state.values ?? {};
-  const slots: Slot[] = profile?.slots ?? [];
+  // After a failed save the form shows what was submitted, windows included, and is built again (keyed on the attempt)
+  // so React's reset after the action has nothing to put back.
+  const slots: Slot[] = v.slots !== undefined ? parseSlotsParam(v.slots) : (profile?.slots ?? []);
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-8" noValidate>
+    <form key={state.attempt ?? 0} action={action} className="flex max-w-2xl flex-col gap-8" noValidate>
       {next ? <input type="hidden" name="next" value={next} /> : null}
       {state.saved ? <Notice tone="ok" title="Saved.">Find a pro now shows who is free in these windows.</Notice> : null}
       <p className="text-xs text-muted">Every field is needed unless it says optional.</p>
@@ -30,7 +32,7 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
         </Field>
         <Field label="Bedrooms" error={state.fieldErrors?.bedrooms}>
           {(a) => (
-            <Select {...a} name="bedrooms" defaultValue={v.bedrooms ?? String(profile?.bedrooms ?? 2)} className="w-32">
+            <Select key={v.bedrooms ?? "saved"} {...a} name="bedrooms" defaultValue={v.bedrooms ?? String(profile?.bedrooms ?? 2)} className="w-32">
               {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option key={n} value={n}>
                   {n === 0 ? "Studio" : n}
@@ -41,7 +43,7 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
         </Field>
         <Field label="Bathrooms" error={state.fieldErrors?.bathrooms}>
           {(a) => (
-            <Select {...a} name="bathrooms" defaultValue={v.bathrooms ?? String(profile?.bathrooms ?? 1)} className="w-32">
+            <Select key={v.bathrooms ?? "saved"} {...a} name="bathrooms" defaultValue={v.bathrooms ?? String(profile?.bathrooms ?? 1)} className="w-32">
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>
                   {n}

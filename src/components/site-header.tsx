@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { HeaderAccount, MobileAuthLinks, MobileSignedOutLinks, SignedOutButtons } from "@/features/auth/header-account";
 import { SERVICES } from "@/lib/services";
-import { LinkButton } from "./button";
 import { IconChevronDown, IconMenu2 } from "./icons";
 import { Logo } from "./logo";
 import { ServiceIcon } from "./service-icon";
 
-/** Public pages. One line at desktop with a services menu; a native disclosure on phones. Both menus work without JavaScript. */
+/**
+ * Public pages. One line at desktop with a services menu; a native disclosure on phones. Both menus work without
+ * JavaScript. The right-hand end knows who is signed in (features/auth/header-account.tsx): an account gets its name menu.
+ */
 export function SiteHeader() {
   return (
     <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95 backdrop-blur-sm">
@@ -33,13 +37,11 @@ export function SiteHeader() {
           <Link href="/for-pros" className="flex h-11 items-center rounded-full px-4 font-bold text-text no-underline hover:bg-surface-2 hover:no-underline">
             Join as a pro
           </Link>
-          <LinkButton href="/sign-in" variant="outline" className="ml-2">
-            Sign in
-          </LinkButton>
-          <LinkButton href="/sign-up?role=household">
-            Sign up
-          </LinkButton>
         </nav>
+        <div className="flex items-center gap-2">
+          <Suspense fallback={<SignedOutButtons />}>
+            <HeaderAccount />
+          </Suspense>
         <details className="relative md:hidden">
           <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-border-strong [&::-webkit-details-marker]:hidden" aria-label="Menu">
             <IconMenu2 size={22} aria-hidden />
@@ -61,14 +63,12 @@ export function SiteHeader() {
             <Link href="/for-pros" className="rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
               Join as a pro
             </Link>
-            <Link href="/sign-in" className="rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
-              Sign in
-            </Link>
-            <LinkButton href="/sign-up?role=household" size="sm" className="mt-1">
-              Sign up
-            </LinkButton>
+            <Suspense fallback={<MobileSignedOutLinks />}>
+              <MobileAuthLinks />
+            </Suspense>
           </nav>
         </details>
+        </div>
       </div>
     </header>
   );

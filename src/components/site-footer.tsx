@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsButton } from "@/features/analytics/cookie-settings-button";
 import { BRAND } from "@/lib/brand";
 import { SERVICES } from "@/lib/services";
 import { Logo } from "./logo";
@@ -43,6 +44,7 @@ export function SiteFooter() {
           <h2 className="pt-4 text-base">{BRAND.name}</h2>
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
+          <CookieSettingsButton />
           <a href={`mailto:${BRAND.supportEmail}`}>Contact</a>
         </nav>
       </div>
