@@ -4,7 +4,7 @@ Fixture is a Next.js 16 app with a SQLite database in one file. It fits the serv
 
 Needs Node 22.13 or later on the server (for `node:sqlite`).
 
-Live on the VPS at 169.58.202.198 as `fixture.169-58-202-198.sslip.io`, port 3200, since 4 November 2026.
+Live on the VPS at 169.58.202.198 as `fixture.jlocate.com`, port 3200, since 4 November 2026. The name is an A record for `fixture` in jlocate.com's DNS at Namecheap. The first address, `fixture.169-58-202-198.sslip.io`, redirects to it, so links shared before the move still work; both are in `/etc/caddy/sites/fixture.caddy`.
 
 ## First time
 
