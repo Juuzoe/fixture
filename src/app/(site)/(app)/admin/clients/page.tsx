@@ -8,12 +8,12 @@ import { AdminSearchShortcuts } from "@/features/admin/shortcuts";
 import { listHouseholds } from "@/features/households";
 import { formatDateTime, relativeTime } from "@/lib/dates";
 import { slotShort } from "@/lib/slots";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Households" };
 
 export default async function AdminClients({ searchParams }: PageProps<"/admin/clients">) {
-  await requireUser("/admin/clients");
+  await requireAdmin("/admin/clients");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
   const district = typeof sp.district === "string" ? sp.district.toUpperCase() : "";

@@ -6,6 +6,7 @@ import { CookieBanner } from "@/features/analytics/cookie-banner";
 import { Tracker } from "@/features/analytics/tracker";
 import { TestNotice } from "@/components/test-notice";
 import { BRAND } from "@/lib/brand";
+import { env } from "@/server/env";
 import { THEME_COLOR } from "@/styles/theme";
 
 const figtree = Figtree({
@@ -19,6 +20,19 @@ export const metadata: Metadata = {
   description:
     "Regular cleaning, deep cleans, ironing, handyman jobs, flat-pack, gardening and windows in south-west Birmingham, Sutton Coldfield and Solihull. Every pro met in person. The price and their share shown up front.",
   metadataBase: new URL(BRAND.url),
+  // What a link to the site looks like when it is pasted into WhatsApp, a Facebook group or a text: the channels the
+  // pilot is spread through. The picture is src/app/opengraph-image.png (scripts/brand/build_og.mjs).
+  // The picture is named here, not left to the file convention: an openGraph object in a layout replaces the one the
+  // file would have filled in, so without this line the tags went out with no picture.
+  openGraph: {
+    type: "website",
+    siteName: BRAND.name,
+    locale: "en_GB",
+    title: `${BRAND.name}: cleaners and handymen, checked in person, in Birmingham`,
+    description: BRAND.tagline,
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: `${BRAND.name}. ${BRAND.tagline}` }],
+  },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image.png"] },
   robots: { index: false, follow: false },
 };
 
@@ -30,7 +44,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" data-scroll-behavior="smooth" className={`${figtree.variable} h-full`}>
+    <html lang="en-GB" data-scroll-behavior="smooth" data-backdrop={env.BACKDROP === "none" ? undefined : env.BACKDROP} className={`${figtree.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

@@ -13,7 +13,8 @@ export async function POST(request: Request) {
   try {
     event = await verifyWebhook(payload, signature);
   } catch (e) {
-    return Response.json({ error: `Signature check failed: ${(e as Error).message}` }, { status: 400 });
+    console.error("[stripe] webhook signature check failed:", (e as Error).message);
+    return Response.json({ error: "Signature check failed" }, { status: 400 });
   }
   try {
     const outcome = await handleStripeEvent(event);

@@ -12,7 +12,7 @@ export const SEED_POSTS: SeedPost[] = [
     service: "cleaning",
     status: "published",
     daysAgo: 6,
-    body: `Prices for regular home cleaning in Birmingham sit in a fairly narrow band, but what you pay and what the cleaner takes home can differ a lot. Here is what we found when we checked in October 2026.
+    body: `Regular home cleaning in Birmingham costs £17 to £39 an hour, depending on who you book through. What the cleaner takes home differs more. We checked both in October 2026.
 
 ## What you pay an hour
 
@@ -22,7 +22,7 @@ export const SEED_POSTS: SeedPost[] = [
 
 ## What the cleaner keeps
 
-This is the number most services do not show. Agency job adverts in Birmingham offered cleaners £12.50 to £16 an hour, often paid in cash on the day. Lead sites charge cleaners £7 to £14 plus VAT for each enquiry, shared with about five others, whether or not it becomes work.
+Most services do not show this number. Agency job adverts in Birmingham offered cleaners £12.50 to £16 an hour, often paid in cash on the day. Lead sites charge cleaners £7 to £14 plus VAT for each enquiry, shared with about five others, whether or not it becomes work.
 
 On Fixture the cleaner sets their own rate, usually £13.50 to £16.50 an hour, and keeps all of it. Our fee goes on top, and [the way it is worked out is public](/pricing).
 
@@ -42,7 +42,7 @@ A two-bedroom home with one bathroom is usually about **2.5 hours** for a regula
   {
     slug: "what-is-a-basic-dbs-check",
     title: "What a Basic DBS check is, and why every Fixture pro has one",
-    excerpt: "A Basic DBS certificate shows unspent criminal convictions. Here is who can get one, what it costs since October 2026, how long it takes, and what it does not tell you.",
+    excerpt: "A Basic DBS certificate shows unspent criminal convictions. Who can get one, what it costs since October 2026, how long it takes, and what it does not tell you.",
     service: null,
     status: "published",
     daysAgo: 13,
@@ -66,7 +66,7 @@ Since **5 October 2026** a Basic check costs **£20**, down from £21.50. You ap
 
 Before a pro is listed, the person running Fixture meets them and sees the original certificate, along with photo ID, their right to work in the UK and their public liability insurance. Our terms ask for a certificate issued within the last 12 months, and pros tell us if anything changes.
 
-A DBS check is not a guarantee of anything. It is one of four things we look at, and we [publish exactly what the Vetted stamp means](/#how-it-works).`,
+A DBS check on its own guarantees nothing. We look at four things, and we [publish what the Vetted stamp means](/#vetted).`,
   },
   {
     slug: "end-of-tenancy-cleaning-checklist",
@@ -110,7 +110,7 @@ Under the Tenant Fees Act 2019, a landlord or agent in England cannot make you p
   {
     slug: "what-a-fixture-handyman-will-and-wont-do",
     title: "What a Fixture handyman will and will not do",
-    excerpt: "Shelves, curtain poles, sticking doors and sealant: yes. Gas, notifiable electrical work and rubbish removal: not on Fixture yet, and here is why.",
+    excerpt: "Shelves, curtain poles, sticking doors and sealant: yes. Gas, notifiable electrical work and rubbish removal: not on Fixture yet, and why.",
     service: "handyman",
     status: "draft",
     daysAgo: 2,

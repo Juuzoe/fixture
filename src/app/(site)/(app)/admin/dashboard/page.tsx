@@ -14,7 +14,7 @@ import { LAUNCH_DISTRICTS } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
 import { FEE_RULES, marketMultiplier } from "@/lib/pricing";
 import { SERVICES } from "@/lib/services";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -38,7 +38,7 @@ const HEAT_LEGEND = [
 ];
 
 export default async function AdminDashboard() {
-  await requireUser("/admin/dashboard");
+  await requireAdmin("/admin/dashboard");
   const h = headline();
   const m = money();
   const steps = funnel30();

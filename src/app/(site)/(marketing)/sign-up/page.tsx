@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { GoogleButton, OrDivider, safeNext, SignUpForm } from "@/features/auth";
+import { OrDivider, PlaceholderNote, ProviderButtons, safeNext, SignUpForm } from "@/features/auth";
 import { WaitlistForm } from "@/features/households/waitlist-form";
 import { Notice } from "@/components/feedback";
-import { googleEnabled } from "@/server/auth/google";
+import { signInProviders, type ProviderOption } from "@/server/auth/providers";
 import { currentUser } from "@/server/auth/session";
 import { Skeleton } from "@/components/skeleton";
 import { districtLabel, isLaunchDistrict } from "@/lib/districts";
@@ -43,15 +43,16 @@ async function Form({ searchParams }: Pick<PageProps<"/sign-up">, "searchParams"
   const postcode = typed ? normalisePostcode(typed) : null;
   const district = postcode ? districtOf(postcode) : null;
   const back = next || (service ? `/find?service=${service}` : "/find");
+  const providers = signInProviders();
   return (
     <div className="flex flex-col gap-6">
-      {sp.google === "noaccount" ? (
-        <Notice tone="warn" title="There is no account for that Google address yet.">
-          Pick household or pro below and continue with Google again, or fill in the form.
+      {sp.sso === "noaccount" ? (
+        <Notice tone="warn" title="There is no account for that address yet.">
+          Pick household or pro below and continue the same way again, or fill in the form.
         </Notice>
       ) : null}
       {role !== "cleaner" && postcode && district ? <Coverage postcode={postcode} district={district} service={service} booking={Boolean(next)} /> : null}
-      {googleEnabled() ? <GoogleSignUp role={role} next={role === "household" ? back : undefined} slots={slots || undefined} /> : null}
+      {providers.length ? <ProviderSignUp providers={providers} role={role} next={role === "household" ? back : undefined} slots={slots || undefined} /> : null}
       <SignUpForm
         initialRole={role}
         service={service}
@@ -85,12 +86,13 @@ function Coverage({ postcode, district, service, booking }: { postcode: string; 
   );
 }
 
-/** The role is chosen by which button is pressed, because Google's page cannot ask it. A known address signs in whichever is used. */
-function GoogleSignUp({ role, next, slots }: { role?: "household" | "cleaner"; next?: string; slots?: string }) {
+/** The role is chosen by which button is pressed, because the provider's page cannot ask it. A known address signs in whichever is used. */
+function ProviderSignUp({ providers, role, next, slots }: { providers: ProviderOption[]; role?: "household" | "cleaner"; next?: string; slots?: string }) {
   return (
     <div className="flex flex-col gap-3">
-      {role !== "cleaner" ? <GoogleButton role="household" next={next} slots={slots} label="Continue with Google, I need help at home" /> : null}
-      {role !== "household" ? <GoogleButton role="cleaner" label="Continue with Google, I am a pro" /> : null}
+      {role !== "cleaner" ? <ProviderButtons providers={providers} role="household" next={next} slots={slots} suffix={role ? "" : ", I need help at home"} /> : null}
+      {role !== "household" ? <ProviderButtons providers={providers} role="cleaner" suffix={role ? "" : ", I am a pro"} /> : null}
+      <PlaceholderNote providers={providers} />
       <OrDivider />
     </div>
   );

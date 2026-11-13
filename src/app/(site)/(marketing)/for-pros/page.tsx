@@ -35,7 +35,7 @@ function Bullet({ children }: { children: React.ReactNode }) {
 export default function ForProsPage() {
   return (
     <main id="main">
-      <section className="gutter bg-night py-16 text-on-night md:py-24">
+      <section className="band band-hero gutter py-16 text-on-night md:py-24">
         <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div className="flex flex-col gap-6">
             <h1 className="text-hero">Regular work, on your terms.</h1>
@@ -84,7 +84,7 @@ export default function ForProsPage() {
         </div>
       </section>
 
-      <section className="gutter bg-surface-2 py-16 md:py-24">
+      <section className="band-quiet gutter py-16 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2">
           <div className="flex flex-col gap-4">
             <h2 className="text-3xl">What you get</h2>

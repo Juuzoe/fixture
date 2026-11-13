@@ -37,14 +37,20 @@ export function isVerifyTokenValid(token: string): boolean {
   return !!row && !row.used_at && new Date(row.expires_at).getTime() > Date.now();
 }
 
-/** Spends the token and marks the address confirmed. False if the token is unknown, used or expired. */
-export function redeemVerifyToken(token: string): boolean {
+/** The account a live link was sent for, or null if the link is unknown, used or expired. Spends nothing. */
+export function verifyTokenOwner(token: string): string | null {
+  const row = one<{ user_id: string; expires_at: string; used_at: string | null }>("SELECT user_id, expires_at, used_at FROM email_verifications WHERE token_hash = ?", hashToken(token));
+  return row && !row.used_at && new Date(row.expires_at).getTime() > Date.now() ? row.user_id : null;
+}
+
+/** Spends the token and marks the address confirmed. False if the token is unknown, used, expired, or was sent for another account than `userId`. */
+export function redeemVerifyToken(token: string, userId: string): boolean {
   return transaction(() => {
     const row = one<{ user_id: string; expires_at: string; used_at: string | null }>(
       "SELECT user_id, expires_at, used_at FROM email_verifications WHERE token_hash = ?",
       hashToken(token),
     );
-    if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) return false;
+    if (!row || row.used_at || row.user_id !== userId || new Date(row.expires_at).getTime() <= Date.now()) return false;
     run("UPDATE email_verifications SET used_at = ? WHERE token_hash = ?", nowIso(), hashToken(token));
     markEmailVerified(row.user_id);
     return true;
