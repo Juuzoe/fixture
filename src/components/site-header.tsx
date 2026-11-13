@@ -20,7 +20,7 @@ export function SiteHeader() {
             <summary className="flex h-11 cursor-pointer items-center gap-1 rounded-full px-4 font-bold hover:bg-surface-2">
               Services <IconChevronDown size={16} className="transition-transform dur-fast group-open:rotate-180" aria-hidden />
             </summary>
-            <ul className="absolute right-0 top-full z-dropdown mt-2 grid w-80 gap-1 rounded border border-border bg-surface p-2 shadow-raised">
+            <ul className="menu-in absolute right-0 top-full z-dropdown mt-2 grid w-80 gap-1 rounded border border-border bg-surface p-2 shadow-raised">
               {SERVICES.map((s) => (
                 <li key={s.id}>
                   <Link href={`/find?service=${s.id}`} className="flex items-center gap-3 rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
@@ -46,7 +46,7 @@ export function SiteHeader() {
           <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-border-strong [&::-webkit-details-marker]:hidden" aria-label="Menu">
             <IconMenu2 size={22} aria-hidden />
           </summary>
-          <nav aria-label="Site" className="absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col gap-1 rounded border border-border bg-surface p-2 shadow-raised">
+          <nav aria-label="Site" className="menu-in absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col gap-1 rounded border border-border bg-surface p-2 shadow-raised">
             {SERVICES.map((s) => (
               <Link key={s.id} href={`/find?service=${s.id}`} className="flex items-center gap-3 rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
                 <ServiceIcon id={s.id} size={20} className="text-text-2" />

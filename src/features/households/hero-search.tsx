@@ -95,7 +95,7 @@ export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: S
             className="h-12 w-full rounded-full bg-transparent pl-12 pr-4 font-mono uppercase placeholder:font-sans placeholder:normal-case focus-visible:outline-offset-0"
           />
         </div>
-        <Button type="submit" icon={<IconArrowRight size={18} />} iconPosition="end" className="md:ml-2">
+        <Button type="submit" icon={<IconArrowRight size={18} className="nudge" />} iconPosition="end" className="md:ml-2">
           Find a pro
         </Button>
       </form>

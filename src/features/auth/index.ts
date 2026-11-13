@@ -1,6 +1,6 @@
 export { ConfirmEmailForm } from "./confirm-email-form";
 export { ConfirmEmailNotice } from "./confirm-email-notice";
-export { GoogleButton, OrDivider } from "./google-button";
+export { OrDivider, PlaceholderNote, ProviderButtons } from "./provider-buttons";
 export { ForgotForm } from "./forgot-form";
 export { ResetForm } from "./reset-form";
 export { SignInForm } from "./sign-in-form";

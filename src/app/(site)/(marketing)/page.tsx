@@ -92,7 +92,9 @@ export default async function LandingPage() {
     <main id="main">
       <JsonLd data={localBusiness} />
       {/* Hero: one statement and one search bar on an ink band. */}
-      <section className="gutter bg-night py-16 text-on-night md:py-24">
+      <section className="band band-hero gutter py-16 text-on-night md:py-24">
+        {/* The hallmark in the live backdrop's material. Decoration: the page says the same in words further down. */}
+        <span aria-hidden className="hero-mark" />
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
           <div className="flex max-w-3xl flex-col gap-4">
             <h1 className="text-hero">Help at home, from people we have met.</h1>
@@ -133,7 +135,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="gutter bg-surface-2 py-16 md:py-24">
+      <section className="band-quiet gutter py-16 md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-10">
           <h2 className="text-3xl">Why households use {BRAND.name}</h2>
           <ul className="grid gap-8 md:grid-cols-3">
@@ -192,7 +194,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section id="price" className="gutter border-y border-border bg-surface-2 py-16 md:py-24">
+      <section id="price" className="band-quiet gutter border-y border-border py-16 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start">
           <div className="flex flex-col gap-6">
             <h2 className="text-3xl">The split is published</h2>
@@ -216,7 +218,7 @@ export default async function LandingPage() {
           <h2 className="text-2xl">Regular cleaning in Birmingham, compared</h2>
           <div className="overflow-x-auto rounded border border-border">
             <table className="w-full min-w-xl border-collapse text-left">
-              <caption className="px-4 py-3 text-left text-text-2">An hour of regular cleaning, as checked on 11 October 2026.</caption>
+              <caption className="px-4 py-3 text-left text-text-2">An hour of regular cleaning at an Edgbaston postcode, as checked on 13 November 2026.</caption>
               <thead className="bg-surface-2">
                 <tr className="text-xs tracking-label text-text-2">
                   <th scope="col" className="px-4 py-3 font-bold">Who</th>
@@ -234,15 +236,27 @@ export default async function LandingPage() {
                 </tr>
                 <tr>
                   <th scope="row" className="px-4 py-3 font-bold">Introduction agencies</th>
-                  <td className="px-4 py-3">£16.95 to £18.95, plus the agency fee</td>
+                  <td className="px-4 py-3">From £16.95 to £19.95, depending on the agency</td>
                   <td className="px-4 py-3">£12.50 to £16, cash on the day</td>
                   <td className="px-4 py-3">Two months&rsquo; notice, or three months paid up front</td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-4 py-3 font-bold">The London cleaning app</th>
-                  <td className="px-4 py-3">£39.00, plus a £2.50 booking fee</td>
+                  <td className="px-4 py-3">£39.00</td>
                   <td className="px-4 py-3">Not published</td>
                   <td className="px-4 py-3">Any time</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-4 py-3 font-bold">The task app</th>
+                  <td className="px-4 py-3">£26.91, the average of the seven cleaners it listed</td>
+                  <td className="px-4 py-3">Not published</td>
+                  <td className="px-4 py-3">Booked one task at a time</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-4 py-3 font-bold">The newer cleaning app</th>
+                  <td className="px-4 py-3">From £17.90</td>
+                  <td className="px-4 py-3">£13 to £16 before tax, less a commission it does not publish</td>
+                  <td className="px-4 py-3">Not stated</td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-4 py-3 font-bold">Lead sites</th>
@@ -253,14 +267,14 @@ export default async function LandingPage() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted">Agency figures from their Birmingham pages and job adverts; the app figure from its own quote tool for an Edgbaston postcode. Prices change; the date is the point.</p>
+          <p className="text-xs text-muted">Each price is from the service’s own Birmingham page, quote tool or booking list on that date. What agencies pay their cleaners is from job adverts read in October 2026. Prices change; the date is the point.</p>
         </div>
       </section>
 
-      <section id="how-it-works" className="gutter bg-surface-2 py-16 md:py-24">
+      <section id="how-it-works" className="band-quiet gutter py-16 md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-10">
           <h2 className="text-3xl">How it works</h2>
-          <ol className="grid gap-10 md:grid-cols-3">
+          <ol className="on-view grid gap-10 md:grid-cols-3">
             <Step n={1} title="Say what and when">
               The job, your postcode, how long, and every window you could do: mornings, afternoons or evenings, any day. Weekly, fortnightly or just once.
             </Step>
@@ -274,16 +288,16 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="gutter py-16 md:py-24">
+      <section id="vetted" className="gutter py-16 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-[1fr_1.4fr]">
           <div className="flex flex-col gap-4">
-            <Stamp className="self-start">Vetted</Stamp>
+            <Stamp className="stamp-in self-start">Vetted</Stamp>
             <h2 className="text-3xl">What the stamp means</h2>
             <p className="text-text-2">
               Birmingham has stamped what it has checked since the Assay Office opened in 1773. Ours is smaller. Before a pro appears here, the person running {BRAND.name} has met them and seen four things.
             </p>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="on-view grid gap-4 sm:grid-cols-2">
             {[
               "Photo ID and right to work in the UK, in person.",
               "A Basic DBS certificate, the criminal record check anyone can apply for on gov.uk.",
@@ -349,7 +363,7 @@ export default async function LandingPage() {
       ) : null}
 
       <section className="gutter pb-16 md:pb-24">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded bg-night p-8 text-on-night md:flex-row md:items-center md:justify-between md:p-12">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 band rounded p-8 text-on-night md:flex-row md:items-center md:justify-between md:p-12">
           <div className="flex max-w-2xl flex-col gap-2">
             <h2 className="text-3xl">Do this work for a living?</h2>
             <p className="text-on-night-2">

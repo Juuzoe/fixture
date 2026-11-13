@@ -35,6 +35,7 @@ import {
   markCancelled,
   markCompleted,
   markConfirmed,
+  forgetEvent,
   markEventSeen,
   markUnconfirmed,
   recordHoldAttempt,
@@ -325,6 +326,16 @@ export async function runPaymentRound(now: Date = new Date()): Promise<RoundSumm
  */
 export async function handleStripeEvent(event: Stripe.Event, now: Date = new Date()): Promise<"handled" | "duplicate" | "ignored"> {
   if (!markEventSeen(event.id, event.type)) return "duplicate";
+  try {
+    return await applyStripeEvent(event, now);
+  } catch (e) {
+    // The route answers 500 and Stripe sends the event again. Left marked as seen, that retry would be dropped.
+    forgetEvent(event.id);
+    throw e;
+  }
+}
+
+async function applyStripeEvent(event: Stripe.Event, now: Date): Promise<"handled" | "ignored"> {
   switch (event.type) {
     case "payment_intent.amount_capturable_updated":
     case "payment_intent.succeeded":

@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   if (!googleEnabled()) return NextResponse.redirect(new URL("/sign-in", req.url));
   const role = req.nextUrl.searchParams.get("role");
   const next = safeNext(req.nextUrl.searchParams.get("next") ?? undefined, "");
-  if (!allow("google-start", await clientKey(), 20, 15 * 60_000)) return NextResponse.redirect(new URL("/sign-in?google=busy", req.url));
+  if (!allow("google-start", await clientKey(), 20, 15 * 60_000)) return NextResponse.redirect(new URL("/sign-in?sso=busy", req.url));
 
   const slots = parseSlotsParam(req.nextUrl.searchParams.get("slots") ?? undefined).slice(0, 6).map(slotKey).join(",");
   const attempt = newAttempt(role === "household" || role === "cleaner" ? role : "", next, slots);

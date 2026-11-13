@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ToConfirm } from "@/components/to-confirm";
 import { CookieSettingsButton } from "@/features/analytics/cookie-settings-button";
 import { BRAND, OPERATOR } from "@/lib/brand";
+import { SESSION_COOKIE } from "@/server/auth/session-cookie";
 
 export const metadata: Metadata = { title: "Privacy", description: `What ${BRAND.name} collects, why, who sees it and how long it is kept.`, alternates: { canonical: "/privacy" } };
 
@@ -19,7 +20,7 @@ export default function PrivacyPage() {
         <h1 className="text-3xl">Privacy notice</h1>
         <p className="text-text-2">Last updated {UPDATED}.</p>
         <p className="rounded border border-warn/30 bg-warn-tint px-4 py-3 text-xs text-text-2">
-          Draft for the pilot. Written from what the service actually does today, to be reviewed by a solicitor. Highlighted items are facts the owner must confirm before launch.
+          Draft for the pilot. Written from what the service does today, to be reviewed by a solicitor. Highlighted items are facts the owner must confirm before launch.
         </p>
       </header>
 
@@ -44,7 +45,7 @@ export default function PrivacyPage() {
         <h3 className="text-lg text-text">Waitlist</h3>
         <p>If you leave your postcode and email because we do not cover your district yet, we keep those two things until we do, or for 12 months, whichever is first.</p>
         <h3 className="text-lg text-text">Automatically</h3>
-        <p>One cookie, named fixture_session, that keeps you signed in. It is strictly necessary for the service to work and holds a random token, nothing about you. The web server keeps standard access logs (your IP address, the page requested, the time, your browser) for 30 days for security. <ToConfirm>log retention on the server.</ToConfirm> We use no advertising scripts, no social media embeds and no tracking pixels. Fonts are served from our own server, so no font provider sees your visit.</p>
+        <p>One cookie, named {SESSION_COOKIE}, that keeps you signed in. It is strictly necessary for the service to work and holds a random token, nothing about you. The web server keeps standard access logs (your IP address, the page requested, the time, your browser) for 30 days for security. <ToConfirm>log retention on the server.</ToConfirm> We use no advertising scripts, no social media embeds and no tracking pixels. Fonts are served from our own server, so no font provider sees your visit.</p>
         <h3 className="text-lg text-text">If you allow analytics</h3>
         <p>
           Only if you say yes when we ask: a random id for your browser, and for each page you open, the page, the time, whether you are on a phone, tablet or computer, and for the first page of a visit, the site or link that sent you (such as a search engine or a campaign link). On Find a pro we keep the postcode district you searched (B15, not B15 2TT) and the service. No IP address and no browser details are kept with it. If you then create an account, those visits are linked to it, so we can see which channels bring households and pros. We keep them for 13 months. We use this only to understand who Fixture is for and where to grow; it is never sold or shared with advertisers.
@@ -136,6 +137,14 @@ export default function PrivacyPage() {
               <td className="py-2">Until the district opens, or 12 months</td>
             </tr>
             <tr>
+              <td className="py-2 pr-4">Analytics, if you allowed them</td>
+              <td className="py-2">13 months</td>
+            </tr>
+            <tr>
+              <td className="py-2 pr-4">Copies of the emails we sent you</td>
+              <td className="py-2">12 months. The text of an email that carried a sign-in or confirmation link is removed once it is sent, or once the link has run out</td>
+            </tr>
+            <tr>
               <td className="py-2 pr-4">Server logs</td>
               <td className="py-2">30 days <ToConfirm>on the server</ToConfirm></td>
             </tr>
@@ -145,7 +154,7 @@ export default function PrivacyPage() {
 
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">6. Your rights</h2>
-        <p>You can ask for a copy of your data, have it corrected, have it deleted (except what we must keep by law), object to or restrict how we use it, and take it elsewhere in a readable format. Email {BRAND.supportEmail} and we answer within one month. You can complain to the Information Commissioner at ico.org.uk, though we would rather you told us first.</p>
+        <p>You can ask for a copy of your data, have it corrected, have it deleted (except what we must keep by law), object to or restrict how we use it, and take it elsewhere in a readable format. Two of these need no email: signed in, <Link href="/account#your-data">Your data</Link> downloads everything we hold about your account as one file, and asks us to delete the account. For the rest, email {BRAND.supportEmail} and we answer within one month. You can complain to the Information Commissioner at ico.org.uk, though we would rather you told us first.</p>
         <p>The service is for adults in the UK. We do not knowingly collect data about anyone under 18.</p>
       </section>
 
@@ -157,7 +166,7 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">8. Cookies</h2>
         <p>
-          <strong className="text-text">fixture_session</strong>, strictly necessary: set when you sign in, removed when you sign out or after 30 days. <strong className="text-text">fixture_consent</strong>, strictly necessary: remembers your answer to the cookie question, for a year.{" "}
+          <strong className="text-text">{SESSION_COOKIE}</strong>, strictly necessary: set when you sign in, removed when you sign out or after 30 days. <strong className="text-text">fixture_consent</strong>, strictly necessary: remembers your answer to the cookie question, for a year.{" "}
           <strong className="text-text">fixture_vid</strong>, analytics, only if you say yes: the random id described in section 2, for a year. Saying no removes it.
         </p>
         <p id="cookies" className="scroll-mt-24">

@@ -16,13 +16,13 @@ import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
 import { sortDistricts } from "@/lib/postcode";
 import { DAYS, slotShort, WINDOWS } from "@/lib/slots";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Vet a pro" };
 
 export default async function AdminPro({ params, searchParams }: PageProps<"/admin/pros/[id]">) {
   const { id } = await params;
-  await requireUser(`/admin/pros/${id}`);
+  await requireAdmin(`/admin/pros/${id}`);
   const c = getCleanerProfile(id);
   if (!c) notFound();
   const sp = await searchParams;

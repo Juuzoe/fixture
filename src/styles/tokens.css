@@ -42,6 +42,12 @@
   --c-heat-warm-1: oklch(0.77 0.125 80);
   --c-heat-warm-2: oklch(0.66 0.14 68);
 
+  /* Paper stock for the paper backdrop: hue 75, between the neutrals' 40 and the marigold's 95, and light enough
+     to stay a white. Body text on the darker step clears 13:1, muted text 5.4:1. */
+  --c-paper-50:  oklch(0.985 0.005 75);
+  --c-paper-100: oklch(0.955 0.011 75);
+  --c-black:     oklch(0 0 0);
+
   /* ── Tier 2: semantics ── */
   --bg:            var(--c-white);
   --surface:       var(--c-white);
@@ -59,6 +65,16 @@
   --night-fg:      var(--c-marigold-500);
   --on-night:      var(--c-white);
   --on-night-2:    var(--c-grey-300);
+
+  /* The hero band's fill, and what the backdrops (src/styles/backdrops.css) paint through their masks. */
+  --band-bg:        var(--night);
+  --speck:          var(--c-white);
+  --speck-opacity:  0.17;
+  --grain-opacity:  0.075;
+  --strike-fill:    oklch(0 0 0 / 0.38);
+  --strike-lit:     oklch(1 0 0 / 0.13);
+  --strike-shade:   oklch(0 0 0 / 0.7);
+  --halftone-quiet: var(--c-ink-700);
 
   --heat-cool-2:   var(--c-heat-cool-2);
   --heat-cool-1:   var(--c-heat-cool-1);
@@ -132,6 +148,12 @@
 
   /* ── Layers ── */
   --z-dropdown: 10; --z-sticky: 20; --z-overlay: 30; --z-modal: 40; --z-toast: 50; --z-tooltip: 60;
+}
+
+/* The paper backdrop repaints the page and the hero band; the other two keep the ink band and add a surface to it. */
+[data-backdrop="paper"] {
+  --bg: var(--c-paper-50);
+  --band-bg: var(--c-paper-100);
 }
 
 [data-density="compact"] {

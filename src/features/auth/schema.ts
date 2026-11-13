@@ -9,7 +9,13 @@ export const SignInSchema = z.object({
 export const SignUpSchema = z
   .object({
     role: z.enum(["household", "cleaner"], { message: "Choose whether you need a cleaner or you are one" }),
-    name: z.string().trim().min(2, "Enter your name").max(80),
+    // Letters in any script, spaces, apostrophes, hyphens and dots: a name goes into emails to other people as written.
+    name: z
+      .string()
+      .trim()
+      .min(2, "Enter your name")
+      .max(80)
+      .regex(/^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u, "Use letters, spaces, hyphens and apostrophes only"),
     email: z.string().trim().toLowerCase().email("Enter a real email address"),
     phone: z
       .string()
@@ -36,11 +42,22 @@ export const ResetSchema = z.object({
 export type SignInInput = z.infer<typeof SignInSchema>;
 export type SignUpInput = z.infer<typeof SignUpSchema>;
 
-/** Only paths on this site, never a protocol or a protocol-relative URL. */
+/**
+ * Only paths on this site. A browser drops tabs and newlines from a URL and reads a backslash as a slash, so a path
+ * that starts with one slash can still leave the site: slash, tab, slash, host; or slash, backslash, host. The path is
+ * refused if it holds a backslash or a control character, then resolved as a browser would and kept only if it is
+ * still on this origin.
+ */
 export function safeNext(next: string | undefined, fallback = "/home"): string {
-  if (!next) return fallback;
-  if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
-  return next;
+  if (!next || !next.startsWith("/") || /[\\\u0000-\u001f\u007f]/.test(next)) return fallback;
+  const HERE = "http://site.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, HERE);
+  } catch {
+    return fallback;
+  }
+  return url.origin === HERE ? `${url.pathname}${url.search}${url.hash}` : fallback;
 }
 
 /**

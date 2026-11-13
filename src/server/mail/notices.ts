@@ -6,6 +6,11 @@ import { frequencyLabel, hoursLabel, slotLabel, type Day, type Frequency, type W
 import type { Canceller, HoldProblem } from "../../lib/visits.ts";
 import type { Email } from "./templates.ts";
 
+/** A note someone typed, on one line: line breaks in it would let it read as a paragraph of the email itself. */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
 function first(name: string): string {
   return name.split(" ")[0] || name;
 }
@@ -45,7 +50,7 @@ export function newRequestEmail(r: RequestFacts): Email {
     `${who} for ${r.serviceName.toLowerCase()} in ${r.district}: ${slot}, ${frequencyLabel(r.frequency)}, ${hoursLabel(r.hours)} a visit.`,
     `You get ${formatPence(r.proSharePence)} a visit, at the rate you set. Fixture's fee is added to the household's price, not taken from yours.`,
     r.note ? "" : null,
-    r.note ? `Their note: "${r.note}"` : null,
+    r.note ? `Their note: "${oneLine(r.note)}"` : null,
     "",
     "Accept or decline within two days:",
     link(`/introductions/${r.introductionId}`),
@@ -60,7 +65,7 @@ export function declinedEmail(d: { introductionId: string; householdName: string
     `Hello ${first(d.householdName)},`,
     "",
     `${d.proName} has declined your request for ${d.serviceName.toLowerCase()}. Nothing was charged.`,
-    d.note ? `They wrote: "${d.note}"` : null,
+    d.note ? `They wrote: "${oneLine(d.note)}"` : null,
     "",
     "Other pros near you do the same work:",
     link(`/find?service=${d.serviceId}`),

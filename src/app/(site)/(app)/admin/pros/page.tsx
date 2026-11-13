@@ -9,7 +9,7 @@ import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { listCleaners, type CleanerSort, type CleanerStatus } from "@/features/cleaners";
 import { formatDateTime, relativeTime } from "@/lib/dates";
 import { formatPence } from "@/lib/money";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 import { AdminSearchShortcuts } from "@/features/admin/shortcuts";
 
 export const metadata: Metadata = { title: "Pros" };
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Pros" };
 const STATUSES: CleanerStatus[] = ["pending", "approved", "paused", "rejected"];
 
 export default async function AdminPros({ searchParams }: PageProps<"/admin/pros">) {
-  await requireUser("/admin/pros");
+  await requireAdmin("/admin/pros");
   const sp = await searchParams;
   const status = STATUSES.includes(sp.status as CleanerStatus) ? (sp.status as CleanerStatus) : undefined;
   const district = typeof sp.district === "string" ? sp.district.toUpperCase() : "";

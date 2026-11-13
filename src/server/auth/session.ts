@@ -2,13 +2,14 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { one, run } from "../db/connection";
 import { nowIso } from "../../lib/ids";
 import { isProduction } from "../env";
+import { SESSION_COOKIE } from "./session-cookie";
 
-export const SESSION_COOKIE = "fixture_session";
+export { SESSION_COOKIE };
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type Role = "household" | "cleaner" | "admin";
@@ -73,6 +74,17 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
 export async function requireUser(next: string): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  return user;
+}
+
+/**
+ * For every page under /admin, called before its first query. A layout cannot guard its pages: Next renders the page
+ * segment into the response whatever the layout returns, and on a client navigation does not run the layout at all.
+ * So the layout's role check only chooses what is shown; this is what keeps the admin's data out of the response.
+ */
+export async function requireAdmin(next: string): Promise<SessionUser> {
+  const user = await requireUser(next);
+  if (user.role !== "admin") notFound();
   return user;
 }
 

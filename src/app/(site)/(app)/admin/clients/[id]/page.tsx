@@ -9,13 +9,13 @@ import { listForHousehold } from "@/features/introductions";
 import { formatDate, formatDateTime, relativeTime } from "@/lib/dates";
 import { districtLabel } from "@/lib/districts";
 import { frequencyLabel, hoursLabel, slotLabel, slotShort } from "@/lib/slots";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Household" };
 
 export default async function AdminClient({ params }: PageProps<"/admin/clients/[id]">) {
   const { id } = await params;
-  await requireUser(`/admin/clients/${id}`);
+  await requireAdmin(`/admin/clients/${id}`);
   const h = getHouseholdWithUser(id);
   if (!h) notFound();
   const intros = listForHousehold(id);

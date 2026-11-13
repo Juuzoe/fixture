@@ -57,7 +57,7 @@ export default function TermsPage() {
         <p>{BRAND.name} never charges pros. There are no lead fees, subscriptions or commissions taken from the pro’s rate.</p>
       </Section>
 
-      <Section n={3} title="Paying for work" summary={<>Your card is checked and held for each visit before it happens, and charged after. A cancelled visit is simply released. Pros are paid out after each visit.</>}>
+      <Section n={3} title="Paying for work" summary={<>Your card is checked and held for each visit before it happens, and charged after. A cancelled visit is released. Pros are paid out after each visit.</>}>
         <p>
           When a household books, its card is saved with our payment provider, Stripe, and authenticated. Before each visit, up to seven days ahead, we place a hold on the card for that visit’s price. The visit is only confirmed once the hold succeeds. After the visit, the hold is taken as payment. If the visit does not happen and nothing is owed, the hold is released and no money leaves the account.
         </p>
