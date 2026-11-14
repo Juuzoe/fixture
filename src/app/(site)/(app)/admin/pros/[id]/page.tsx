@@ -158,6 +158,10 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
                       Hidden {r.hidden_at ? relativeTime(r.hidden_at) : ""}: {r.hidden_reason}
                       {r.hidden_at && r.updated_at > r.hidden_at ? " The household has changed it since; read it again." : ""}
                     </p>
+                  ) : r.hidden_at ? (
+                    <p className="text-text-2">
+                      Shown again. It was hidden {relativeTime(r.hidden_at)}: {r.hidden_reason}
+                    </p>
                   ) : null}
                   <HideReviewForm reviewId={r.id} hidden={Boolean(r.hidden)} reviewer={r.household_name} />
                 </li>

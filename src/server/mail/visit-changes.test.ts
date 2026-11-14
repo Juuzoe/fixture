@@ -64,6 +64,17 @@ test("a no-show report tells the pro what happened to the money and asks for the
   assert.ok(!captured.text.includes("They wrote"));
 });
 
+test("a pro covering the visit is sent to their home page, never to an arrangement they cannot open or to visits they do not have", () => {
+  const skipped = visitSkippedEmail(visit, true);
+  assert.ok(skipped.text.includes("Do not go; nothing is paid for it"));
+  assert.ok(skipped.text.includes("/home"));
+  assert.ok(!skipped.text.includes("/introductions/"));
+  assert.ok(!skipped.text.includes("carry on as planned"));
+  const reported = noShowProEmail(visit, { money: "released", note: "" }, true);
+  assert.ok(reported.text.includes("/home"));
+  assert.ok(!reported.text.includes("/introductions/"));
+});
+
 test("the admin's no-show email says where the money stands and never that a refund was made", () => {
   const released = noShowAdminEmail(visit, { money: "released", note: "Waited until 11.", visitId: "visit9", paymentIntentId: "pi_1" });
   assert.equal(released.subject, "No-show reported: Edie Testwood, Tue 17 Nov, mornings, 8 to 12");

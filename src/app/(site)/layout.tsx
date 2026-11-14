@@ -6,7 +6,7 @@ import { CookieBanner } from "@/features/analytics/cookie-banner";
 import { Tracker } from "@/features/analytics/tracker";
 import { TestNotice } from "@/components/test-notice";
 import { BRAND } from "@/lib/brand";
-import { env } from "@/server/env";
+import { env, searchIndexingOn } from "@/server/env";
 import { THEME_COLOR } from "@/styles/theme";
 
 const figtree = Figtree({
@@ -33,7 +33,9 @@ export const metadata: Metadata = {
     images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: `${BRAND.name}. ${BRAND.tagline}` }],
   },
   twitter: { card: "summary_large_image", images: ["/opengraph-image.png"] },
-  robots: { index: false, follow: false },
+  // Closed to search engines until SEARCH_INDEXING=1. Open, the signed-in area's layout and the pages that list named
+  // people still say no for themselves.
+  robots: searchIndexingOn ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

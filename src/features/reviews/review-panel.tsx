@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Status } from "@/components/status";
 import { BRAND } from "@/lib/brand";
 import { formatDate } from "@/lib/dates";
@@ -31,6 +32,7 @@ export function ReviewPanel({
   review,
   mayReview,
   shown,
+  saved,
 }: {
   viewer: "household" | "pro" | "admin";
   /** The signed-in person's own name: a household is told how its name will appear. */
@@ -44,6 +46,8 @@ export function ReviewPanel({
   mayReview: boolean;
   /** Whether reviews are shown to other people yet (REVIEWS_PUBLIC). */
   shown: boolean;
+  /** What to say when a save has just come back here: shown above the form, where the page has scrolled to. */
+  saved?: ReactNode;
 }) {
   const pro = first(proName);
   if (viewer === "household") {
@@ -51,6 +55,7 @@ export function ReviewPanel({
     const hidden = Boolean(review?.hidden);
     return (
       <section id="review" aria-labelledby="review-heading" className="flex scroll-mt-24 flex-col gap-5 rounded border border-border p-6">
+        {saved}
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="review-heading" className="text-xl">

@@ -33,6 +33,13 @@ export const env = z
      * owner settles first (the Online Safety Act check).
      */
     REVIEWS_PUBLIC: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["0", "1"]).optional()),
+    /**
+     * Opens the public pages to search engines. Off unless set to 1: every page then tells them to stay out. On, the
+     * home page, For pros, Pricing, the guides, the terms and the privacy notice are open; Find a pro, profiles and
+     * every signed-in page stay closed, because they list named people. Read at build (next.config.ts sends the
+     * header), so release after changing it. The rules themselves are in src/lib/indexing.ts.
+     */
+    SEARCH_INDEXING: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["0", "1"]).optional()),
     // Stripe, test or live keys. With no secret key, payments run on the offline test double in
     // src/features/payments/test-double.ts, which moves no money and needs no network.
     STRIPE_SECRET_KEY: optional.refine((k) => k === undefined || /^(sk|rk)_(test|live)_/.test(k), "STRIPE_SECRET_KEY must be a secret or restricted key (sk_ or rk_, test or live)."),
@@ -66,6 +73,9 @@ export const isProduction = env.NODE_ENV === "production";
 
 /** Whether reviews are shown to anyone but their author and the admin. The one switch for it. */
 export const reviewsArePublic = env.REVIEWS_PUBLIC === "1";
+
+/** Whether search engines are let into the public pages. The one switch for it. */
+export const searchIndexingOn = env.SEARCH_INDEXING === "1";
 
 /** The demo that resets to the seeded pilot: every page says so, and how to try it. */
 export const isResettingDemo = Boolean(env.DATABASE_TEMPLATE);

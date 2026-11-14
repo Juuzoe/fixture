@@ -13,6 +13,7 @@
   --c-grey-100:  oklch(0.955 0.004 40);
   --c-grey-200:  oklch(0.91 0.005 40);
   --c-grey-300:  oklch(0.82 0.006 40);
+  --c-grey-500:  oklch(0.62 0.006 40);
   --c-ink-950:   oklch(0.21 0.008 40);
   --c-ink-900:   oklch(0.27 0.010 40);
   --c-ink-700:   oklch(0.40 0.008 40);
@@ -58,6 +59,8 @@
   --text-muted:    var(--c-ink-600);
   --border:        var(--c-grey-200);
   --border-strong: var(--c-grey-300);
+  /* The edge of something typed into or ticked: 3.6:1 on white, where --border-strong is 1.7:1 (WCAG 1.4.11). */
+  --border-control: var(--c-grey-500);
 
   /* The primary button and the hero band: ink, with the marigold carried by the label. */
   --night:         var(--c-ink-950);

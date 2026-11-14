@@ -1,5 +1,6 @@
 import "server-only";
 import { runPaymentRound } from "@/features/visits/engine";
+import { recordServerError } from "@/server/errors";
 import { flushOutbox } from "@/server/mail/send";
 import { applyRetentionHourly } from "@/server/retention";
 
@@ -15,6 +16,7 @@ async function tick(): Promise<void> {
     if (s.planned || s.held || s.unconfirmed || s.captured || s.renewed || s.lapsed || s.failed) console.log("[payments] round", JSON.stringify(s));
   } catch (e) {
     console.error("[payments] round failed:", e);
+    recordServerError(e, { source: "job", route: "payment round" });
   }
   // After the round, so the emails it wrote go out on this tick if the provider refused them the first time.
   try {
@@ -22,6 +24,7 @@ async function tick(): Promise<void> {
     if (m.sent || m.failed) console.log("[mail] retried", JSON.stringify(m));
   } catch (e) {
     console.error("[mail] retry failed:", e);
+    recordServerError(e, { source: "job", route: "email retries" });
   }
   retain();
 }
@@ -30,9 +33,10 @@ async function tick(): Promise<void> {
 function retain(): void {
   try {
     const r = applyRetentionHourly();
-    if (r && (r.events || r.waitlist || r.links || r.emails)) console.log("[retention] removed", JSON.stringify(r));
+    if (r && (r.events || r.waitlist || r.links || r.emails || r.errors)) console.log("[retention] removed", JSON.stringify(r));
   } catch (e) {
     console.error("[retention] failed:", e);
+    recordServerError(e, { source: "job", route: "retention" });
   }
 }
 

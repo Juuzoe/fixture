@@ -9,7 +9,7 @@ import { IntroductionCard, listForCleaner, listForHousehold } from "@/features/i
 import { formatPence } from "@/lib/money";
 import { slotShort } from "@/lib/slots";
 import { getProPayouts } from "@/features/payments/queries";
-import { describeVisit, listMovesWaitingForCleaner, listReportedForCleaner, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
+import { AnswerMoveButtons, describeVisit, listMovesWaitingForCleaner, listReportedForCleaner, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
 import { ConfirmEmailNotice } from "@/features/auth";
 import { requireUser } from "@/server/auth/session";
 import { cardFormConfig } from "@/server/payments";
@@ -173,19 +173,36 @@ function CleanerHome({ userId, name, saved }: { userId: string; name: string; sa
       {moves.length ? (
         <Notice tone="warn" title={moves.length === 1 ? "A household asks to move a visit." : `${moves.length} households ask to move a visit.`}>
           <ul className="flex flex-col gap-1">
-            {moves.map((v) => (
-              <li key={v.id}>
-                <Link href={`/introductions/${v.introduction_id}`}>{describeVisit(v, "pro", now).when}</Link>: {describeVisit(v, "pro", now).moveLine}
-              </li>
-            ))}
+            {moves.map((v) => {
+              const view = describeVisit(v, "pro", now);
+              return (
+                <li key={v.id} className="flex flex-col items-start gap-2">
+                  <span>
+                    <Link href={`/introductions/${v.introduction_id}`}>{view.when}</Link>: {view.moveLine}
+                  </span>
+                  {/* The answer is given here, where the pro is told there is one to give. */}
+                  {view.answerMove ? <AnswerMoveButtons visitId={v.id} moveId={view.answerMove.moveId} to={view.answerMove.to} /> : null}
+                </li>
+              );
+            })}
           </ul>
         </Notice>
+      ) : null}
+
+      {/* A request has two days to be answered, so one that is waiting comes before the fortnight's list, not under it. */}
+      {waiting.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Requests waiting for you</h2>
+          {waiting.map((i) => (
+            <IntroductionCard key={i.id} intro={i} who={i.household_name} />
+          ))}
+        </section>
       ) : null}
 
       {upcoming.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Your next two weeks</h2>
-          <VisitList visits={upcoming} viewer="pro" now={now} cardConfig={cardFormConfig()} />
+          <VisitList visits={upcoming} viewer="pro" now={now} cardConfig={cardFormConfig()} facts={{ payoutsOn: payouts.status === "enabled" }} nameHousehold />
         </section>
       ) : null}
 
@@ -193,20 +210,18 @@ function CleanerHome({ userId, name, saved }: { userId: string; name: string; sa
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Reported as missed</h2>
           <p className="measure text-text-2">A household said nobody came. If you did go, or something stopped you, tell Fixture the same day.</p>
-          <VisitList visits={reported} viewer="pro" now={now} cardConfig={cardFormConfig()} />
+          <VisitList visits={reported} viewer="pro" now={now} cardConfig={cardFormConfig()} facts={{ payoutsOn: payouts.status === "enabled" }} nameHousehold />
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl">Requests waiting for you</h2>
-        {waiting.length ? (
-          waiting.map((i) => <IntroductionCard key={i.id} intro={i} who={i.household_name} />)
-        ) : (
+      {waiting.length ? null : (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Requests waiting for you</h2>
           <EmptyState title="No requests yet.">
             Households see you once your profile is approved and your districts and availability are set. Requests land here, and you answer each one with accept or decline.
           </EmptyState>
-        )}
-      </section>
+        </section>
+      )}
 
       {active.length ? (
         <section className="flex flex-col gap-3">

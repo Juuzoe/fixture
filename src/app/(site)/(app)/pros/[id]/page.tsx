@@ -328,7 +328,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
                   {hoursLabel(hours)}, {frequencyLabel(frequency)}
                 </span>
               </p>
-              <LinkButton href={barHref}>{user ? `Book ${first}` : "Sign up to book"}</LinkButton>
+              <LinkButton href={barHref}>{user ? `Book ${first}` : "Create an account to book"}</LinkButton>
             </div>
           </StickyBar>
         </>

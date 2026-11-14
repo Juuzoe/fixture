@@ -160,6 +160,7 @@ export function AskForm({
         </Button>
         <span className="text-xs text-muted">
           {cleanerName} answers within two days. Each visit is held on your card up to six days before and charged after it; nothing is taken before the work is done.
+          {frequency === "once" ? null : ` Visits repeat at this rhythm until you or ${cleanerName} end the introduction, which you can do on its page at any time.`}
         </span>
       </div>
     </form>

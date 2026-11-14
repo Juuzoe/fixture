@@ -1,4 +1,5 @@
 import { handleStripeEvent } from "@/features/visits/engine";
+import { recordServerError } from "@/server/errors";
 import { verifyWebhook } from "@/server/payments";
 
 /**
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
     return Response.json({ received: true, outcome });
   } catch (e) {
     console.error(`[stripe] ${event.type} ${event.id} failed:`, e);
+    // Caught here, so Next never sees it: kept for /admin/health by hand.
+    recordServerError(e, { source: "route", route: `/api/stripe/webhook: ${event.type}` });
     return Response.json({ error: "Handling failed; Stripe will retry" }, { status: 500 });
   }
 }

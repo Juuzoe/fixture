@@ -11,7 +11,9 @@ export async function HeaderAccount() {
   if (!user) return <SignedOutButtons />;
   return (
     <div className="flex items-center gap-2">
-      <LinkButton href={HOME[user.role].href} variant="outline" className="hidden md:inline-flex">
+      {/* max-md:hidden, not "hidden md:inline-flex": the button's own inline-flex wins over a plain hidden, and on a
+          phone the header then ran 37px wider than the screen. */}
+      <LinkButton href={HOME[user.role].href} variant="outline" className="max-md:hidden">
         {HOME[user.role].label}
       </LinkButton>
       <AccountMenu user={user} />

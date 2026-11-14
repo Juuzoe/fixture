@@ -17,11 +17,15 @@ export function CardPanel({ card, config }: { card: SavedCard | null; config: Ca
         <p className="measure text-text-2">
           {card ? (
             <>
-              <strong className="text-text">{cardLabel(card)}</strong>, saved {formatDate(card.savedAt)}. Each visit is held on it up to six days before and charged after it.
+              <strong className="text-text">{cardLabel(card)}</strong>, saved {formatDate(card.savedAt)}.
             </>
           ) : (
             "No card saved yet. Visits are confirmed only once their price is held on a card, so save one before your first visit."
           )}
+        </p>
+        {/* What saving a card agrees to, said beside the button that agrees to it: the amount is each visit's own price, shown on the visit. */}
+        <p className="measure text-xs text-muted">
+          With a card saved, each visit you book is held on it up to six days before and charged after the visit. That repeats for every visit of an introduction until you end it, which you can do on its page at any time. Skipping a visit 24 hours or more ahead costs nothing; closer than that, half its price is charged and goes to your pro.
         </p>
       </div>
       <CardForm config={config} replacing={Boolean(card)} />

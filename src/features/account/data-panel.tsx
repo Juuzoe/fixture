@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/button";
+import { Dialog } from "@/components/dialog";
 import { IconDownload } from "@/components/icons";
 import { requestAccountDeletion, type DeletionState } from "./actions";
 
 /** Your data: take a copy, or ask for the account to go. Both rights are in the privacy notice; here they are buttons. */
 export function DataPanel() {
   const [state, action, pending] = useActionState<DeletionState, FormData>(requestAccountDeletion, {});
+  const [asking, setAsking] = useState(false);
   return (
     <section id="your-data" aria-labelledby="your-data-heading" className="flex scroll-mt-24 flex-col gap-4 rounded border border-border p-6">
       <div className="flex flex-col gap-1">
@@ -33,11 +35,41 @@ export function DataPanel() {
         <p className="measure text-text-2">
           To close the account, ask here. We delete it within a month, once any visit still booked has been cancelled or paid. The record of visits already paid for is kept for six years, as tax law requires.
         </p>
-        <form action={action}>
-          <Button type="submit" variant="outline" loading={pending}>
+        <div>
+          <Button variant="outline" onClick={() => setAsking(true)}>
             Ask us to delete your account
           </Button>
-        </form>
+        </div>
+        {/* One press used to send the request. It is not small, so it asks once more and says how to take it back. */}
+        <Dialog open={asking} onClose={() => setAsking(false)} title="Ask us to delete your account?">
+          {state.done || state.error ? (
+            <>
+              {/* The answer, where the request was made. The same line stays on the page once this is closed. */}
+              <p role={state.error ? "alert" : "status"} className={state.error ? "font-bold text-danger" : "font-bold text-ok"}>
+                {state.error ?? state.done}
+              </p>
+              <div>
+                <Button variant="secondary" onClick={() => setAsking(false)} autoFocus>
+                  Close
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-text-2">
+                We are told now, and you get an email saying so. The account is deleted within a month, by a person, once any visit still booked has been cancelled or paid. To change your mind before then, reply to that email.
+              </p>
+              <form action={action} className="flex flex-wrap gap-3">
+                <Button type="submit" variant="danger" loading={pending}>
+                  Send the request
+                </Button>
+                <Button variant="secondary" onClick={() => setAsking(false)} autoFocus>
+                  Keep my account
+                </Button>
+              </form>
+            </>
+          )}
+        </Dialog>
         {state.error ? (
           <p role="alert" className="text-xs font-bold text-danger">
             {state.error}

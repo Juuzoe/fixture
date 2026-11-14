@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireAuth, type SessionUser } from "@/server/auth/session";
 import { payments, paymentsDouble } from "@/server/payments";
+import { allow } from "@/server/rate-limit";
 import type { Canceller } from "@/lib/visits";
 import { getHouseholdBilling } from "@/features/payments/queries";
 import { answerMove, askMove, assignCover, cancelVisit, clearNoShow, refreshHold, reportNoShow, runPaymentRound, skipVisit, withdrawMove } from "./engine";
@@ -25,12 +26,26 @@ function backTo(user: SessionUser, v: Visit): string {
   return `/introductions/${v.introduction_id}`;
 }
 
+/**
+ * Each of a household's and a pro's changes to a visit emails the other side, so they are counted per account before
+ * anything is looked up: guessing at other people's visits runs out as fast as changing one's own does. Thirty an hour
+ * is far more than a person with a diary needs. The admin is not counted.
+ */
+function tooMany(user: SessionUser): VisitActionState | null {
+  if (user.role === "admin" || allow("visit-change", user.id, 30, 60 * 60 * 1000)) return null;
+  return { error: "That is a lot of changes in an hour. Try again later, or ring to sort it out." };
+}
+
 export async function cancelVisitAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
   const user = await requireAuth("household", "cleaner", "admin");
+  const limited = tooMany(user);
+  if (limited) return limited;
   const v = getVisit(String(formData.get("visitId") ?? ""));
   const by = v ? sideOf(user, v) : null;
   if (!v || !by) return { error: "That visit is not yours to cancel." };
-  const outcome = await cancelVisit(v.id, by);
+  // What the confirm said this costs. A household is never charged more than the page it pressed told it.
+  const agreed = Number(formData.get("agreedPence") ?? Number.NaN);
+  const outcome = await cancelVisit(v.id, by, new Date(), true, by === "household" && Number.isInteger(agreed) && agreed >= 0 ? agreed : undefined);
   if (!outcome.ok) return { error: outcome.error };
   redirect(`${backTo(user, v)}?cancelled=${v.id}`);
 }
@@ -38,6 +53,8 @@ export async function cancelVisitAction(_prev: VisitActionState, formData: FormD
 /** A household skips one visit, 24 hours or more before it. Closer than that the engine refuses and the page offers the late cancellation. */
 export async function skipVisitAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
   const user = await requireAuth("household");
+  const limited = tooMany(user);
+  if (limited) return limited;
   const v = getVisit(String(formData.get("visitId") ?? ""));
   if (!v || v.household_id !== user.id) return { error: "That visit is not yours to skip." };
   const outcome = await skipVisit(v.id, user.id);
@@ -48,6 +65,8 @@ export async function skipVisitAction(_prev: VisitActionState, formData: FormDat
 /** A household asks its pro to move one visit to another window of the same week. The pro answers. */
 export async function askMoveAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
   const user = await requireAuth("household");
+  const limited = tooMany(user);
+  if (limited) return limited;
   const parsed = MoveSchema.safeParse({ visitId: formData.get("visitId") ?? "", to: formData.get("to") ?? "", note: formData.get("note") ?? "" });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Pick a window." };
   const v = getVisit(parsed.data.visitId);
@@ -60,6 +79,8 @@ export async function askMoveAction(_prev: VisitActionState, formData: FormData)
 /** The household takes back a move its pro has not answered. */
 export async function withdrawMoveAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
   const user = await requireAuth("household");
+  const limited = tooMany(user);
+  if (limited) return limited;
   const v = getVisit(String(formData.get("visitId") ?? ""));
   if (!v || v.household_id !== user.id || !v.move_id) return { error: "There is no request of yours to take back on that visit." };
   const outcome = await withdrawMove(v.move_id, user.id);
@@ -70,10 +91,16 @@ export async function withdrawMoveAction(_prev: VisitActionState, formData: Form
 /** The pro's yes or no to a move. Only the pro who does that visit can answer. */
 export async function answerMoveAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
   const user = await requireAuth("cleaner");
+  const limited = tooMany(user);
+  if (limited) return limited;
   const decision = String(formData.get("decision") ?? "");
   const v = getVisit(String(formData.get("visitId") ?? ""));
   if (!v || v.cleaner_id !== user.id || !v.move_id) return { error: "There is no request for you to answer on that visit." };
   if (decision !== "accept" && decision !== "decline") return { error: "Choose accept or decline." };
+  // The answer is to the request the pro was looking at. If the household has taken that one back and asked for another
+  // window since, a yes pressed on the old page must not move the visit somewhere the pro never saw.
+  const shown = String(formData.get("moveId") ?? "");
+  if (shown !== v.move_id) return { error: "The household changed this request after this page was opened. Reload the page to see what they are asking for now." };
   const outcome = await answerMove(v.move_id, user.id, decision === "accept");
   if (!outcome.ok) return { error: outcome.error };
   redirect(`/introductions/${v.introduction_id}?${decision === "accept" ? "moved" : "moveDeclined"}=${v.id}`);
@@ -82,6 +109,8 @@ export async function answerMoveAction(_prev: VisitActionState, formData: FormDa
 /** A household says nobody came. The hold is released, or a visit already charged is flagged for the admin. */
 export async function reportNoShowAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
   const user = await requireAuth("household");
+  const limited = tooMany(user);
+  if (limited) return limited;
   const parsed = NoShowSchema.safeParse({ visitId: formData.get("visitId") ?? "", note: formData.get("note") ?? "" });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "That report could not be read." };
   const v = getVisit(parsed.data.visitId);

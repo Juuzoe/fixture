@@ -11,6 +11,7 @@ import { daysSince, formatDateTime, relativeTime } from "@/lib/dates";
 import { slotShort } from "@/lib/slots";
 import { describeVisit, listNeedingFixture, runPaymentRoundNow } from "@/features/visits";
 import { requireAdmin } from "@/server/auth/session";
+import { countServerErrorsToday } from "@/server/errors";
 
 export const metadata: Metadata = { title: "Board" };
 
@@ -27,6 +28,7 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
   const waitlist = countWaitlistByDistrict();
   const nothing = pending.length === 0 && stale.length === 0 && unmatched.length === 0 && visits.length === 0;
   const n = (k: string) => Number(sp[k] ?? 0);
+  const errorsToday = countServerErrorsToday(now);
 
   return (
     <div className="flex flex-col gap-10">
@@ -43,6 +45,12 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
             {n("captured")} captured, {n("held")} held, {n("unconfirmed")} not confirmed, {n("planned")} visits planned, {n("renewed")} holds renewed, {n("lapsed")} closed unheld
             {n("failed") ? `, ${n("failed")} failed: the server log has each one` : ""}.
           </span>
+        </Notice>
+      ) : null}
+
+      {errorsToday ? (
+        <Notice tone="warn" title={errorsToday === 1 ? "The server caught an error in the last day." : `The server caught ${errorsToday} kinds of error in the last day.`}>
+          <Link href="/admin/health">Site health</Link> lists each one, with where it happened and how many times.
         </Notice>
       ) : null}
 

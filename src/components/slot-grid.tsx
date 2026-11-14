@@ -58,7 +58,7 @@ export function SlotGrid({
                     <td key={k} className="p-0">
                       <label
                         className={cn(
-                          "flex cursor-pointer items-center justify-center rounded border border-border-strong bg-surface transition-[background-color,border-color] dur-fast",
+                          "flex cursor-pointer items-center justify-center rounded border border-border-control bg-surface transition-[background-color,border-color] dur-fast",
                           compact ? "h-9" : "h-11",
                           "hover:bg-surface-2 has-checked:border-2 has-checked:border-text has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2",
                           disabled && "cursor-not-allowed border-dashed bg-bg opacity-50 hover:bg-bg",
