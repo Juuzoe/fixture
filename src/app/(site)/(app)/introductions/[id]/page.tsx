@@ -14,6 +14,7 @@ import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
 import { isLateCancellation, visitLabel } from "@/lib/visits";
 import { describeVisit, listVisitsForIntroduction, NoShowFollowUp, VisitList } from "@/features/visits";
 import { canReview, countPaidVisits, getReviewForIntroduction, ReviewPanel } from "@/features/reviews";
+import { getHouseholdBilling, getProPayouts } from "@/features/payments/queries";
 import { requireUser } from "@/server/auth/session";
 import { reviewsArePublic } from "@/server/env";
 import { cardFormConfig } from "@/server/payments";
@@ -33,6 +34,9 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
   const slot = slotLabel({ day: intro.day, window: intro.window });
   const now = new Date();
   const viewer = user.role === "admin" ? "admin" : isCleaner ? "pro" : "household";
+  // Whether this side has a card or payouts: a visit's line must not promise a hold that cannot be placed.
+  const moneyFacts =
+    viewer === "household" ? { hasCard: Boolean(getHouseholdBilling(intro.household_id).card) } : viewer === "pro" ? { payoutsOn: getProPayouts(intro.cleaner_id).status === "enabled" } : {};
   const visits = listVisitsForIntroduction(intro.id);
   // Visits still to come in full, cancelled ones included so nobody turns up; the last few that are over, newest first.
   const upcoming = visits.filter((v) => new Date(v.ends_at) > now);
@@ -83,15 +87,6 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {sp.ended ? <Notice tone="info" title="Ended.">The slot stops from the next visit.</Notice> : null}
         {sp.stale ? <Notice tone="info" title="Already done.">This request was already answered, so nothing changed. The status below is up to date.</Notice> : null}
         {sp.already ? <Notice tone="info" title="You had already asked.">This is the request that is still open.</Notice> : null}
-        {sp.reviewed && viewer === "household" && review ? (
-          <Notice tone="ok" title="Review saved.">
-            {review.hidden
-              ? "Fixture has hidden this review, so it stays off the profile until we have looked at it again."
-              : reviewsArePublic
-                ? `It is on ${intro.cleaner_name.split(" ")[0]}'s profile now, and counts in their score.`
-                : "We have it. Reviews are not shown on profiles yet."}
-          </Notice>
-        ) : null}
         {cancelled ? (
           <Notice tone="info" title={`Visit cancelled: ${describeVisit(cancelled, viewer, now).when}.`}>
             {describeVisit(cancelled, viewer, now).line}
@@ -156,19 +151,19 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
             <h2 id="visits-heading" className="text-xl">
               Visits
             </h2>
+            {upcoming.length ? <VisitList visits={upcoming} viewer={viewer} now={now} cardConfig={cardFormConfig()} facts={moneyFacts} /> : <p className="text-text-2">No visits planned from now.</p>}
+            {past.length ? (
+              <>
+                <h3 className="text-lg">Earlier</h3>
+                <VisitList visits={past} viewer={viewer} now={now} cardConfig={cardFormConfig()} facts={moneyFacts} />
+              </>
+            ) : null}
             <p className="measure text-xs text-muted">
               A visit is confirmed once its price is held on the household&apos;s card, up to six days before. The hold is taken after the visit. A household cancelling under 24 hours before pays half, all of it to the pro; a pro cancelling costs the household nothing.
             </p>
             <p className="measure text-xs text-muted">
               With a day or more to go, a household can skip one visit at no cost, or ask to move it to another window that week, which the pro answers. If nobody comes, the household says so here, from the window opening until a day after it closes: the hold is released and nothing is charged.
             </p>
-            {upcoming.length ? <VisitList visits={upcoming} viewer={viewer} now={now} cardConfig={cardFormConfig()} /> : <p className="text-text-2">No visits planned from now.</p>}
-            {past.length ? (
-              <>
-                <h3 className="text-lg">Earlier</h3>
-                <VisitList visits={past} viewer={viewer} now={now} cardConfig={cardFormConfig()} />
-              </>
-            ) : null}
           </section>
         ) : null}
 
@@ -182,11 +177,23 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
           review={review}
           mayReview={mayReview}
           shown={reviewsArePublic}
+          // Beside the form it answers, not at the top of the page: the save comes back to #review, far below the fold.
+          saved={
+            sp.reviewed && viewer === "household" && review ? (
+          <Notice tone="ok" title="Review saved.">
+            {review.hidden
+              ? "Fixture has hidden this review, so it stays off the profile until we have looked at it again."
+              : reviewsArePublic
+                ? `It is on ${intro.cleaner_name.split(" ")[0]}'s profile now, and counts in their score.`
+                : "We have it. Reviews are not shown on profiles yet."}
+          </Notice>
+        ) : null
+          }
         />
       </article>
 
       <aside className="flex h-fit flex-col gap-6 rounded border border-border bg-surface p-6">
-        <PriceSplit quote={lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours)} frequency={intro.frequency} />
+        <PriceSplit quote={lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours)} frequency={intro.frequency} who={isCleaner ? "you" : undefined} />
         {isCleaner && intro.status === "requested" ? <RespondForm id={intro.id} householdName={intro.household_name.split(" ")[0]} /> : null}
         {!isCleaner && intro.status === "requested" ? (
           <form action={withdrawIntroduction} className="flex flex-col gap-2">

@@ -31,6 +31,16 @@ ssh vps app-env fixture NEXT_PUBLIC_SUPPORT_EMAIL=hello@<domain>
 ssh vps app-env fixture PAYMENTS=test-double      # only until the Stripe keys are in; remove it when they are
 ```
 
+Signed in as the admin, `/admin/health` (Site health) lists which of these settings are still missing, each with its command, and every error the server has caught in the last 30 days: where it happened, what it said, how many times, and the reference the error page showed. The full trace of each is in `journalctl -u fixture` on the server.
+
+The site is closed to search engines until you open it. One setting does it, read at build, so release after it:
+
+```
+ssh vps app-env fixture SEARCH_INDEXING=1
+```
+
+Open, the home page, For pros, Pricing, the guides, the terms and the privacy notice can be indexed. Find a pro, profiles and every signed-in page stay out of search: each carries `noindex` in a header and on the page, and `robots.txt` asks crawlers not to fetch the signed-in areas.
+
 Without `RESEND_API_KEY` no email leaves the server: every email waits as a `pending` row in `email_outbox`, readable on /admin/emails, and the ones still worth sending go out within ten minutes of the key being set. `MAIL_FROM` must be on a domain verified in Resend: add the SPF and DKIM records it gives you to the domain's DNS, and a DMARC record (`v=DMARC1; p=none; rua=mailto:<you>`) so the big inboxes accept it. `NEXT_PUBLIC_APP_URL` is the address every link in an email points at.
 
 Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (`ssh vps app-env fixture GOOGLE_CLIENT_ID`, then the secret). In Google Cloud, create an OAuth client of type Web application, set up the consent screen (scopes `openid`, `email`, `profile`), and add `<NEXT_PUBLIC_APP_URL>/api/auth/google/callback` as an authorised redirect URI. While the consent screen is in Testing, only the test users you list can sign in. A Google address that matches an existing account signs into it and counts as confirmed; admins cannot use it.

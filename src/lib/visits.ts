@@ -21,6 +21,8 @@ export const VISIT_RULES = {
   moveNoticeHours: 24,
   /** A move the pro has not answered this long before the earlier of the two windows lapses, and the visit stays put. */
   moveAnswerHours: 12,
+  /** How many times a household can ask to move one visit. Each ask emails the pro; after this many, they ring instead. */
+  maxMoveRequests: 3,
   /** When each window opens, London time, and how long it is. */
   windowStartHour: { am: 8, pm: 12, eve: 16 } satisfies Record<Window, number>,
   windowHours: 4,

@@ -19,6 +19,7 @@ export function OpsNavLinks() {
         <Link href="/admin/clients">Households</Link>
         <Link href="/admin/introductions">Introductions</Link>
         <Link href="/admin/emails">Emails</Link>
+        <Link href="/admin/health">Site health</Link>
         <Link href="/">The site</Link>
       </nav>
     </>

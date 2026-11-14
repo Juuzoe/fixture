@@ -105,7 +105,8 @@ export function countPaidVisitsByCleaner(): Map<string, number> {
   return new Map(rows.map((r) => [r.cleaner_id, Number(r.n)]));
 }
 
+/** Hides a review with its reason, or shows it again. Shown again, it keeps when it was last hidden and why: the record of a decision outlasts the decision. */
 export function setReviewHidden(id: string, hidden: boolean, reason: string): void {
-  const now = nowIso();
-  run("UPDATE reviews SET hidden = ?, hidden_reason = ?, hidden_at = ? WHERE id = ?", hidden ? 1 : 0, hidden ? reason : "", hidden ? now : null, id);
+  if (hidden) run("UPDATE reviews SET hidden = 1, hidden_reason = ?, hidden_at = ? WHERE id = ?", reason, nowIso(), id);
+  else run("UPDATE reviews SET hidden = 0 WHERE id = ?", id);
 }
