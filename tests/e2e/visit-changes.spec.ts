@@ -141,7 +141,7 @@ test("a household books a weekly slot with a pro who can be paid, and its visits
 test("a move can be taken back, and one the pro does not answer in time lapses: either way the visit stays where it was", async () => {
   const before = visit(skipped);
   await household.goto(`/introductions/${introId}`);
-  await line(household, skipped).getByRole("button", { name: "Move", exact: true }).click();
+  await line(household, skipped).getByRole("button", { name: /^Move,/ }).click();
   await household.getByRole("dialog").getByRole("button", { name: `Ask ${proFirst} to move it` }).click();
   await expect(household).toHaveURL(new RegExp(`moveAsked=${skipped}`));
   await line(household, skipped).getByRole("button", { name: "Take back the request" }).click();
@@ -152,7 +152,7 @@ test("a move can be taken back, and one the pro does not answer in time lapses: 
   await expect(line(household, skipped)).not.toContainText("Move asked");
 
   // Asked again, and then the visit is six hours away with no answer: past the half day the pro has.
-  await line(household, skipped).getByRole("button", { name: "Move", exact: true }).click();
+  await line(household, skipped).getByRole("button", { name: /^Move,/ }).click();
   await household.getByRole("dialog").getByRole("button", { name: `Ask ${proFirst} to move it` }).click();
   await expect(household).toHaveURL(new RegExp(`moveAsked=${skipped}`));
   const asked = row<{ id: string }>("SELECT id FROM visit_moves WHERE visit_id = ? AND status = 'requested'", skipped);
@@ -216,7 +216,7 @@ test("under 24 hours there is no skip or move: the button is the late cancellati
   const row = line(household, held);
   await expect(row.getByRole("button", { name: `Cancel visit and pay ${half}` })).toBeVisible();
   await expect(row.getByRole("button", { name: "Skip this visit" })).toHaveCount(0);
-  await expect(row.getByRole("button", { name: "Move", exact: true })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /^Move,/ })).toHaveCount(0);
   // Nothing was pressed: the hold is still there in full.
   expect(intent(v.payment_intent_id)).toMatchObject({ status: "requires_capture", amount_received: 0 });
 });
@@ -224,7 +224,7 @@ test("under 24 hours there is no skip or move: the button is the late cancellati
 test("a move is a request: the pro is emailed, sees their pay is the same, and declining leaves the visit where it was", async () => {
   const before = visit(moved);
   await household.goto(`/introductions/${introId}`);
-  await line(household, moved).getByRole("button", { name: "Move", exact: true }).click();
+  await line(household, moved).getByRole("button", { name: /^Move,/ }).click();
   const dialog = household.getByRole("dialog");
   await expect(dialog).toContainText(`until they say yes the visit stays where it is`);
   const first = dialog.getByRole("radio").first();
@@ -266,7 +266,7 @@ test("a move is a request: the pro is emailed, sees their pay is the same, and d
 test("when the pro accepts, the visit moves to the new window at the same price and both sides see it", async () => {
   const before = visit(moved);
   await household.goto(`/introductions/${introId}`);
-  await line(household, moved).getByRole("button", { name: "Move", exact: true }).click();
+  await line(household, moved).getByRole("button", { name: /^Move,/ }).click();
   const dialog = household.getByRole("dialog");
   const to = (await dialog.getByRole("radio").first().getAttribute("value"))!;
   await dialog.getByRole("button", { name: `Ask ${proFirst} to move it` }).click();

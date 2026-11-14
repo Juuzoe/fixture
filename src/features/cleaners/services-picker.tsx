@@ -39,7 +39,7 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
               <input type="checkbox" name="services" value={s.id} checked={on} onChange={(e) => toggle(s.id, e.target.checked)} className="peer sr-only" />
               <span
                 aria-hidden
-                className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded border border-border-strong bg-surface peer-checked:border-text peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+                className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded border border-border-control bg-surface peer-checked:border-text peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
               >
                 {on ? <Tick size={16} /> : null}
               </span>

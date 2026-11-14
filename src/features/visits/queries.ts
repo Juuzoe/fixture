@@ -1,5 +1,5 @@
 import "server-only";
-import { all, one, run } from "@/server/db/connection";
+import { all, one, run, transaction } from "@/server/db/connection";
 import { newId, nowIso } from "@/lib/ids";
 import type { ServiceId } from "@/lib/services";
 import type { Day, Frequency, Window } from "@/lib/slots";
@@ -62,6 +62,8 @@ export type Visit = {
   cleaner_phone: string;
   /** Set on a visit its pro cancelled: the cover visit that replaced it, if one is live. */
   covered_by: string | null;
+  /** 1 on a visit its pro cancelled whose cover the household then skipped or cancelled: nobody is wanted for it any more. */
+  cover_called_off: number;
   /** The household's open request to move this visit, if there is one. */
   move_id: string | null;
   move_to_starts_at: string | null;
@@ -71,11 +73,20 @@ export type Visit = {
 
 export type NoShowMoney = "released" | "captured";
 
-const SELECT = `SELECT v.*, i.household_id, i.service, COALESCE(v.moved_window, i.window) AS window, i.day AS intro_day, i.window AS intro_window,
+/**
+ * A cover visit (alias c) the household itself skipped or cancelled. The visit it covered is then answered: the
+ * household said it wants nobody that day, so it is not waiting for cover and must not be given a second one.
+ */
+const COVER_CALLED_OFF = "c.status = 'cancelled' AND c.cancelled_by = 'household'";
+
+// A cover visit happens when the visit it covers was due, so it takes that visit's moved window before the arrangement's.
+const SELECT = `SELECT v.*, i.household_id, i.service,
+    COALESCE(v.moved_window, (SELECT o.moved_window FROM visits o WHERE o.id = v.cover_for), i.window) AS window, i.day AS intro_day, i.window AS intro_window,
     i.frequency AS intro_frequency, i.cleaner_id AS intro_cleaner_id, i.status AS intro_status,
     hu.name AS household_name, hu.phone AS household_phone, hp.district AS household_district, hp.postcode AS household_postcode,
     hp.address_line AS household_address_line, cu.name AS cleaner_name, cu.phone AS cleaner_phone,
     (SELECT c.id FROM visits c WHERE c.cover_for = v.id AND c.status != 'cancelled' LIMIT 1) AS covered_by,
+    EXISTS (SELECT 1 FROM visits c WHERE c.cover_for = v.id AND ${COVER_CALLED_OFF}) AS cover_called_off,
     mv.id AS move_id, mv.to_starts_at AS move_to_starts_at, mv.to_window AS move_to_window, mv.note AS move_note
   FROM visits v
   JOIN introductions i ON i.id = v.introduction_id
@@ -141,7 +152,7 @@ export function listNeedingFixture(now: Date, limit = 20): Visit[] {
        OR (v.starts_at > ? AND (
          (v.status = 'unconfirmed' AND v.starts_at <= ?)
          OR (v.status = 'cancelled' AND v.cancelled_by = 'pro' AND v.no_show_reported_at IS NULL
-             AND NOT EXISTS (SELECT 1 FROM visits c WHERE c.cover_for = v.id AND c.status != 'cancelled'))
+             AND NOT EXISTS (SELECT 1 FROM visits c WHERE c.cover_for = v.id AND (c.status != 'cancelled' OR (${COVER_CALLED_OFF}))))
        ))
      ORDER BY v.no_show_reported_at IS NULL, v.starts_at LIMIT ?`,
     now.toISOString(),
@@ -256,6 +267,11 @@ export function markCompleted(id: string, capturedPence: number, feePence: numbe
 }
 
 export function markCancelled(id: string, by: Canceller, late: boolean, capturedPence: number, feePence: number, at: Date): void {
+  transaction(() => cancelRows(id, by, late, capturedPence, feePence, at));
+}
+
+/** The two writes of a cancellation. Its callers wrap it, with whatever else they record, in one transaction. */
+function cancelRows(id: string, by: Canceller, late: boolean, capturedPence: number, feePence: number, at: Date): void {
   run(
     `UPDATE visits SET status = 'cancelled', cancelled_by = ?, cancelled_late = ?, cancelled_at = ?, captured_pence = ?, fee_captured_pence = ?,
        captured_at = CASE WHEN ? > 0 THEN ? ELSE captured_at END, updated_at = ? WHERE id = ?`,
@@ -275,8 +291,11 @@ export function markCancelled(id: string, by: Canceller, late: boolean, captured
 
 /** A household's skip: closed as its own cancellation in good time, with nothing taken. */
 export function markSkipped(id: string, at: Date): void {
-  markCancelled(id, "household", false, 0, 0, at);
-  run("UPDATE visits SET skipped_at = ?, updated_at = ? WHERE id = ?", at.toISOString(), nowIso(), id);
+  // One transaction: a skip half-written is a plain cancellation, and its pro would never be told it was a skip.
+  transaction(() => {
+    cancelRows(id, "household", false, 0, 0, at);
+    run("UPDATE visits SET skipped_at = ?, updated_at = ? WHERE id = ?", at.toISOString(), nowIso(), id);
+  });
 }
 
 /**
@@ -284,8 +303,11 @@ export function markSkipped(id: string, at: Date): void {
  * what it costs the household: nothing. Already captured, the visit stays completed and only carries the report.
  */
 export function markNoShow(id: string, money: NoShowMoney, note: string, at: Date): void {
-  if (money === "released") markCancelled(id, "pro", false, 0, 0, at);
-  run("UPDATE visits SET no_show_reported_at = ?, no_show_note = ?, no_show_money = ?, updated_at = ? WHERE id = ?", at.toISOString(), note, money, nowIso(), id);
+  // One transaction: half-written, a released no-show is a pro's cancellation with no report, and never reaches the board.
+  transaction(() => {
+    if (money === "released") cancelRows(id, "pro", false, 0, 0, at);
+    run("UPDATE visits SET no_show_reported_at = ?, no_show_note = ?, no_show_money = ?, updated_at = ? WHERE id = ?", at.toISOString(), note, money, nowIso(), id);
+  });
 }
 
 /** The admin has dealt with a reported no-show: it leaves the board and stays on the visit. */
@@ -318,6 +340,11 @@ export function listOpenMoves(): VisitMove[] {
   return all<VisitMove>("SELECT * FROM visit_moves WHERE status = 'requested' ORDER BY created_at");
 }
 
+/** How many times a move has been asked for one visit, whatever became of each request. */
+export function countMovesFor(visitId: string): number {
+  return Number(one<{ n: number }>("SELECT COUNT(*) AS n FROM visit_moves WHERE visit_id = ?", visitId)?.n ?? 0);
+}
+
 /** Null when the visit already has a request waiting: one at a time. */
 export function insertMove(input: { visitId: string; fromStartsAt: string; toStartsAt: string; toEndsAt: string; toWindow: Window; note: string; at: Date }): string | null {
   const id = newId();
@@ -346,11 +373,25 @@ function closeOpenMove(visitId: string, status: Exclude<MoveStatus, "requested">
 /**
  * Puts a visit in the window its pro agreed to. Its price, its hold and its place in the rhythm stay as they were:
  * the first start it was planned on is kept, and the payment round replaces a hold that would now lapse too soon.
+ * A visit moved back to the start it was planned on is no longer a moved visit, and stops saying so.
  * False when another visit of the same arrangement already starts then.
  */
 export function moveVisitTo(id: string, startsAt: string, endsAt: string, window: Window): boolean {
   try {
-    run("UPDATE visits SET moved_from = COALESCE(moved_from, starts_at), starts_at = ?, ends_at = ?, moved_window = ?, updated_at = ? WHERE id = ?", startsAt, endsAt, window, nowIso(), id);
+    // Every right-hand side reads the row as it was before this statement.
+    run(
+      `UPDATE visits SET
+         moved_from = CASE WHEN COALESCE(moved_from, starts_at) = ? THEN NULL ELSE COALESCE(moved_from, starts_at) END,
+         moved_window = CASE WHEN COALESCE(moved_from, starts_at) = ? THEN NULL ELSE ? END,
+         starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ?`,
+      startsAt,
+      startsAt,
+      window,
+      startsAt,
+      endsAt,
+      nowIso(),
+      id,
+    );
     return true;
   } catch {
     return false;

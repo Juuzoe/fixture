@@ -29,7 +29,8 @@ Hue sourced from the Marigold rubber glove (artifact ladder), H = 95. Competitor
 | --text-2 | oklch(0.38 0.015 40) | #4a403c | secondary | 9.6 |
 | --text-muted | oklch(0.47 0.015 40) | #635855 | labels, hints, placeholders | 6.6 (6.0 on surface-2) |
 | --border | oklch(0.89 0.012 40) | #e2d8d5 | hairlines | |
-| --border-strong | oklch(0.78 0.015 40) | #c0b4b0 | input borders | |
+| --border-strong | oklch(0.78 0.015 40) | #c0b4b0 | outline buttons, table heads, dashed empty states | |
+| --border-control | oklch(0.62 0.006 40) | | the edge of an input, select, textarea, choice tile, slot cell and tick box | 3.6 on white (WCAG 1.4.11 asks 3) |
 | --accent | oklch(0.90 0.149 95) | #fddd5c | primary fill, tick, price highlight, selected slot | ink on it 12.9 |
 | --accent-hover | oklch(0.86 0.160 95) | #f2cf3b | primary hover | |
 | --accent-tint | oklch(0.965 0.050 95) | #fef4ce | selected row, highlighted figure background | |
@@ -48,7 +49,7 @@ Dark mode: none in v1. color-scheme: light on :root. See Open.
 
 ## Geometry
 radius:        8px for cards, inputs, panels and dialogs; full pills for buttons and chips; circles for avatars. Replaces the single 6px value (October 2026, Thumbtack frame). Buttons stay at least 44px tall, above Thumbtack's 40px.
-border:        1px --border for separation, 1px --border-strong for inputs, 2px --text for the one selected tile.
+border:        1px --border for separation, 1px --border-control for anything typed into or ticked (from 14 November 2026: --border-strong measured 1.7:1 on white), 2px --text for the one selected tile.
 grid:          4px base. Page gutter 16px at phone, 24px at tablet, 32px at desktop. Content max 72rem; prose 62ch.
 
 ## Space
@@ -198,6 +199,15 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - The hero shows the product's own object: a cleaner tile rendered by the real component and scored by the real matcher, with example details and a caption saying so. Not a screenshot, not a fake UI of divs.
 - A dated price comparison on the landing page. The figures are the research's (agency pages, Housekeep's quote tool, lead-site pricing), with the check date printed, because a comparison without a date is a claim.
 - A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
+- From the usability pass of 14 November 2026 (the ux-laws skill, measured in the browser at 1280 and 375 wide):
+  - A link in running text is underlined. The colour alone was 1.3:1 against the words round it. Buttons, tiles, the logo and the nav take the line off with no-underline.
+  - A visit's buttons (Skip, Move, Nobody came, Cancel, Accept, Decline) are 44px tall below the md breakpoint, and each one's name says which visit: "Skip this visit, Tue 17 Nov, mornings, 8 to 12".
+  - The cookie choice is a bar across the bottom that is part of the page, not a card laid over a corner: the last thing in the document, sticking to the bottom of the screen. The page is therefore always tall enough to scroll what is under the bar clear of it. It can still start over the bottom of the first screen (92px at 1280 wide, 203px at 375) until the page is scrolled or the choice is made. As a corner card it sat on a button whichever corner it had: bottom left on "See who is free", on a page too short to scroll; bottom right on a pro's Accept, which the end-to-end suite caught.
+  - A notice appears where the action that caused it left the person. "Review saved." is above the review form, not at the top of a page that has scrolled to the form.
+  - What cannot be taken back asks once, in a dialog that says what happens: a pro declining a request, and an account asking to be deleted, joined skip, cancel, end and nobody came.
+  - A visit's money line is true for the account reading it: with no card saved, or payouts not set up, it says so and links to where that is fixed, instead of saying the price is held from a date.
+  - Focus is never left behind a bar fixed to the bottom: every focusable element keeps 96px clear below it when scrolled into view.
+  - Read and left: the slot grid's cells are 29 to 34px wide on a 375px phone, above WCAG's 24px and below the house 44; a wider table would scroll sideways inside the form. A pro's profile is one long form with one Save. Withdrawing a request and marking a no-show dealt with are one press each: the first is undone by asking again, the second only takes the visit off the board.
 - On a phone, a pro's profile keeps the price and the way to book in a bar fixed to the bottom, which steps aside while the booking panel is on screen. Without it the panel is two to four screens down, under the profile. Border, no shadow, like the header.
 - Introductions are cards on a phone and a table from tablet width; seven columns do not fit 375px.
 - The account lives under the name at the top right, as a disclosure (it opens without JavaScript, and closes on Escape, a click outside or a new page). The nav keeps only the role's working pages; the logo is always the way to the main site.

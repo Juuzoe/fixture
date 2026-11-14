@@ -130,7 +130,10 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
   const tabHref = (id: ServiceId) => `/find?service=${id}${keep}${slotsParam}`;
   const clearHref = `/find?service=${service.id}${keep}`;
   const summary = `${slots.map(slotShort).join(", ")}. ${hoursLabel(hours)}, ${frequencyLabel(frequency)}.${maxRatePence ? ` Pros charging up to ${formatPence(maxRatePence)} an hour.` : ""}`;
-  const filters = (
+  // A function, called once for the sidebar and once for the phone's disclosure. One element placed twice is rendered
+  // once and shown twice, so both copies had the same ids: on a phone the selects' labels pointed at the hidden copy
+  // and the visible selects had no name.
+  const filters = () => (
     <FindFilters service={service} slots={slots} hours={hours} frequency={frequency} maxRatePence={maxRatePence} district={where.district} postcode={home ? undefined : where.postcode} />
   );
 
@@ -168,7 +171,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
 
       <div className="grid gap-8 lg:grid-cols-[22rem_1fr] lg:items-start">
         <aside aria-label="Your slot and filters" className="hidden rounded border border-border p-5 lg:sticky lg:top-24 lg:block">
-          {filters}
+          {filters()}
         </aside>
         <details open={matches.length === 0 || undefined} className="group rounded border border-border lg:hidden">
           <summary className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 font-bold">
@@ -176,7 +179,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
             <span className="text-link group-open:hidden">Change</span>
             <span className="hidden text-link group-open:inline">Close</span>
           </summary>
-          <div className="border-t border-border p-4">{filters}</div>
+          <div className="border-t border-border p-4">{filters()}</div>
         </details>
 
         <div className="flex flex-col gap-4">

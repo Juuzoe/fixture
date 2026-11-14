@@ -112,6 +112,7 @@ export default function TermsPage() {
       <Section n={9} title="Changes, law and complaints" summary={<>We give 30 days' notice of changes that affect you. English law applies. Complain to us first; we answer within 14 days.</>}>
         <p>We may change these terms with 30 days' notice by email and a notice in the service. If you do not agree, you may close your account before they take effect. These terms are governed by the law of England and Wales and the courts of England and Wales have jurisdiction, without affecting a consumer’s right to bring a claim in their home courts.</p>
         <p>Complaints go to {BRAND.supportEmail}. We acknowledge within two working days and answer within 14 days. Consumers may also use the EU/UK alternative dispute resolution routes available to them.</p>
+        <p>If a profile, a photo or a review on {BRAND.name} uses your work without your permission, says something untrue about you, or should not be there for another reason, write to the same address and say which page. We handle it as a complaint and remove what should not be there.</p>
       </Section>
 
       <section className="flex flex-col gap-2 text-text-2">

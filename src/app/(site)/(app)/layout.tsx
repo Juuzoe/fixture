@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/skeleton";
@@ -6,6 +7,9 @@ import { Logo } from "@/components/logo";
 import { AccountMenu } from "@/features/auth/account-menu";
 import { NavLinks, type NavItem } from "@/features/auth/app-nav";
 import { currentUser } from "@/server/auth/session";
+
+/** Nothing in the signed-in area, Find a pro or a profile is for a search engine, whether or not the site is open to them. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const NAV: Record<"household" | "cleaner" | "admin", NavItem[]> = {
   household: [
@@ -26,6 +30,7 @@ const NAV: Record<"household" | "cleaner" | "admin", NavItem[]> = {
     { href: "/admin/clients", label: "Households" },
     { href: "/admin/introductions", label: "Introductions" },
     { href: "/admin/emails", label: "Emails" },
+    { href: "/admin/health", label: "Site health" },
   ],
 };
 
@@ -55,7 +60,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
           {user ? (
             <AccountMenu user={user} />
           ) : (
-            <Link href="/sign-in">Sign in</Link>
+            <Link href="/sign-in" className="no-underline hover:underline">
+              Sign in
+            </Link>
           )}
         </div>
         {user ? (

@@ -7,6 +7,17 @@ import type { Visit } from "./queries";
 
 export type Viewer = "household" | "pro" | "admin";
 
+/**
+ * What the page knows about the money behind the visits it lists, for the side reading them. Left out, a line says
+ * what it said before: that the price is held from a date.
+ */
+export type MoneyFacts = {
+  /** The household has a card saved. */
+  hasCard?: boolean;
+  /** Stripe can pay the pro. */
+  payoutsOn?: boolean;
+};
+
 export type VisitView = {
   id: string;
   when: string;
@@ -18,14 +29,18 @@ export type VisitView = {
   /** What a move means for this side, above the money line: where to, by when, and that the pay is the same. */
   moveLine: string | null;
   line: string;
-  cancel: { label: string; consequence: string; confirmLabel: string } | null;
+  /** Where this side puts right what the line says is missing: a card, or payouts. */
+  remedy: { href: string; label: string } | null;
+  /** `chargePence` is what the confirm says cancelling costs this side; the server refuses to take more than that. */
+  cancel: { label: string; consequence: string; confirmLabel: string; chargePence: number } | null;
   /** The household can skip it: 24 hours or more before the window. */
   skip: { consequence: string } | null;
   /** The household can ask to move it. The list works out which windows to offer. */
   canMove: boolean;
   /** A move is waiting: the household can take it back, the pro can answer it. */
   withdrawMove: boolean;
-  answerMove: { to: string } | null;
+  /** `moveId` is the request this page shows: the answer is refused if the household has replaced it since. */
+  answerMove: { to: string; moveId: string } | null;
   /** The household can say nobody came: from the window opening until a day after it closes. */
   noShow: { consequence: string } | null;
   confirmHold: boolean;
@@ -52,7 +67,7 @@ function pendingMove(v: Visit, now: Date): { to: string; answerBy: string } | nu
   return { to: visitLabel(v.move_to_starts_at, v.move_to_window), answerBy: momentLabel(by) };
 }
 
-function householdLine(v: Visit, holdFrom: string): string {
+function householdLine(v: Visit, holdFrom: string, facts: MoneyFacts): string {
   const price = formatPence(v.price_pence);
   const pro = first(v.cleaner_name);
   if (v.no_show_reported_at) {
@@ -63,6 +78,8 @@ function householdLine(v: Visit, holdFrom: string): string {
   if (v.skipped_at) return "You skipped this visit. Nothing was charged, and the visits after it carry on.";
   switch (v.status) {
     case "scheduled":
+      // With no card there is nothing to hold it on, and the line must not say there will be.
+      if (facts.hasCard === false) return `No card is saved, so ${price} cannot be held from ${holdFrom}. Save one on Your home and it is.`;
       return `${price} is held on your card from ${holdFrom} and charged after the visit.`;
     case "confirmed":
       return `${price} held on your card, charged after the visit.`;
@@ -80,12 +97,15 @@ function householdLine(v: Visit, holdFrom: string): string {
       if (v.cancelled_by === "household" && v.captured_pence > 0)
         return `You cancelled under 24 hours before: ${formatPence(v.captured_pence)} charged, all of it to ${pro}. The rest of the hold was released.`;
       if (v.cancelled_by === "household") return "You cancelled. Nothing was charged.";
-      if (v.cancelled_by === "pro") return v.covered_by ? `${pro} cancelled and someone else covers it. Nothing was charged for this one.` : `${pro} cancelled. Nothing was charged, and Fixture is finding cover.`;
+      if (v.cancelled_by === "pro" && v.covered_by) return `${pro} cancelled and someone else covers it. Nothing was charged for this one.`;
+      // The household skipped or cancelled the cover visit itself: nobody is being looked for.
+      if (v.cancelled_by === "pro" && v.cover_called_off) return `${pro} cancelled, and you called off the cover visit. Nothing was charged.`;
+      if (v.cancelled_by === "pro") return `${pro} cancelled. Nothing was charged, and Fixture is finding cover.`;
       return v.problem ? "It was never confirmed, so it did not go ahead. Nothing was charged." : "Cancelled by Fixture. Nothing was charged.";
   }
 }
 
-function proLine(v: Visit, holdFrom: string): string {
+function proLine(v: Visit, holdFrom: string, facts: MoneyFacts): string {
   const share = formatPence(v.pro_share_pence);
   const household = first(v.household_name);
   if (v.no_show_reported_at) {
@@ -97,6 +117,7 @@ function proLine(v: Visit, holdFrom: string): string {
   if (v.skipped_at) return `${household} skipped this visit in good time, so do not go. Nothing is paid for it; your other visits are unchanged.`;
   switch (v.status) {
     case "scheduled":
+      if (facts.payoutsOn === false) return `${share} to you. ${household}'s card can only be held once payouts are set up on Your profile.`;
       return `${share} to you. Held on ${household}'s card from ${holdFrom}.`;
     case "confirmed":
       return `Confirmed: ${share} to you after the visit.`;
@@ -163,18 +184,20 @@ function cancelFor(v: Visit, viewer: Viewer, now: Date): VisitView["cancel"] {
     // With a day or more to go a household skips instead: the same release, said as what it is.
     if (canChangeFreely(v.starts_at, now)) return null;
     if (held && isLateCancellation(v.starts_at, now)) {
-      const half = formatPence(Math.round(v.price_pence * VISIT_RULES.lateCancelShare));
+      const halfPence = Math.round(v.price_pence * VISIT_RULES.lateCancelShare);
+      const half = formatPence(halfPence);
       return {
+        chargePence: halfPence,
         // The price is on the button itself, before it is pressed.
         label: `Cancel visit and pay ${half}`,
         consequence: `It is under 24 hours before the window opens, so half the price, ${half}, is charged, and all of it goes to ${first(v.cleaner_name)}. Fixture takes nothing. The rest of the hold is released.`,
         confirmLabel: `Cancel and pay ${half}`,
       };
     }
-    return { label: "Cancel visit", consequence: "It is under 24 hours before the window opens, but nothing is held for this visit, so nothing is charged.", confirmLabel: "Cancel visit" };
+    return { label: "Cancel visit", consequence: "It is under 24 hours before the window opens, but nothing is held for this visit, so nothing is charged.", confirmLabel: "Cancel visit", chargePence: 0 };
   }
-  if (viewer === "pro") return { label: "Cancel visit", consequence: `${first(v.household_name)} is not charged, and any hold on their card is released. Fixture looks for someone to cover it.`, confirmLabel: "Cancel visit" };
-  return { label: "Cancel visit", consequence: "Fixture cancels it: the household is not charged and any hold is released.", confirmLabel: "Cancel visit" };
+  if (viewer === "pro") return { label: "Cancel visit", consequence: `${first(v.household_name)} is not charged, and any hold on their card is released. Fixture looks for someone to cover it.`, confirmLabel: "Cancel visit", chargePence: 0 };
+  return { label: "Cancel visit", consequence: "Fixture cancels it: the household is not charged and any hold is released.", confirmLabel: "Cancel visit", chargePence: 0 };
 }
 
 function skipFor(v: Visit, viewer: Viewer, now: Date): VisitView["skip"] {
@@ -198,7 +221,21 @@ function noShowFor(v: Visit, viewer: Viewer, now: Date): VisitView["noShow"] {
   return null;
 }
 
-export function describeVisit(v: Visit, viewer: Viewer, now: Date): VisitView {
+/** The page that fixes what stops a visit being held, for the side that can fix it. */
+function remedyFor(v: Visit, viewer: Viewer, facts: MoneyFacts): VisitView["remedy"] {
+  if (!isOpen(v)) return null;
+  if (viewer === "household") {
+    const needsCard = (v.status === "scheduled" && facts.hasCard === false) || (v.status === "unconfirmed" && (!v.problem || v.problem === "no_card" || v.problem === "declined"));
+    return needsCard ? { href: "/account#card", label: "Open Your home" } : null;
+  }
+  if (viewer === "pro") {
+    const needsPayouts = (v.status === "scheduled" && facts.payoutsOn === false) || (v.status === "unconfirmed" && v.problem === "pro_payouts");
+    return needsPayouts ? { href: "/account#payouts", label: "Open Your profile" } : null;
+  }
+  return null;
+}
+
+export function describeVisit(v: Visit, viewer: Viewer, now: Date, facts: MoneyFacts = {}): VisitView {
   const holdFrom = shortDate.format(new Date(new Date(v.starts_at).getTime() - VISIT_RULES.holdLeadDays * 86_400_000));
   const future = new Date(v.starts_at).getTime() > now.getTime();
   const pending = pendingMove(v, now);
@@ -214,15 +251,16 @@ export function describeVisit(v: Visit, viewer: Viewer, now: Date): VisitView {
         ? `Cover for another pro: ${v.household_name}, ${[v.household_address_line, v.household_postcode].filter(Boolean).join(", ")}${v.household_phone ? `, ${v.household_phone}` : ""}`
         : `Covered by ${v.cleaner_name}`,
     moveLine: moveLineFor(v, viewer, now),
-    line: viewer === "household" ? householdLine(v, holdFrom) : viewer === "pro" ? proLine(v, holdFrom) : adminLine(v),
+    line: viewer === "household" ? householdLine(v, holdFrom, facts) : viewer === "pro" ? proLine(v, holdFrom, facts) : adminLine(v),
+    remedy: remedyFor(v, viewer, facts),
     cancel: cancelFor(v, viewer, now),
     skip,
     // A visit someone covers was arranged by Fixture by hand, and one with a request waiting has had its ask.
     canMove: Boolean(skip) && !v.cover_for && !v.move_id,
     withdrawMove: viewer === "household" && Boolean(pending),
-    answerMove: viewer === "pro" && pending ? { to: pending.to } : null,
+    answerMove: viewer === "pro" && pending && v.move_id ? { to: pending.to, moveId: v.move_id } : null,
     noShow: noShowFor(v, viewer, now),
     confirmHold: viewer === "household" && v.status === "unconfirmed" && v.problem === "authentication" && Boolean(v.payment_intent_id) && future,
-    findCover: viewer === "admin" && v.status === "cancelled" && v.cancelled_by === "pro" && !v.no_show_reported_at && !v.covered_by && future,
+    findCover: viewer === "admin" && v.status === "cancelled" && v.cancelled_by === "pro" && !v.no_show_reported_at && !v.covered_by && !v.cover_called_off && future,
   };
 }
