@@ -7,6 +7,9 @@ import { IconChevronRight } from "@/components/icons";
 import { Markdown } from "@/features/blog/markdown";
 import { getPublishedPost, getPublishedPosts, readingMinutes } from "@/features/blog/queries";
 import { BRAND } from "@/lib/brand";
+import { JsonLd } from "@/lib/json-ld";
+import { OG_IMAGE } from "@/lib/seo";
+import { breadcrumbs, graph, guide } from "@/lib/structured-data";
 import { serviceById } from "@/lib/services";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
@@ -37,8 +40,10 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
       locale: "en_GB",
       publishedTime: post.published_at ?? undefined,
       modifiedTime: post.updated_at,
-      images: post.cover ? [{ url: post.cover.url, width: post.cover.width, height: post.cover.height, alt: post.cover.alt }] : undefined,
+      // A guide with no picture of its own still shows one when its link is pasted: the site's.
+      images: [post.cover ? { url: post.cover.url, width: post.cover.width, height: post.cover.height, alt: post.cover.alt } : OG_IMAGE],
     },
+    twitter: { card: "summary_large_image", images: [post.cover?.url ?? OG_IMAGE.url] },
   };
 }
 
@@ -51,6 +56,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
 
   return (
     <main id="main" className="gutter mx-auto flex w-full max-w-3xl flex-col gap-10 py-12">
+      <JsonLd data={graph(guide(post, service?.name), breadcrumbs([["Home", "/"], ["Guides", "/blog"], [post.title, `/blog/${post.slug}`]]))} />
       <nav aria-label="Breadcrumb" className="text-xs text-text-2">
         <ol className="flex flex-wrap items-center gap-1">
           <li>
@@ -80,7 +86,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
           </p>
         </header>
         {post.cover ? (
-          <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} unoptimized priority className="h-auto w-full rounded bg-surface-2" />
+          <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} unoptimized preload className="h-auto w-full rounded bg-surface-2" />
         ) : null}
         <div className="measure text-lg leading-body">
           <Markdown source={post.body} />

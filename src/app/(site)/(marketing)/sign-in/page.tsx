@@ -8,7 +8,7 @@ import { safeNext } from "@/features/auth/schema";
 import { Notice } from "@/components/feedback";
 import { Skeleton } from "@/components/skeleton";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
