@@ -32,11 +32,25 @@ export type Visit = {
   cancelled_by: Canceller | null;
   cancelled_late: number;
   cancelled_at: string | null;
+  /** Set when the household skipped this one visit in good time. The visit is closed as cancelled by the household. */
+  skipped_at: string | null;
+  /** Set on a moved visit: the start it was planned on. */
+  moved_from: string | null;
+  /** When the household said nobody came, what they wrote, and where the money stood: see the migration. */
+  no_show_reported_at: string | null;
+  no_show_note: string;
+  no_show_money: NoShowMoney | null;
+  no_show_resolved_at: string | null;
   created_at: string;
   updated_at: string;
   household_id: string;
   service: ServiceId;
+  /** The window this visit is in: the introduction's, or the one it was moved to. */
   window: Window;
+  /** The arrangement's own slot and rhythm, which a moved visit leaves. */
+  intro_day: Day;
+  intro_window: Window;
+  intro_frequency: Frequency;
   intro_cleaner_id: string;
   intro_status: string;
   household_name: string;
@@ -48,17 +62,27 @@ export type Visit = {
   cleaner_phone: string;
   /** Set on a visit its pro cancelled: the cover visit that replaced it, if one is live. */
   covered_by: string | null;
+  /** The household's open request to move this visit, if there is one. */
+  move_id: string | null;
+  move_to_starts_at: string | null;
+  move_to_window: Window | null;
+  move_note: string | null;
 };
 
-const SELECT = `SELECT v.*, i.household_id, i.service, i.window, i.cleaner_id AS intro_cleaner_id, i.status AS intro_status,
+export type NoShowMoney = "released" | "captured";
+
+const SELECT = `SELECT v.*, i.household_id, i.service, COALESCE(v.moved_window, i.window) AS window, i.day AS intro_day, i.window AS intro_window,
+    i.frequency AS intro_frequency, i.cleaner_id AS intro_cleaner_id, i.status AS intro_status,
     hu.name AS household_name, hu.phone AS household_phone, hp.district AS household_district, hp.postcode AS household_postcode,
     hp.address_line AS household_address_line, cu.name AS cleaner_name, cu.phone AS cleaner_phone,
-    (SELECT c.id FROM visits c WHERE c.cover_for = v.id AND c.status != 'cancelled' LIMIT 1) AS covered_by
+    (SELECT c.id FROM visits c WHERE c.cover_for = v.id AND c.status != 'cancelled' LIMIT 1) AS covered_by,
+    mv.id AS move_id, mv.to_starts_at AS move_to_starts_at, mv.to_window AS move_to_window, mv.note AS move_note
   FROM visits v
   JOIN introductions i ON i.id = v.introduction_id
   JOIN users hu ON hu.id = i.household_id
   JOIN household_profiles hp ON hp.user_id = i.household_id
-  JOIN users cu ON cu.id = v.cleaner_id`;
+  JOIN users cu ON cu.id = v.cleaner_id
+  LEFT JOIN visit_moves mv ON mv.visit_id = v.id AND mv.status = 'requested'`;
 
 const OPEN = "('scheduled', 'confirmed', 'unconfirmed')";
 
@@ -74,10 +98,30 @@ export function listVisitsForIntroduction(introductionId: string): Visit[] {
   return all<Visit>(`${SELECT} WHERE v.introduction_id = ? ORDER BY v.starts_at, v.cover_for IS NOT NULL`, introductionId);
 }
 
-/** The visits a pro is down to do from now, across their introductions and the covers they took. */
+/**
+ * The visits a pro is down to do from now, across their introductions and the covers they took, with the ones a
+ * household skipped left in, so the pro sees not to go. A skip in an arrangement that has since ended is left out:
+ * the ending already told them.
+ */
 export function listUpcomingForCleaner(cleanerId: string, now: Date, days = 14): Visit[] {
   const until = new Date(now.getTime() + days * 86_400_000).toISOString();
-  return all<Visit>(`${SELECT} WHERE v.cleaner_id = ? AND v.status IN ${OPEN} AND v.ends_at > ? AND v.starts_at <= ? ORDER BY v.starts_at`, cleanerId, now.toISOString(), until);
+  return all<Visit>(
+    `${SELECT} WHERE v.cleaner_id = ? AND (v.status IN ${OPEN} OR (v.skipped_at IS NOT NULL AND i.status = 'accepted')) AND v.ends_at > ? AND v.starts_at <= ? ORDER BY v.starts_at`,
+    cleanerId,
+    now.toISOString(),
+    until,
+  );
+}
+
+/** A pro's visits with a move waiting for their answer, however far off. */
+export function listMovesWaitingForCleaner(cleanerId: string): Visit[] {
+  return all<Visit>(`${SELECT} WHERE v.cleaner_id = ? AND mv.id IS NOT NULL AND v.status IN ${OPEN} ORDER BY v.starts_at`, cleanerId);
+}
+
+/** The visits a household reported as missed in the last few weeks, newest first: the pro's side of a no-show. */
+export function listReportedForCleaner(cleanerId: string, now: Date, days = 28): Visit[] {
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+  return all<Visit>(`${SELECT} WHERE v.cleaner_id = ? AND v.no_show_reported_at >= ? ORDER BY v.no_show_reported_at DESC`, cleanerId, since);
 }
 
 /** A household's visits inside the hold window that are not confirmed: the ones it can fix. */
@@ -86,14 +130,20 @@ export function listUnconfirmedForHousehold(householdId: string, now: Date): Vis
   return all<Visit>(`${SELECT} WHERE i.household_id = ? AND v.status = 'unconfirmed' AND v.starts_at > ? AND v.starts_at <= ? ORDER BY v.starts_at`, householdId, now.toISOString(), until);
 }
 
-/** The admin's list: holds that failed inside the hold window, and visits a pro cancelled that nobody covers yet. */
+/**
+ * The admin's list: visits a household reported as missed and the admin has not cleared, first; then holds that failed
+ * inside the hold window, and visits a pro cancelled that nobody covers yet.
+ */
 export function listNeedingFixture(now: Date, limit = 20): Visit[] {
   const until = new Date(now.getTime() + VISIT_RULES.holdLeadDays * 86_400_000).toISOString();
   return all<Visit>(
-    `${SELECT} WHERE v.starts_at > ? AND (
-       (v.status = 'unconfirmed' AND v.starts_at <= ?)
-       OR (v.status = 'cancelled' AND v.cancelled_by = 'pro' AND NOT EXISTS (SELECT 1 FROM visits c WHERE c.cover_for = v.id AND c.status != 'cancelled'))
-     ) ORDER BY v.starts_at LIMIT ?`,
+    `${SELECT} WHERE (v.no_show_reported_at IS NOT NULL AND v.no_show_resolved_at IS NULL)
+       OR (v.starts_at > ? AND (
+         (v.status = 'unconfirmed' AND v.starts_at <= ?)
+         OR (v.status = 'cancelled' AND v.cancelled_by = 'pro' AND v.no_show_reported_at IS NULL
+             AND NOT EXISTS (SELECT 1 FROM visits c WHERE c.cover_for = v.id AND c.status != 'cancelled'))
+       ))
+     ORDER BY v.no_show_reported_at IS NULL, v.starts_at LIMIT ?`,
     now.toISOString(),
     until,
     limit,
@@ -111,9 +161,12 @@ export function listAcceptedForPlanning(introductionId?: string): PlanRow[] {
   );
 }
 
-/** The start of the last visit planned for an introduction, not counting covers. */
+/**
+ * The start of the last visit planned for an introduction, not counting covers. A moved visit counts where it was
+ * planned, not where it went, or the rhythm would follow it to another weekday.
+ */
 export function lastPlannedStart(introductionId: string): string | null {
-  return one<{ s: string | null }>("SELECT MAX(starts_at) AS s FROM visits WHERE introduction_id = ? AND cover_for IS NULL", introductionId)?.s ?? null;
+  return one<{ s: string | null }>("SELECT MAX(COALESCE(moved_from, starts_at)) AS s FROM visits WHERE introduction_id = ? AND cover_for IS NULL", introductionId)?.s ?? null;
 }
 
 export function insertVisit(input: {
@@ -215,6 +268,114 @@ export function markCancelled(id: string, by: Canceller, late: boolean, captured
     at.toISOString(),
     nowIso(),
     id,
+  );
+  // A visit that is off cannot be moved: a request still waiting for the pro goes with it.
+  closeOpenMove(id, "withdrawn", at);
+}
+
+/** A household's skip: closed as its own cancellation in good time, with nothing taken. */
+export function markSkipped(id: string, at: Date): void {
+  markCancelled(id, "household", false, 0, 0, at);
+  run("UPDATE visits SET skipped_at = ?, updated_at = ? WHERE id = ?", at.toISOString(), nowIso(), id);
+}
+
+/**
+ * A household's report that nobody came. With the hold released the visit is closed as cancelled by its pro, which is
+ * what it costs the household: nothing. Already captured, the visit stays completed and only carries the report.
+ */
+export function markNoShow(id: string, money: NoShowMoney, note: string, at: Date): void {
+  if (money === "released") markCancelled(id, "pro", false, 0, 0, at);
+  run("UPDATE visits SET no_show_reported_at = ?, no_show_note = ?, no_show_money = ?, updated_at = ? WHERE id = ?", at.toISOString(), note, money, nowIso(), id);
+}
+
+/** The admin has dealt with a reported no-show: it leaves the board and stays on the visit. */
+export function resolveNoShow(id: string, at: Date): boolean {
+  const r = run("UPDATE visits SET no_show_resolved_at = ?, updated_at = ? WHERE id = ? AND no_show_reported_at IS NOT NULL AND no_show_resolved_at IS NULL", at.toISOString(), nowIso(), id);
+  return Number(r.changes) > 0;
+}
+
+export type MoveStatus = "requested" | "accepted" | "declined" | "withdrawn" | "lapsed";
+
+export type VisitMove = {
+  id: string;
+  visit_id: string;
+  from_starts_at: string;
+  to_starts_at: string;
+  to_ends_at: string;
+  to_window: Window;
+  note: string;
+  status: MoveStatus;
+  created_at: string;
+  answered_at: string | null;
+};
+
+export function getMove(id: string): VisitMove | null {
+  return one<VisitMove>("SELECT * FROM visit_moves WHERE id = ?", id) ?? null;
+}
+
+/** Every move still waiting for its pro: the payment round lapses the ones whose time to answer has gone. */
+export function listOpenMoves(): VisitMove[] {
+  return all<VisitMove>("SELECT * FROM visit_moves WHERE status = 'requested' ORDER BY created_at");
+}
+
+/** Null when the visit already has a request waiting: one at a time. */
+export function insertMove(input: { visitId: string; fromStartsAt: string; toStartsAt: string; toEndsAt: string; toWindow: Window; note: string; at: Date }): string | null {
+  const id = newId();
+  const r = run(
+    "INSERT OR IGNORE INTO visit_moves (id, visit_id, from_starts_at, to_starts_at, to_ends_at, to_window, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    id,
+    input.visitId,
+    input.fromStartsAt,
+    input.toStartsAt,
+    input.toEndsAt,
+    input.toWindow,
+    input.note,
+    input.at.toISOString(),
+  );
+  return Number(r.changes) > 0 ? id : null;
+}
+
+export function setMoveStatus(id: string, status: Exclude<MoveStatus, "requested">, at: Date): void {
+  run("UPDATE visit_moves SET status = ?, answered_at = ? WHERE id = ? AND status = 'requested'", status, at.toISOString(), id);
+}
+
+function closeOpenMove(visitId: string, status: Exclude<MoveStatus, "requested">, at: Date): void {
+  run("UPDATE visit_moves SET status = ?, answered_at = ? WHERE visit_id = ? AND status = 'requested'", status, at.toISOString(), visitId);
+}
+
+/**
+ * Puts a visit in the window its pro agreed to. Its price, its hold and its place in the rhythm stay as they were:
+ * the first start it was planned on is kept, and the payment round replaces a hold that would now lapse too soon.
+ * False when another visit of the same arrangement already starts then.
+ */
+export function moveVisitTo(id: string, startsAt: string, endsAt: string, window: Window): boolean {
+  try {
+    run("UPDATE visits SET moved_from = COALESCE(moved_from, starts_at), starts_at = ?, ends_at = ?, moved_window = ?, updated_at = ? WHERE id = ?", startsAt, endsAt, window, nowIso(), id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The pro's other visits that are still on and touch a stretch of time: what a move must not land on. */
+export function listBusy(cleanerId: string, exceptVisitId: string, from: string, to: string): Array<{ startsAt: string; endsAt: string }> {
+  return all<{ startsAt: string; endsAt: string }>(
+    `SELECT starts_at AS startsAt, ends_at AS endsAt FROM visits WHERE cleaner_id = ? AND id != ? AND status IN ${OPEN} AND starts_at < ? AND ends_at > ?`,
+    cleanerId,
+    exceptVisitId,
+    to,
+    from,
+  );
+}
+
+/** The pro's other accepted arrangements, each with the start its last planned visit was planned on. */
+export function listOtherArrangements(cleanerId: string, exceptIntroductionId: string): Array<{ day: Day; window: Window; frequency: Frequency; last_planned: string | null }> {
+  return all<{ day: Day; window: Window; frequency: Frequency; last_planned: string | null }>(
+    `SELECT i.day, i.window, i.frequency,
+        (SELECT MAX(COALESCE(v.moved_from, v.starts_at)) FROM visits v WHERE v.introduction_id = i.id AND v.cover_for IS NULL) AS last_planned
+       FROM introductions i WHERE i.cleaner_id = ? AND i.status = 'accepted' AND i.id != ?`,
+    cleanerId,
+    exceptIntroductionId,
   );
 }
 

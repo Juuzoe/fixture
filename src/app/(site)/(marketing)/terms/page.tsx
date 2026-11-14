@@ -5,7 +5,7 @@ import { BRAND, OPERATOR } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Terms", description: `The terms for households and cleaners using ${BRAND.name}, in plain words.`, alternates: { canonical: "/terms" } };
 
-const UPDATED = "15 October 2026";
+const UPDATED = "13 November 2026";
 
 function Summary({ children }: { children: React.ReactNode }) {
   return (
@@ -64,14 +64,27 @@ export default function TermsPage() {
         <p>We collect the pro’s share on their behalf as their agent and Stripe pays it out to them after each visit. VAT, where applicable, is charged on our fee only. <ToConfirm>the VAT position of the fee and of the agency structure, with an accountant.</ToConfirm></p>
       </Section>
 
-      <Section n={4} title="Introductions, cancelling and ending" summary={<>Ask a pro, they accept or decline within two days. Cancel a visit late and the pro keeps half. If a pro cancels, you pay nothing and we find cover.</>}>
+      <Section
+        n={4}
+        title="Introductions, skipping, moving, cancelling and ending"
+        summary={<>Ask a pro, they accept or decline within two days. Skip a visit free with a day’s notice, or ask to move it. Cancel later than that and the pro keeps half. If a pro cancels, you pay nothing and we look for cover. If nobody comes, tell us within a day.</>}
+      >
         <p>A household asks a named pro for a named service and slot. The pro may accept or decline for any reason and is not penalised for declining. An introduction becomes an arrangement when accepted.</p>
         <p>Either side may end an accepted arrangement at any time through the service. Ending takes effect from the next visit. There is no notice period and no fee for ending.</p>
         <p>
           A household that cancels a single visit with less than 24 hours’ notice pays half of that visit’s price, all of which goes to the pro for the time they kept free. {BRAND.name} takes no fee on it. Cancelling with 24 hours’ notice or more costs nothing.
         </p>
         <p>
+          A household may skip a single visit through the service up to 24 hours before its window opens. Any hold for that visit is released, nothing is charged, and the arrangement and its later visits carry on. Inside 24 hours a visit can no longer be skipped: the late-cancellation charge above applies, and the service shows the amount before you confirm.
+        </p>
+        <p>
+          A household may ask through the service to move a single visit to another window in the same week in which its pro is free. The visit moves only if the pro accepts. If they decline, or have not answered 12 hours before the earlier of the two windows, the visit stays where it was. A moved visit keeps its price.
+        </p>
+        <p>
           If a pro cancels a visit, the household is not charged for it. We then look for another vetted pro to cover it as soon as we can, and pros who take on cover visits are shown higher in households’ lists for a while. We do our best to find cover but cannot guarantee it.
+        </p>
+        <p>
+          If nobody comes, the household can say so through the service from the moment the visit’s window opens until 24 hours after it closes. If the visit has not yet been charged, the hold is released and nothing is charged. If it has already been charged, the service does not refund it automatically: we look into it with the pro and refund it ourselves where the visit did not take place. We tell the pro about the report, and we show the household other vetted pros who are free in that slot. After those 24 hours, email {BRAND.supportEmail}.
         </p>
       </Section>
 

@@ -27,6 +27,12 @@ export const env = z
     APPLE_PRIVATE_KEY: optional,
     /** Shows a sign-in provider that is not set up yet as a greyed-out button, to see the page as it will be. On in development unless set to 0; off in production unless set to 1. */
     AUTH_PLACEHOLDERS: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["0", "1"]).optional()),
+    /**
+     * Shows households' reviews of pros to other people: the score on tiles and profiles, and the reviews themselves.
+     * Off unless set to 1. Reviews are collected either way; PRODUCT.md, "Before reviews go public", lists what the
+     * owner settles first (the Online Safety Act check).
+     */
+    REVIEWS_PUBLIC: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["0", "1"]).optional()),
     // Stripe, test or live keys. With no secret key, payments run on the offline test double in
     // src/features/payments/test-double.ts, which moves no money and needs no network.
     STRIPE_SECRET_KEY: optional.refine((k) => k === undefined || /^(sk|rk)_(test|live)_/.test(k), "STRIPE_SECRET_KEY must be a secret or restricted key (sk_ or rk_, test or live)."),
@@ -57,6 +63,9 @@ export const env = z
   .parse(process.env);
 
 export const isProduction = env.NODE_ENV === "production";
+
+/** Whether reviews are shown to anyone but their author and the admin. The one switch for it. */
+export const reviewsArePublic = env.REVIEWS_PUBLIC === "1";
 
 /** The demo that resets to the seeded pilot: every page says so, and how to try it. */
 export const isResettingDemo = Boolean(env.DATABASE_TEMPLATE);

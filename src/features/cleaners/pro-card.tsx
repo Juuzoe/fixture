@@ -9,6 +9,8 @@ import { formatPence } from "@/lib/money";
 import type { FeeQuote } from "@/lib/pricing";
 import type { Service } from "@/lib/services";
 import { frequencyLabel, hoursLabel, slotShort, type Frequency } from "@/lib/slots";
+import type { ProProof } from "@/features/reviews/rules";
+import { ProofLine } from "@/features/reviews/score";
 import type { Match } from "./matching";
 
 /**
@@ -23,6 +25,7 @@ export function ProCard({
   frequency,
   href,
   regulars,
+  proof,
   name = match.cleaner.name,
 }: {
   match: Match;
@@ -33,6 +36,11 @@ export function ProCard({
   href: string;
   /** Households with an accepted introduction to this pro, any service. */
   regulars?: number;
+  /**
+   * What stands under the name: the pro's score from verified reviews when they have one and reviews are shown,
+   * "New on Fixture" when they have not worked through it yet, otherwise nothing. Never an empty row of stars.
+   */
+  proof?: ProProof;
   /** The full name, or first name and initial for someone not signed in. */
   name?: string;
 }) {
@@ -61,6 +69,7 @@ export function ProCard({
                 <Stamp title="ID, right to work, Basic DBS and liability insurance seen in person" />
               </div>
             </div>
+            {proof ? <ProofLine proof={proof} /> : null}
             {c.headline ? <p className="text-text-2">&ldquo;{c.headline}&rdquo;</p> : null}
           </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-text-2">

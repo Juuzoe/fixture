@@ -25,7 +25,9 @@ import { hoursOptions, parseServiceParam, prosTitle, rateFor, serviceById } from
 import { DAYS, frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotLabel, WINDOWS, type Frequency } from "@/lib/slots";
 import { StickyBar } from "@/components/sticky-bar";
 import { cardLabel, getHouseholdBilling } from "@/features/payments/queries";
+import { countPaidVisitsByCleaner, listVisibleForCleaner, ProofLine, proofFor, ReviewList, Score, summaryForCleaner } from "@/features/reviews";
 import { currentUser } from "@/server/auth/session";
+import { reviewsArePublic } from "@/server/env";
 import { cardFormConfig } from "@/server/payments";
 
 // Named by first name and initial, and kept out of search engines: a profile is for the household deciding.
@@ -68,6 +70,12 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
   const signalFor = (sid: typeof service.id) => (district ? market.signal(sid, district) : { demand: 0, supply: 0 });
   const proRegulars = countRegularsByCleaner().get(cleaner.user_id) ?? 0;
   const quote = quoteFee({ ratePence, hours, frequency, market: signalFor(service.id), proRegulars });
+  // Reviews are shown to other people only once REVIEWS_PUBLIC is on. Until then, and for a pro with none, the page
+  // says what is true instead: new on Fixture, or nothing.
+  const score = reviewsArePublic ? summaryForCleaner(cleaner.user_id) : null;
+  const reviews = reviewsArePublic ? listVisibleForCleaner(cleaner.user_id) : [];
+  const proPaidVisits = countPaidVisitsByCleaner().get(cleaner.user_id) ?? 0;
+  const proof = proofFor({ reviewsShown: reviewsArePublic, summary: score, paidVisits: proPaidVisits, regulars: proRegulars });
   const coversYou = district ? cleaner.districts.includes(district) || cleaner.home_district === district : false;
   // The windows the list was filtered by, when they differ from the household's usual ones.
   const slotsFromUrl = parseSlotsParam(sp.slots);
@@ -124,6 +132,13 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
                 <h1 className="text-3xl">{name}</h1>
                 <Stamp>Vetted in person</Stamp>
               </div>
+              {proof.kind === "rated" ? (
+                <a href="#reviews" className="w-fit text-text no-underline hover:underline">
+                  <ProofLine proof={proof} />
+                </a>
+              ) : (
+                <ProofLine proof={proof} />
+              )}
               <p className="text-lg text-text-2">{cleaner.headline}</p>
               <p className="text-text-2">
                 Lives in {districtLabel(cleaner.home_district)}. {cleaner.years_experience} {cleaner.years_experience === 1 ? "year" : "years"} doing this work.
@@ -177,6 +192,34 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
               </li>
             </ul>
           </section>
+
+          {reviewsArePublic ? (
+            <section id="reviews" className="flex scroll-mt-24 flex-col gap-3">
+              <h2 className="text-xl">Reviews</h2>
+              {score && reviews.length ? (
+                <>
+                  <p className="measure text-text-2">
+                    <Score summary={score} />. Each is from a household {first} has visited through Fixture, written after a visit was paid for.
+                  </p>
+                  <ReviewList reviews={reviews} />
+                  {score.count > reviews.length ? (
+                    <p className="tnum text-xs text-muted">
+                      The newest {reviews.length} of {score.count}.
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="measure text-text-2">
+                  No reviews yet. Only a household {first} has visited through Fixture can leave one, once a visit is paid for.
+                  {proRegulars
+                    ? ` ${first} has ${proRegulars} regular ${proRegulars === 1 ? "household" : "households"} on Fixture.`
+                    : proPaidVisits === 0
+                      ? ` ${first} is new on Fixture, and was vetted in person before being listed.`
+                      : ""}
+                </p>
+              )}
+            </section>
+          ) : null}
 
           <section className="flex flex-col gap-2">
             <h2 className="text-xl">Districts</h2>
