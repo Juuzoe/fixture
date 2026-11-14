@@ -20,6 +20,7 @@ import { formatPence } from "@/lib/money";
 import { quoteFee } from "@/lib/pricing";
 import { SERVICES, serviceById } from "@/lib/services";
 import { frequencyLabel, hoursLabel, type Frequency } from "@/lib/slots";
+import { VETTING_CHECKS } from "@/lib/vetting";
 
 export const metadata: Metadata = pageMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true, preview: BRAND.tagline });
 
@@ -269,12 +270,7 @@ export default async function LandingPage() {
             </p>
           </div>
           <ul className="on-view grid gap-4 sm:grid-cols-2">
-            {[
-              "Photo ID and right to work in the UK, in person.",
-              "A Basic DBS certificate, the criminal record check anyone can apply for on gov.uk.",
-              "Public liability insurance, so a broken vase or a scratched floor is covered.",
-              "At least six months doing the work in other people’s homes.",
-            ].map((t) => (
+            {VETTING_CHECKS.map((t) => (
               <li key={t} className="flex items-start gap-3 rounded border border-border p-4">
                 <Tick size={20} className="mt-0.5 shrink-0 text-accent-ink" />
                 <span>{t}</span>

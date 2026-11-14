@@ -3,7 +3,7 @@
 // publish, so none is stated, and a search engine is never told more than a visitor can read.
 import { BRAND } from "./brand.ts";
 import { LAUNCH_DISTRICTS } from "./districts.ts";
-import { SERVICES, type ServiceId } from "./services.ts";
+import { SERVICES, type Service, type ServiceId } from "./services.ts";
 
 const base = BRAND.url.replace(/\/$/, "");
 
@@ -63,6 +63,24 @@ export function organization(offers: Node[] = []): Node {
 
 export function website(): Node {
   return { "@type": "WebSite", "@id": WEBSITE_ID, name: BRAND.name, url: base, inLanguage: "en-GB", publisher: { "@id": ORGANIZATION_ID } };
+}
+
+/** One service, for its own page (/services/[service]): what it is, where, who arranges it, and its "From" price if it has one. */
+export function serviceNode(s: Service, from?: { pricePerHourPence: number }): Node {
+  const url = `${base}/services/${s.id}`;
+  return {
+    "@type": "Service",
+    "@id": `${url}#service`,
+    name: s.name,
+    serviceType: s.name,
+    description: s.blurb,
+    url,
+    broker: { "@id": ORGANIZATION_ID },
+    areaServed: areaServed(),
+    ...(from
+      ? { offers: { "@type": "Offer", priceSpecification: { "@type": "UnitPriceSpecification", minPrice: (from.pricePerHourPence / 100).toFixed(2), priceCurrency: "GBP", unitCode: "HUR", unitText: "hour" } } }
+      : {}),
+  };
 }
 
 /** The prices table on Pricing, as a catalogue of the same offers. */
