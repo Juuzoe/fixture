@@ -31,6 +31,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
   const intros = listForCleaner(id);
   const reviews = listAllForCleaner(id);
   const score = summaryForCleaner(id);
+  const hiddenCount = reviews.filter((r) => r.hidden).length;
   const docsHeld = c.dbs_status === "held" && c.insurance_status === "held";
 
   return (
@@ -38,7 +39,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
       <article className="flex flex-col gap-8">
         <header className="flex items-start gap-4">
           <Avatar name={c.name} src={photoUrl(c.user_id, c.photo_version)} size="xl" />
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <p className="text-xs tracking-label text-text-2">
               <Link href="/admin/pros">Pros</Link>
             </p>
@@ -48,6 +49,10 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
               <Status kind={c.status === "pending" ? "vetting" : c.status} />
               {c.status_changed_at ? <span title={formatDateTime(c.status_changed_at)}>since {relativeTime(c.status_changed_at)}</span> : null}
               {c.status_reason ? <span>{c.status_reason}</span> : null}
+              {/* The reviews are at the foot of a long page: this is the way down to them. */}
+              <a href="#reviews" className="tnum">
+                {reviews.length ? `${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}${hiddenCount ? `, ${hiddenCount} hidden` : ""}` : "No reviews yet"}
+              </a>
             </div>
           </div>
         </header>

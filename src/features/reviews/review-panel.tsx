@@ -98,7 +98,7 @@ export function ReviewPanel({
         {viewer === "admin" ? <ReviewStatus hidden={Boolean(review.hidden)} shown={shown} /> : null}
       </div>
       <GivenScore rating={review.rating} />
-      {review.body ? <p className="measure whitespace-pre-line">{review.body}</p> : null}
+      {review.body ? <p className="measure whitespace-pre-line wrap-anywhere">{review.body}</p> : null}
       <p className="text-xs text-muted">
         {viewer === "pro" ? (
           `Left on ${formatDate(review.created_at)}. Their name appears as ${shortName(householdName)} beside it on your profile.`

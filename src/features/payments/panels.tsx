@@ -1,4 +1,4 @@
-import { Button } from "@/components/button";
+import { SubmitButton } from "@/components/button";
 import { Status } from "@/components/status";
 import { formatDate } from "@/lib/dates";
 import { CardForm } from "./card-form";
@@ -60,14 +60,12 @@ export function PayoutsPanel({ payouts, hasDashboard }: { payouts: ProPayouts; h
       <div className="flex flex-wrap gap-3">
         {copy.button ? (
           <form action={startPayouts}>
-            <Button type="submit">{copy.button}</Button>
+            <SubmitButton>{copy.button}</SubmitButton>
           </form>
         ) : null}
         {payouts.status === "enabled" && hasDashboard ? (
           <form action={openPayoutsDashboard}>
-            <Button type="submit" variant="secondary">
-              See your payouts on Stripe
-            </Button>
+            <SubmitButton variant="secondary">See your payouts on Stripe</SubmitButton>
           </form>
         ) : null}
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { InlineError } from "@/components/feedback";
@@ -48,7 +48,8 @@ export function AskForm({
   const [preparing, startPreparing] = useTransition();
   const card = useCardField(cardConfig, cardError ?? state.fieldErrors?.card);
   const service = serviceById(serviceId);
-  useFocusFirstError(state.fieldErrors);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(state.fieldErrors, formRef, state.error);
   const free = new Set(cleanerAvailability.map(slotKey));
   const options = householdSlots.map((s) => ({ s, key: slotKey(s), free: free.has(slotKey(s)) }));
   const firstFree = options.find((o) => o.free)?.key ?? "";
@@ -73,7 +74,7 @@ export function AskForm({
   }
 
   return (
-    <form action={action} onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
+    <form ref={formRef} action={action} onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
       <input type="hidden" name="cleanerId" value={cleanerId} />
       <input type="hidden" name="service" value={service.id} />
       <p className="text-xs font-bold text-text-2">{service.name}</p>

@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button } from "@/components/button";
+import { Button, SubmitButton } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { InlineError } from "@/components/feedback";
 import { ChoiceTile, Field, Textarea } from "@/components/field";
-import { answerMoveAction, askMoveAction, reportNoShowAction, skipVisitAction, withdrawMoveAction, type VisitActionState } from "./actions";
+import { VISIT_RULES } from "@/lib/visits";
+import { answerMoveAction, askMoveAction, clearNoShowAction, reportNoShowAction, skipVisitAction, withdrawMoveAction, type VisitActionState } from "./actions";
 import { MOVE_NOTE_MAX, NO_SHOW_NOTE_MAX } from "./schema";
 
 /** Skipping one visit costs nothing with a day's notice. The confirm says what happens to the hold and to the rest. */
@@ -91,21 +92,61 @@ export function MoveVisitButton({ visitId, when, proName, proPhone, choices }: {
   );
 }
 
-/** The household takes back a move its pro has not answered yet. */
-export function WithdrawMoveButton({ visitId }: { visitId: string }) {
+/**
+ * The household takes back a move its pro has not answered yet. Asked first: a visit can be asked to move only a few
+ * times, the one taken back counts, and the pro is emailed about it.
+ */
+export function WithdrawMoveButton({ visitId, when, proName }: { visitId: string; when: string; proName: string }) {
+  const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<VisitActionState, FormData>(withdrawMoveAction, {});
   return (
-    <form action={action} className="flex flex-col items-start gap-1">
-      <input type="hidden" name="visitId" value={visitId} />
-      <Button type="submit" variant="outline" size="sm" className="max-md:min-h-11" loading={pending}>
+    <>
+      <Button variant="outline" size="sm" aria-label={`Take back the request, ${when}`} onClick={() => setOpen(true)}>
         Take back the request
       </Button>
-      {state.error ? (
-        <p role="alert" className="text-xs font-bold text-danger">
-          {state.error}
+      <Dialog open={open} onClose={() => setOpen(false)} title={`Take back the request to move ${when}?`}>
+        <p className="text-text-2">
+          The visit stays where it is, and {proName} is told. You can ask to move a visit {VISIT_RULES.maxMoveRequests} times in all, and this request was one of them.
         </p>
-      ) : null}
-    </form>
+        {state.error ? <InlineError what="The request was not taken back." why={state.error} /> : null}
+        <form action={action} className="flex flex-wrap gap-3">
+          <input type="hidden" name="visitId" value={visitId} />
+          <Button type="submit" loading={pending}>
+            Take it back
+          </Button>
+          <Button variant="secondary" onClick={() => setOpen(false)} autoFocus>
+            Leave it with {proName}
+          </Button>
+        </form>
+      </Dialog>
+    </>
+  );
+}
+
+/**
+ * The admin marks a reported no-show as dealt with. Asked first: it takes the visit off the board and nothing puts it
+ * back, so a press by mistake would lose a report nobody has acted on.
+ */
+export function ClearNoShowButton({ visitId, charged }: { visitId: string; charged: string | null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Mark as dealt with
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Mark this report as dealt with?">
+        <p className="text-text-2">
+          It comes off the board and nothing here puts it back. The report stays on the visit.{charged ? ` Refund ${charged} in Stripe first: nothing is refunded from here.` : ""}
+        </p>
+        <form action={clearNoShowAction} className="flex flex-wrap gap-3">
+          <input type="hidden" name="visitId" value={visitId} />
+          <SubmitButton>Take it off the board</SubmitButton>
+          <Button variant="secondary" onClick={() => setOpen(false)} autoFocus>
+            Not yet
+          </Button>
+        </form>
+      </Dialog>
+    </>
   );
 }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/features/auth/schema";
 import { requireAuth } from "@/server/auth/session";
@@ -15,7 +16,7 @@ export type FormState = {
   fieldErrors?: Partial<Record<string, string>>;
   values?: Record<string, string>;
   saved?: boolean;
-  /** New on every failed save of Your details; its form is keyed on it, so it is built again from what was submitted. */
+  /** New on every save of Your details, good or refused; its form is keyed on it, so it is built again from what was submitted. */
   attempt?: number;
 };
 
@@ -55,7 +56,10 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
   const next = formData.get("next");
   const back = typeof next === "string" ? safeNext(next, "") : "";
   if (back) redirect(back);
-  return { saved: true };
+  // React puts a form back to what it was drawn with once its action ends, and the page is not drawn again by itself.
+  // Without these, a good save showed the old values again, and a second Save wrote them back over the new ones.
+  refresh();
+  return { saved: true, values: { ...raw, postcode, slots: slots.map(slotKey).join(",") }, attempt: Date.now() };
 }
 
 /** The first step on Find a pro. The postcode comes from the profile unless the form asks for it (a Google sign-up has none). */

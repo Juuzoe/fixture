@@ -91,7 +91,7 @@ export function ChoiceTile({
   return (
     <label
       className={cn(
-        "group relative flex cursor-pointer flex-col justify-center rounded border border-border-control bg-surface px-3 py-2 transition-[border-color,background-color] dur-fast ease-out",
+        "group relative flex min-h-11 cursor-pointer flex-col justify-center rounded border border-border-control bg-surface px-3 py-2 transition-[border-color,background-color] dur-fast ease-out",
         "hover:bg-surface-2 has-checked:border-text has-checked:border-2 has-checked:bg-accent-tint has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2",
         disabled && "cursor-not-allowed opacity-60",
         className,

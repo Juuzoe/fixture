@@ -14,18 +14,17 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
   const [state, action, pending] = useActionState<FormState, FormData>(saveHousehold, {});
   useFocusFirstError(state.fieldErrors);
   const v = state.values ?? {};
-  // After a failed save the form shows what was submitted, windows included, and is built again (keyed on the attempt)
-  // so React's reset after the action has nothing to put back.
+  // After a save, good or refused, the form shows what was submitted, windows included, and is built again (keyed on
+  // the attempt) so React's reset after the action has nothing to put back.
   const slots: Slot[] = v.slots !== undefined ? parseSlotsParam(v.slots) : (profile?.slots ?? []);
   return (
     <form key={state.attempt ?? 0} action={action} className="flex max-w-2xl flex-col gap-8" noValidate>
       {next ? <input type="hidden" name="next" value={next} /> : null}
-      {state.saved ? <Notice tone="ok" title="Saved.">Find a pro now shows who is free in these windows.</Notice> : null}
       <p className="text-xs text-muted">Every field is needed unless it says optional.</p>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Field label="Postcode" hint="Pros are matched by district, the first half of it." error={state.fieldErrors?.postcode}>
-          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" defaultValue={v.postcode ?? profile?.postcode ?? ""} required />}
+          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="w-40 font-mono uppercase" defaultValue={v.postcode ?? profile?.postcode ?? ""} required />}
         </Field>
         <Field label="First line of address" hint="Shown to your pro only once an introduction is accepted." optional error={state.fieldErrors?.address_line}>
           {(a) => <Input {...a} name="address_line" autoComplete="address-line1" defaultValue={v.address_line ?? profile?.address_line ?? ""} />}
@@ -82,6 +81,8 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
         {(a) => <Textarea {...a} name="notes" maxLength={500} defaultValue={v.notes ?? profile?.notes ?? ""} />}
       </Field>
 
+      {/* Beside the button that was pressed: at the top of the form it was off the screen. */}
+      {state.saved ? <Notice tone="ok" title="Saved.">Find a pro now shows who is free in these windows.</Notice> : null}
       <div>
         <Button type="submit" loading={pending}>
           Save changes

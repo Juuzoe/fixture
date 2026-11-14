@@ -20,7 +20,8 @@ export function Notice({ tone = "info", title, children, className }: { tone?: T
   return (
     <div role={tone === "danger" ? "alert" : "status"} className={cn("arrive flex gap-3 rounded border px-4 py-3", TONES[tone], className)}>
       <Icon size={20} className={cn("mt-0.5 shrink-0", tone === "ok" && "text-ok", tone === "warn" && "text-warn", tone === "danger" && "text-danger", tone === "info" && "text-text-2")} aria-hidden />
-      <div className="flex flex-col gap-1">
+      {/* min-w-0 and wrap-anywhere: a long email address in a notice used to push a phone's page sideways. */}
+      <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
         {title ? <p className="font-bold">{title}</p> : null}
         {children ? <div className="text-text-2">{children}</div> : null}
       </div>
@@ -33,7 +34,7 @@ export function InlineError({ what, why, action, detail }: { what: string; why?:
   return (
     <div role="alert" className="flex gap-3 rounded border border-danger/30 bg-danger-tint px-4 py-3">
       <IconAlertTriangle size={20} className="mt-0.5 shrink-0 text-danger" aria-hidden />
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
         <p className="font-bold">{what}</p>
         {why ? <p className="text-text-2">{why}</p> : null}
         {action ? <div className="pt-1">{action}</div> : null}

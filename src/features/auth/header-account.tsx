@@ -43,7 +43,7 @@ export async function MobileAuthLinks() {
 export function MobileSignedOutLinks() {
   return (
     <>
-      <Link href="/sign-in" className="rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
+      <Link href="/sign-in" className="flex min-h-11 items-center rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
         Sign in
       </Link>
       <LinkButton href="/sign-up?role=household" size="sm" className="mt-1">

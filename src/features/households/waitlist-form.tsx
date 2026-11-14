@@ -20,7 +20,7 @@ export function WaitlistForm({ postcode, email }: { postcode?: string; email?: s
       {state.error ? <InlineError what={state.error} /> : null}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <Field label="Postcode" error={state.fieldErrors?.postcode}>
-          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" defaultValue={state.values?.postcode ?? postcode ?? ""} placeholder="B45 9AA" />}
+          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="w-40 font-mono uppercase" defaultValue={state.values?.postcode ?? postcode ?? ""} placeholder="B45 9AA" />}
         </Field>
         <Field label="Email" error={state.fieldErrors?.email}>
           {(a) => <Input {...a} type="email" name="email" autoComplete="email" inputMode="email" className="w-64" defaultValue={state.values?.email ?? email ?? ""} />}

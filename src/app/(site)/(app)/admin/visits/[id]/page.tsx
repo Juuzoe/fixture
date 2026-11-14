@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button } from "@/components/button";
 import { EmptyState, Notice } from "@/components/feedback";
 import { Status } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { listApprovedCleaners, rankCleaners, toMatchCleaner } from "@/features/cleaners";
 import { getProPayouts } from "@/features/payments/queries";
-import { clearNoShowAction, countRecentCovers, describeVisit, getVisit, VisitList } from "@/features/visits";
+import { ClearNoShowButton, countRecentCovers, describeVisit, getVisit, VisitList } from "@/features/visits";
 import { AssignCoverForm } from "@/features/visits/assign-cover-form";
 import { formatPence } from "@/lib/money";
 import { serviceById } from "@/lib/services";
@@ -95,13 +94,10 @@ export default async function AdminVisitPage({ params, searchParams }: PageProps
           {v.no_show_resolved_at ? (
             <p className="text-text-2">Dealt with, {momentLabel(new Date(v.no_show_resolved_at))}.</p>
           ) : (
-            <form action={clearNoShowAction} className="flex flex-wrap items-center gap-3">
-              <input type="hidden" name="visitId" value={v.id} />
-              <Button type="submit" variant="secondary">
-                Mark as dealt with
-              </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <ClearNoShowButton visitId={v.id} charged={v.no_show_money === "captured" ? formatPence(v.captured_pence) : null} />
               <span className="text-xs text-muted">Takes it off the board. Do it once you have spoken to both sides and, where it was charged, refunded it.</span>
-            </form>
+            </div>
           )}
         </section>
       ) : null}
