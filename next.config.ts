@@ -30,7 +30,9 @@ const CSP = [
  * people. The same list as CLOSED_PATHS in src/lib/indexing.ts, and a test there holds the two together: this file
  * cannot import from src on every Node version.
  */
-const CLOSED_PATHS = ["/admin", "/api", "/home", "/account", "/introductions", "/find", "/pros", "/sign-out", "/reset-password", "/verify-email"];
+const CLOSED_PATHS = ["/admin", "/api", "/home", "/account", "/introductions", "/find", "/pros", "/sign-in", "/sign-up", "/forgot-password", "/sign-out", "/reset-password", "/verify-email"];
+// The pictures uploaded for the guides are served from /api/media/file/ and belong to public pages: they alone under /api carry no noindex.
+const closedSource = (p: string) => (p === "/api" ? "/api/((?!media/file/).*)" : `${p}/:path*`);
 const indexingOn = process.env.SEARCH_INDEXING === "1";
 const NOINDEX = { key: "X-Robots-Tag", value: "noindex, nofollow" };
 
@@ -66,7 +68,7 @@ const nextConfig: NextConfig = {
         ],
       },
       // Open to search engines: the closed areas still say no, on the page and on everything under it.
-      ...(indexingOn ? CLOSED_PATHS.map((p) => ({ source: `${p}/:path*`, headers: [NOINDEX] })) : []),
+      ...(indexingOn ? CLOSED_PATHS.map((p) => ({ source: closedSource(p), headers: [NOINDEX] })) : []),
     ];
   },
   partialPrefetching: true,

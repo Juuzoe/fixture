@@ -14,17 +14,14 @@ import { ServicePanel } from "@/features/households/service-panel";
 import { BRAND } from "@/lib/brand";
 import { DISTRICT_GROUPS, LAUNCH_DISTRICTS } from "@/lib/districts";
 import { JsonLd } from "@/lib/json-ld";
+import { HOME_DESCRIPTION, HOME_TITLE, pageMeta } from "@/lib/seo";
+import { graph, organization, serviceOffers, website } from "@/lib/structured-data";
 import { formatPence } from "@/lib/money";
 import { quoteFee } from "@/lib/pricing";
 import { SERVICES, serviceById } from "@/lib/services";
 import { frequencyLabel, hoursLabel, type Frequency } from "@/lib/slots";
 
-export const metadata: Metadata = {
-  title: { absolute: `${BRAND.name}: cleaners and handymen, checked in person, in Birmingham` },
-  description:
-    "Regular cleaning, deep cleans, ironing, handyman jobs, flat-pack, gardening and windows in south-west Birmingham, Sutton Coldfield and Solihull. Every pro met in person. The price and their share shown up front.",
-  alternates: { canonical: "/" },
-};
+export const metadata: Metadata = pageMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true, preview: BRAND.tagline });
 
 const FACTS = [
   { Icon: IconUserCheck, title: "Met in person", body: "Photo ID, right to work, a Basic DBS certificate and public liability insurance, seen by us." },
@@ -58,39 +55,11 @@ export default async function LandingPage() {
   const [from, posts] = await Promise.all([getFromPrices(), getPublishedPosts()]);
   const guides = posts.slice(0, 3);
   const cleaningFrom = from.cleaning;
-  // Only prices someone could book today, the same "From" figures shown on the page. No address or phone: there is none to publish.
-  const offers = SERVICES.flatMap((s) => {
-    const f = from[s.id];
-    return f
-      ? [
-          {
-            "@type": "Offer",
-            itemOffered: { "@type": "Service", name: s.name },
-            priceSpecification: { "@type": "UnitPriceSpecification", price: (f.pricePerHourPence / 100).toFixed(2), priceCurrency: "GBP", unitText: "HOUR", minPrice: (f.pricePerHourPence / 100).toFixed(2) },
-          },
-        ]
-      : [];
-  });
-  const localBusiness = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "@id": `${BRAND.url}/#business`,
-    name: BRAND.name,
-    description: BRAND.tagline,
-    url: BRAND.url,
-    email: BRAND.supportEmail,
-    areaServed: [
-      { "@type": "City", name: "Birmingham" },
-      { "@type": "City", name: "Sutton Coldfield" },
-      { "@type": "City", name: "Solihull" },
-      ...LAUNCH_DISTRICTS.map((d) => ({ "@type": "AdministrativeArea", name: `${d.name.split(",")[0]} (${d.code})` })),
-    ],
-    ...(cleaningFrom ? { priceRange: `From ${formatPence(cleaningFrom.pricePerHourPence)} an hour` } : {}),
-    ...(offers.length ? { makesOffer: offers } : {}),
-  };
+  // Who Fixture is and the prices someone could book today, the same "From" figures shown on the page (src/lib/structured-data.ts).
+  const structured = graph(organization(serviceOffers(from)), website());
   return (
     <main id="main">
-      <JsonLd data={localBusiness} />
+      <JsonLd data={structured} />
       {/* Hero: one statement and one search bar on an ink band. */}
       <section className="band band-hero gutter py-16 text-on-night md:py-24">
         {/* The hallmark in the live backdrop's material. Decoration: the page says the same in words further down. */}
@@ -129,7 +98,9 @@ export default async function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
           <div className="flex flex-col gap-2">
             <h2 className="text-3xl">Pros for the jobs around the house</h2>
-            <p className="measure text-text-2">Seven services to start, each with its own vetted pros and its own published price band.</p>
+            <p className="measure text-text-2">
+              {BRAND.name} introduces households in south-west Birmingham, Sutton Coldfield and Solihull to self-employed cleaners, handymen, gardeners, flat-pack fitters and window cleaners we have met in person. Seven services to start, each with its own published price band.
+            </p>
           </div>
           <ServicePanel from={from} />
         </div>
@@ -316,7 +287,7 @@ export default async function LandingPage() {
       <section id="areas" className="gutter border-t border-border py-16 md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
           <div className="flex flex-col gap-2">
-            <h2 className="text-3xl">Where we are</h2>
+            <h2 className="text-3xl">Areas we cover</h2>
             <p className="measure text-text-2">Twenty districts to start, chosen because that is where our first pros live. A district opens for a service when at least three vetted pros cover it.</p>
           </div>
           <div className="grid gap-8 md:grid-cols-3">
@@ -325,8 +296,9 @@ export default async function LandingPage() {
                 <h3 className="text-lg">{g}</h3>
                 <ul className="flex flex-wrap gap-2">
                   {LAUNCH_DISTRICTS.filter((d) => d.group === g).map((d) => (
-                    <li key={d.code} className="rounded-full bg-surface-3 px-3 py-1 text-xs" title={d.name}>
-                      <span className="font-mono font-bold">{d.code}</span> {d.name.split(",")[0]}
+                    // Every place name in words on the page: in a title attribute only a mouse could read them.
+                    <li key={d.code} className="rounded-full bg-surface-3 px-3 py-1 text-xs">
+                      <span className="font-mono font-bold">{d.code}</span> {d.name}
                     </li>
                   ))}
                 </ul>

@@ -5,14 +5,14 @@ import { ServiceIcon } from "@/components/service-icon";
 import { Tick } from "@/components/tick";
 import { EarningsCalculator } from "@/features/cleaners/earnings-calculator";
 import { BRAND } from "@/lib/brand";
+import { pageMeta } from "@/lib/seo";
 import { SERVICES } from "@/lib/services";
 
-export const metadata: Metadata = {
-  title: "Join as a pro",
-  description:
-    "Self-employed cleaner, handyman, gardener or window cleaner in Birmingham, Sutton Coldfield or Solihull? Set your own rate, keep all of it, no lead fees, no contract.",
-  alternates: { canonical: "/for-pros" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Work for cleaners and handymen in Birmingham",
+  description: "Self-employed cleaner, handyman or gardener in Birmingham, Sutton Coldfield or Solihull? Set your own rate, keep all of it. No lead fees, no contract.",
+  path: "/for-pros",
+});
 
 const STEPS = [
   { title: "Create an account", body: "Name, email, mobile number and a password. Takes a minute." },
@@ -38,9 +38,9 @@ export default function ForProsPage() {
       <section className="band band-hero gutter py-16 text-on-night md:py-24">
         <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div className="flex flex-col gap-6">
-            <h1 className="text-hero">Regular work, on your terms.</h1>
+            <h1 className="text-hero">Regular work, at the rate you set.</h1>
             <p className="measure text-lg text-on-night-2">
-              {BRAND.name} finds you households in the districts you choose, for the windows you say you are free. You set your rate. We add our fee on top, so nothing comes out of your side.
+              {BRAND.name} finds you households in south-west Birmingham, Sutton Coldfield and Solihull, in the districts you choose and the windows you say you are free. You set your rate. We add our fee on top, so nothing comes out of your side.
             </p>
             <div className="flex flex-wrap gap-3">
               <LinkButton href="/sign-up?role=cleaner" variant="accent">

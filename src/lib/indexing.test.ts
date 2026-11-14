@@ -9,13 +9,14 @@ test("closed is the default: robots.txt shuts every address", () => {
 
 test("open, robots.txt lets search engines into the public pages and asks them not to fetch the signed-in areas", () => {
   const rules = robotsRules(true);
-  assert.equal(rules.allow, "/");
+  // The guides' pictures are served from under /api: the longer rule wins, so they alone are let through.
+  assert.deepEqual(rules.allow, ["/", "/api/media/file/"]);
   assert.deepEqual(rules.disallow, ["/admin", "/api", "/home", "/account", "/introductions"]);
 });
 
 test("the pages that name people can be fetched, so a crawler reads their noindex and drops them", () => {
   const disallowed = robotsRules(true).disallow as string[];
-  for (const p of ["/find", "/pros"]) {
+  for (const p of ["/find", "/pros", "/sign-in", "/sign-up", "/forgot-password"]) {
     assert.ok(!disallowed.includes(p), `${p} is disallowed, so its noindex would never be read`);
     assert.ok((CLOSED_PATHS as readonly string[]).includes(p), `${p} has no noindex header`);
   }
@@ -28,4 +29,6 @@ test("the header in next.config.ts closes every closed area", () => {
   assert.ok(list, "next.config.ts no longer has a CLOSED_PATHS list");
   const inConfig = list[1].split(",").map((s) => s.trim().replace(/^"|"$/g, "")).filter(Boolean);
   assert.deepEqual(inConfig, [...CLOSED_PATHS]);
+  // And leaves the guides' pictures out of it, as robots.txt does.
+  assert.ok(config.includes('"/api/((?!media/file/).*)"'), "next.config.ts no longer leaves /api/media/file/ open");
 });

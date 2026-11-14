@@ -12,7 +12,7 @@ import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { isServiceId, serviceById, type ServiceId } from "@/lib/services";
 import { parseSlotsParam, slotKey } from "@/lib/slots";
 
-export const metadata: Metadata = { title: "Create an account" };
+export const metadata: Metadata = { title: "Create an account", robots: { index: false } };
 
 export default function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   return (

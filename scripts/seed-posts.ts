@@ -34,7 +34,7 @@ A two-bedroom home with one bathroom is usually about **2.5 hours** for a regula
 
 1. Is there a contract or a notice period? Some agencies ask for two months' notice or three months paid up front.
 2. Who is the cleaner's employer, if anyone? If they are self-employed, who carries their insurance?
-3. Have their ID, right to work and a criminal record check been seen by someone, and when?
+3. Have their ID, right to work and a [criminal record check](/blog/what-is-a-basic-dbs-check) been seen by someone, and when?
 4. What happens if they are ill: is cover arranged, and who pays for a missed visit?
 
 > Prices change. The dates are part of the answer, so check them again before you decide.`,
@@ -102,6 +102,8 @@ A DBS check on its own guarantees nothing. We look at four things, and we [publi
 ## How long it takes
 
 A one-bedroom flat is often four to five hours for one person. A family house can take a full day. Book it for after your things are out, not before.
+
+On Fixture a deep or end-of-tenancy clean is one visit of 3 to 8 hours, and [the price is published](/pricing).
 
 ## What your landlord can charge
 

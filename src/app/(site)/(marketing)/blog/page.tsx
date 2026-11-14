@@ -4,13 +4,14 @@ import { IconInfoCircle } from "@/components/icons";
 import { ServiceIcon } from "@/components/service-icon";
 import { getPublishedPosts, readingMinutes } from "@/features/blog/queries";
 import { BRAND } from "@/lib/brand";
+import { pageMeta } from "@/lib/seo";
 import { serviceById } from "@/lib/services";
 
-export const metadata: Metadata = {
-  title: "Guides",
+export const metadata: Metadata = pageMeta({
+  title: "Home cleaning and repair guides for Birmingham",
   description: `Straight answers about home cleaning, repairs and gardening in Birmingham, Sutton Coldfield and Solihull: prices, checks and what to expect, from ${BRAND.name}.`,
-  alternates: { canonical: "/blog" },
-};
+  path: "/blog",
+});
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
 

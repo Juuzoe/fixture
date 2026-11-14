@@ -10,12 +10,11 @@ import { formatPence } from "@/lib/money";
 import { SERVICES, type ServiceId } from "@/lib/services";
 import { frequencyChoice, hoursLabel } from "@/lib/slots";
 
-/** One icon tab per trade; the open tab shows what is included, typical jobs and the price it starts at. */
+/** One icon tab per trade; each tab's panel says what is included, typical jobs and the price it starts at. */
 export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPrice>> }) {
   const [active, setActive] = useState(0);
   const base = useId();
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const s = SERVICES[active]!;
 
   function onKey(e: KeyboardEvent<HTMLButtonElement>) {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -40,7 +39,7 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
               role="tab"
               id={`${base}-tab-${x.id}`}
               aria-selected={i === active}
-              aria-controls={`${base}-panel`}
+              aria-controls={`${base}-panel-${x.id}`}
               tabIndex={i === active ? 0 : -1}
               onClick={() => setActive(i)}
               onKeyDown={onKey}
@@ -56,7 +55,10 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
         </div>
       </div>
 
-      <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${s.id}`} className="grid gap-8 rounded bg-surface-2 p-6 md:grid-cols-[1.2fr_1fr] md:p-8">
+      {/* Every service's panel is in the page, the unopened ones hidden: with only the open one drawn, six of the
+          seven services' names, descriptions and prices were not in the page at all for a search engine to read. */}
+      {SERVICES.map((s, n) => (
+      <div key={s.id} role="tabpanel" id={`${base}-panel-${s.id}`} aria-labelledby={`${base}-tab-${s.id}`} hidden={n !== active} className="grid gap-8 rounded bg-surface-2 p-6 md:grid-cols-[1.2fr_1fr] md:p-8">
         <div className="flex flex-col gap-4">
           <h3 className="text-2xl">{s.name}</h3>
           <p className="text-text-2">{s.blurb}</p>
@@ -104,6 +106,7 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
           </div>
         </div>
       </div>
+      ))}
     </div>
   );
 }

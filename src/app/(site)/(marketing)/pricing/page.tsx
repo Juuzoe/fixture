@@ -4,15 +4,18 @@ import { ServiceIcon } from "@/components/service-icon";
 import { getFromPrices, getMarketSummary } from "@/features/cleaners/from-prices";
 import { BRAND } from "@/lib/brand";
 import { formatPence } from "@/lib/money";
+import { JsonLd } from "@/lib/json-ld";
 import { FEE_RULES, quoteFee, type FeeInput } from "@/lib/pricing";
+import { pageMeta } from "@/lib/seo";
 import { SERVICES } from "@/lib/services";
 import { frequencyChoice, frequencyLabel, hoursLabel, type Frequency } from "@/lib/slots";
+import { graph, offerCatalog, serviceOffers } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-  title: "How the fee is worked out",
-  description: `Every ${BRAND.name} price is the pro's own rate plus a fee from one public formula: the job, the pro and local demand, never who you are.`,
-  alternates: { canonical: "/pricing" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Prices and how the fee is worked out",
+  description: `What a cleaner, handyman or gardener costs on ${BRAND.name} today, and the public formula behind the fee: the job, the pro and local demand, never who you are.`,
+  path: "/pricing",
+});
 
 const times = (n: number) => `×${n.toFixed(2)}`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -38,11 +41,14 @@ function Rule({ n, title, children }: { n: number; title: string; children: Reac
 /** The fee formula, rendered from FEE_RULES so this page cannot drift from what the service charges. */
 export default async function PricingPage() {
   const [from, summary] = await Promise.all([getFromPrices(), getMarketSummary()]);
+  const offers = serviceOffers(from);
   const r = FEE_RULES;
   const freqs: Frequency[] = ["weekly", "fortnightly", "monthly", "once"];
 
   return (
     <main id="main" className="gutter mx-auto flex w-full max-w-4xl flex-col gap-12 py-16">
+      {/* The "Prices today" table below, for search engines: the same figures, and only for services someone can book. */}
+      {offers.length ? <JsonLd data={graph(offerCatalog(offers))} /> : null}
       <header className="flex flex-col gap-3">
         <h1 className="text-4xl">How the fee is worked out</h1>
         <p className="measure text-lg text-text-2">
@@ -153,7 +159,7 @@ export default async function PricingPage() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-2xl">Right now</h2>
+        <h2 className="text-2xl">Prices today, by service</h2>
         <p className="text-text-2">Updated every hour. “From” is the lowest all-in price someone could book today for a typical visit, with the cheapest rhythm the service allows.</p>
         <div className="overflow-x-auto rounded border border-border">
           <table className="w-full min-w-xl text-left tnum">
