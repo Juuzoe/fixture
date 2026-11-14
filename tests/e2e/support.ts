@@ -51,6 +51,21 @@ export function gbp(pence: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 }).format(pence / 100);
 }
 
+/**
+ * The admin's button for the payment round, pressed twice. The server runs one round at a time and hands a second
+ * caller the round already in flight, which may have read its lists before this test moved its visit. The round the
+ * second press gets cannot have started before the first press returned, so it has seen the move: needed now that
+ * more than one spec file runs rounds, on two workers.
+ */
+export async function runPaymentRound(admin: Page): Promise<void> {
+  for (let press = 0; press < 2; press++) {
+    await admin.goto("/admin/board");
+    await admin.getByRole("button", { name: "Run the payment round now" }).click();
+    await expect(admin).toHaveURL(/round=1/);
+    await expect(admin.getByText("Payment round done.")).toBeVisible();
+  }
+}
+
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);

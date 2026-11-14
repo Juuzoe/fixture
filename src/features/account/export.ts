@@ -1,5 +1,7 @@
 import "server-only";
 import { all, one } from "@/server/db/connection";
+import { shortName } from "@/lib/names";
+import { reviewsArePublic } from "@/server/env";
 
 type Row = Record<string, unknown>;
 
@@ -33,12 +35,38 @@ export function exportAccount(userId: string): Row | null {
   );
   const visits = all<Row>(
     `SELECT v.id, v.introduction_id, v.starts_at, v.ends_at, v.hours, v.price_pence, v.pro_share_pence, v.fee_pence, v.status, v.problem, v.captured_pence,
-            v.captured_at, v.cancelled_by, v.cancelled_late, v.cancelled_at
+            v.captured_at, v.cancelled_by, v.cancelled_late, v.cancelled_at, v.skipped_at, v.moved_from, v.no_show_reported_at, v.no_show_note,
+            v.no_show_money, v.no_show_resolved_at
        FROM visits v JOIN introductions i ON i.id = v.introduction_id
       WHERE i.household_id = ? OR v.cleaner_id = ? ORDER BY v.starts_at`,
     userId,
     userId,
   );
+  // Requests to move a visit, with the line the household wrote: both sides were shown it, in the request's email.
+  const visitMoves = all<Row>(
+    `SELECT m.visit_id, m.from_starts_at, m.to_starts_at, m.note, m.status, m.created_at, m.answered_at
+       FROM visit_moves m JOIN visits v ON v.id = m.visit_id JOIN introductions i ON i.id = v.introduction_id
+      WHERE i.household_id = ? OR v.cleaner_id = ? ORDER BY m.created_at`,
+    userId,
+    userId,
+  );
+  // A household's own reviews, whole: its words, whether Fixture hid one and the reason given.
+  const reviewsWritten = all<Row>(
+    `SELECT r.introduction_id, c.name AS pro_name, r.rating, r.body, r.created_at, r.updated_at, r.hidden, r.hidden_reason, r.hidden_at
+       FROM reviews r JOIN introductions i ON i.id = r.introduction_id JOIN users c ON c.id = i.cleaner_id
+      WHERE i.household_id = ? ORDER BY r.created_at`,
+    userId,
+  );
+  // A pro's reviews as their profile shows them: only once reviews are public, only the ones not hidden, and the
+  // household by first name and initial. A review nobody else can read yet is still the household's own words.
+  const reviewsReceived = reviewsArePublic
+    ? all<Row>(
+        `SELECT r.introduction_id, h.name AS household_name, r.rating, r.body, r.created_at, r.updated_at
+           FROM reviews r JOIN introductions i ON i.id = r.introduction_id JOIN users h ON h.id = i.household_id
+          WHERE i.cleaner_id = ? AND r.hidden = 0 ORDER BY r.created_at`,
+        userId,
+      ).map((r) => ({ ...r, household_name: shortName(String(r.household_name)) }))
+    : [];
   return {
     exported_at: new Date().toISOString(),
     about: "Everything Fixture holds about your account. Money is in pence. Times are UTC.",
@@ -48,6 +76,9 @@ export function exportAccount(userId: string): Row | null {
     sign_in_providers: all<Row>("SELECT provider, created_at FROM user_identities WHERE user_id = ?", userId),
     introductions,
     visits,
+    visit_moves: visitMoves,
+    reviews_you_wrote: reviewsWritten,
+    reviews_of_you: reviewsReceived,
     emails_sent_to_you: all<Row>("SELECT kind, subject, status, created_at, sent_at FROM email_outbox WHERE to_email = ? ORDER BY created_at", email),
     analytics_events: all<Row>("SELECT at, name, path, source, medium, campaign, device, district, service FROM events WHERE user_id = ? ORDER BY at", userId),
     waitlist: all<Row>("SELECT postcode, district, created_at FROM waitlist WHERE email = ?", email),

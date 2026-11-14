@@ -12,8 +12,10 @@ import { formatDateTime, relativeTime } from "@/lib/dates";
 import { formatPence } from "@/lib/money";
 import { frequencyLabel, hoursLabel, slotLabel } from "@/lib/slots";
 import { isLateCancellation, visitLabel } from "@/lib/visits";
-import { describeVisit, listVisitsForIntroduction, VisitList } from "@/features/visits";
+import { describeVisit, listVisitsForIntroduction, NoShowFollowUp, VisitList } from "@/features/visits";
+import { canReview, countPaidVisits, getReviewForIntroduction, ReviewPanel } from "@/features/reviews";
 import { requireUser } from "@/server/auth/session";
+import { reviewsArePublic } from "@/server/env";
 import { cardFormConfig } from "@/server/payments";
 
 export const metadata: Metadata = { title: "Introduction" };
@@ -37,8 +39,24 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
   const past = visits.filter((v) => !upcoming.includes(v)).reverse().slice(0, 6);
   const cancelled = typeof sp.cancelled === "string" ? visits.find((v) => v.id === sp.cancelled) : undefined;
   const confirmed = typeof sp.confirmed === "string" ? visits.find((v) => v.id === sp.confirmed) : undefined;
+  // The visit a skip, a move or a no-show report just changed, as this side now sees it.
+  const changed = (key: string) => {
+    const visit = typeof sp[key] === "string" ? visits.find((v) => v.id === sp[key]) : undefined;
+    return visit ? describeVisit(visit, viewer, now) : undefined;
+  };
+  const skipped = changed("skipped");
+  const moveAsked = changed("moveAsked");
+  const moveWithdrawn = changed("moveWithdrawn");
+  const moved = changed("moved");
+  const moveDeclined = changed("moveDeclined");
+  const reported = changed("reported");
+  // For a week after a household says nobody came, it sees who else is free in the slot.
+  const missed = viewer === "household" ? visits.filter((v) => v.no_show_reported_at && now.getTime() - new Date(v.no_show_reported_at).getTime() < 7 * 86_400_000).at(-1) : undefined;
   // Ending cancels every visit to come under the usual rules, so a held one under 24 hours away costs the household half.
   const lateNext = viewer === "household" ? upcoming.find((v) => v.status === "confirmed" && isLateCancellation(v.starts_at, now)) : undefined;
+  // The household is asked for a review once one of these visits is paid for; the same rule the action checks.
+  const review = getReviewForIntroduction(intro.id);
+  const mayReview = canReview({ viewerId: user.id, viewerRole: user.role, householdId: intro.household_id, paidVisits: countPaidVisits(intro.id) }).ok;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
@@ -65,12 +83,28 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {sp.ended ? <Notice tone="info" title="Ended.">The slot stops from the next visit.</Notice> : null}
         {sp.stale ? <Notice tone="info" title="Already done.">This request was already answered, so nothing changed. The status below is up to date.</Notice> : null}
         {sp.already ? <Notice tone="info" title="You had already asked.">This is the request that is still open.</Notice> : null}
+        {sp.reviewed && viewer === "household" && review ? (
+          <Notice tone="ok" title="Review saved.">
+            {review.hidden
+              ? "Fixture has hidden this review, so it stays off the profile until we have looked at it again."
+              : reviewsArePublic
+                ? `It is on ${intro.cleaner_name.split(" ")[0]}'s profile now, and counts in their score.`
+                : "We have it. Reviews are not shown on profiles yet."}
+          </Notice>
+        ) : null}
         {cancelled ? (
           <Notice tone="info" title={`Visit cancelled: ${describeVisit(cancelled, viewer, now).when}.`}>
             {describeVisit(cancelled, viewer, now).line}
           </Notice>
         ) : null}
         {confirmed ? <Notice tone="ok" title={`Confirmed: ${describeVisit(confirmed, viewer, now).when}.`}>{describeVisit(confirmed, viewer, now).line}</Notice> : null}
+        {skipped ? <Notice tone="info" title={`Skipped: ${skipped.when}.`}>{skipped.line}</Notice> : null}
+        {moveAsked ? <Notice tone="ok" title={`Move asked: ${moveAsked.when}.`}>{moveAsked.moveLine ?? moveAsked.line}</Notice> : null}
+        {moveWithdrawn ? <Notice tone="info" title="Request taken back.">The visit stays {moveWithdrawn.when}. {intro.cleaner_name.split(" ")[0]} has been told.</Notice> : null}
+        {moved ? <Notice tone="ok" title={`Moved: now ${moved.when}.`}>{moved.moveLine ?? moved.line}</Notice> : null}
+        {moveDeclined ? <Notice tone="info" title="Move declined.">The visit stays {moveDeclined.when}. {intro.household_name.split(" ")[0]} has been told.</Notice> : null}
+        {reported ? <Notice tone="info" title={`Reported: nobody came, ${reported.when}.`}>{reported.line}</Notice> : null}
+        {missed ? <NoShowFollowUp visit={missed} now={now} /> : null}
 
         <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
           <dt className="font-bold">Service</dt>
@@ -125,6 +159,9 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
             <p className="measure text-xs text-muted">
               A visit is confirmed once its price is held on the household&apos;s card, up to six days before. The hold is taken after the visit. A household cancelling under 24 hours before pays half, all of it to the pro; a pro cancelling costs the household nothing.
             </p>
+            <p className="measure text-xs text-muted">
+              With a day or more to go, a household can skip one visit at no cost, or ask to move it to another window that week, which the pro answers. If nobody comes, the household says so here, from the window opening until a day after it closes: the hold is released and nothing is charged.
+            </p>
             {upcoming.length ? <VisitList visits={upcoming} viewer={viewer} now={now} cardConfig={cardFormConfig()} /> : <p className="text-text-2">No visits planned from now.</p>}
             {past.length ? (
               <>
@@ -134,6 +171,18 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
             ) : null}
           </section>
         ) : null}
+
+        <ReviewPanel
+          viewer={viewer}
+          viewerName={user.name}
+          introductionId={intro.id}
+          proId={intro.cleaner_id}
+          proName={intro.cleaner_name}
+          householdName={intro.household_name}
+          review={review}
+          mayReview={mayReview}
+          shown={reviewsArePublic}
+        />
       </article>
 
       <aside className="flex h-fit flex-col gap-6 rounded border border-border bg-surface p-6">

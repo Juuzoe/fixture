@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { cn } from "@/lib/cn";
-import { IconAlertTriangle, IconClock, IconPlayerPause, IconX } from "./icons";
+import { IconAlertTriangle, IconCalendarTime, IconClock, IconPlayerPause, IconPlayerSkipForward, IconUserOff, IconX } from "./icons";
 import { Tick } from "./tick";
 
 export type StatusKind =
@@ -22,6 +22,10 @@ export type StatusKind =
   | "unconfirmed"
   | "paid"
   | "cancelled"
+  | "skipped"
+  | "move-asked"
+  | "moved"
+  | "no-show"
   | "payouts-on"
   | "payouts-off";
 
@@ -46,6 +50,10 @@ const MAP: Record<StatusKind, { tone: Tone; word: string; Glyph: ComponentType<{
   unconfirmed: { tone: "warn", word: "Not confirmed", Glyph: IconAlertTriangle },
   paid: { tone: "ok", word: "Paid", Glyph: Tick },
   cancelled: { tone: "muted", word: "Cancelled", Glyph: IconX },
+  skipped: { tone: "muted", word: "Skipped", Glyph: IconPlayerSkipForward },
+  "move-asked": { tone: "warn", word: "Move asked", Glyph: IconClock },
+  moved: { tone: "muted", word: "Moved", Glyph: IconCalendarTime },
+  "no-show": { tone: "danger", word: "No-show reported", Glyph: IconUserOff },
   "payouts-on": { tone: "ok", word: "Payouts on", Glyph: Tick },
   "payouts-off": { tone: "warn", word: "Payouts not set up", Glyph: IconAlertTriangle },
 };

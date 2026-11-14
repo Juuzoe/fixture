@@ -11,12 +11,14 @@ import { Status } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { decideCleaner, getCleanerProfile } from "@/features/cleaners";
 import { listForCleaner } from "@/features/introductions";
+import { GivenScore, HideReviewForm, listAllForCleaner, ReviewStatus, Score, summaryForCleaner } from "@/features/reviews";
 import { formatDate, formatDateTime, relativeTime } from "@/lib/dates";
 import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
 import { sortDistricts } from "@/lib/postcode";
 import { DAYS, slotShort, WINDOWS } from "@/lib/slots";
 import { requireAdmin } from "@/server/auth/session";
+import { reviewsArePublic } from "@/server/env";
 
 export const metadata: Metadata = { title: "Vet a pro" };
 
@@ -27,6 +29,8 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
   if (!c) notFound();
   const sp = await searchParams;
   const intros = listForCleaner(id);
+  const reviews = listAllForCleaner(id);
+  const score = summaryForCleaner(id);
   const docsHeld = c.dbs_status === "held" && c.insurance_status === "held";
 
   return (
@@ -50,6 +54,8 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
 
         {sp.decided ? <Notice tone="ok" title={`Marked ${sp.decided}.`}>{sp.decided === "approved" ? "Households in their districts can see them now." : "Households cannot see them until this changes."}</Notice> : null}
         {sp.blocked ? <Notice tone="danger" title="Not approved: documents missing.">Approval needs both a Basic DBS and liability insurance marked as held, after you have seen the originals.</Notice> : null}
+        {sp.review === "hidden" ? <Notice tone="ok" title="Review hidden.">It is off the profile and the tile, and out of the score. The household still sees it on their introduction, marked hidden.</Notice> : null}
+        {sp.review === "shown" ? <Notice tone="ok" title="Review shown again.">It counts in the score again.</Notice> : null}
 
         <dl className="grid gap-x-8 gap-y-2 sm:grid-cols-[auto_1fr]">
           <dt className="font-bold">Email</dt>
@@ -115,6 +121,51 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
               ))}
             </TBody>
           </Table>
+        </section>
+
+        <section id="reviews" className="flex scroll-mt-24 flex-col gap-3">
+          <h2 className="text-xl">Reviews</h2>
+          <p className="measure text-text-2">
+            {score ? (
+              <>
+                <Score summary={score} />.{" "}
+              </>
+            ) : reviews.length ? (
+              "Every review is hidden, so there is no score. "
+            ) : null}
+            {reviewsArePublic ? "Households see the score on the tile and the reviews on the profile." : "Reviews are kept but not shown to households yet: REVIEWS_PUBLIC is off."}
+          </p>
+          <p className="measure text-xs text-muted">
+            Hide a review that is abusive, gives away someone&apos;s address or phone number, or is not about a visit. A low score is not a reason: leaving out honest bad reviews is what the advertising code forbids.
+          </p>
+          {reviews.length ? (
+            <ul className="flex flex-col divide-y divide-border rounded border border-border">
+              {reviews.map((r) => (
+                <li key={r.id} data-review-id={r.id} className="flex flex-col gap-3 px-4 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <span className="flex flex-wrap items-center gap-3">
+                      <GivenScore rating={r.rating} />
+                      <ReviewStatus hidden={Boolean(r.hidden)} shown={reviewsArePublic} />
+                    </span>
+                    <span className="text-xs text-text-2">
+                      <Link href={`/admin/clients/${r.household_id}`}>{r.household_name}</Link>, <span title={formatDateTime(r.created_at)}>{formatDate(r.created_at)}</span>
+                      {r.updated_at !== r.created_at ? <span title={formatDateTime(r.updated_at)}>, changed {relativeTime(r.updated_at)}</span> : null}
+                    </span>
+                  </div>
+                  {r.body ? <p className="measure whitespace-pre-line">{r.body}</p> : <p className="text-text-2">A score with no words.</p>}
+                  {r.hidden ? (
+                    <p className="text-text-2">
+                      Hidden {r.hidden_at ? relativeTime(r.hidden_at) : ""}: {r.hidden_reason}
+                      {r.hidden_at && r.updated_at > r.hidden_at ? " The household has changed it since; read it again." : ""}
+                    </p>
+                  ) : null}
+                  <HideReviewForm reviewId={r.id} hidden={Boolean(r.hidden)} reviewer={r.household_name} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-text-2">None yet. A household can leave one once a visit with {c.name.split(" ")[0]} is paid for.</p>
+          )}
         </section>
       </article>
 

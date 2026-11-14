@@ -15,7 +15,7 @@ export function DataPanel() {
           Your data
         </h2>
         <p className="measure text-text-2">
-          Download everything we hold about your account as one file: your details, every request and visit, and a list of the emails we sent you. It opens in any text editor.
+          Download everything we hold about your account as one file: your details, every request and visit, any review you wrote, and a list of the emails we sent you. It opens in any text editor.
         </p>
       </div>
       <div>

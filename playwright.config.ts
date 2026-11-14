@@ -15,6 +15,11 @@ export default defineConfig({
   // that alone can pass the default five seconds. Warm, every step answers in well under one.
   expect: { timeout: 15_000 },
   retries: 0,
+  // The dev server renders on one thread. Left to itself Playwright takes a worker per two cores (eight on the machine
+  // this was found on), every file's first test signs up or signs in in the same second, and each then waits behind
+  // the others' page renders for longer than the 15 seconds above: with nine spec files the first wave failed every
+  // time, and the same suite passed on four. E2E_WORKERS overrides it.
+  workers: Number(process.env.E2E_WORKERS) || 4,
   use: {
     baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`,
     trace: "retain-on-failure",
@@ -44,6 +49,9 @@ export default defineConfig({
           ADMIN_EMAILS: Object.values(ADMIN_ADDRESSES).join(","),
           STRIPE_SECRET_KEY: "",
           STRIPE_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
+          // Reviews are shown to the public only with this on (src/server/env.ts); tests/e2e/reviews.spec.ts checks
+          // that they show. A warm server given with E2E_BASE_URL needs it in .env.local for the run.
+          REVIEWS_PUBLIC: "1",
         },
       },
 });
