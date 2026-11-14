@@ -108,6 +108,8 @@
     line-height: var(--lh-tight);
     letter-spacing: var(--ls-display);
     text-wrap: balance;
+    /* A name is one long word to a browser: without this a long surname ran off a phone's screen. */
+    overflow-wrap: break-word;
   }
   h4, h5, h6 {
     font-weight: 700;
@@ -141,6 +143,10 @@
     scroll-margin-block-start: var(--sp-9);
     /* A bar fixed to the bottom of a phone (the booking bar, the cookie choice) must not sit on top of what has focus. */
     scroll-margin-block-end: var(--sp-9);
+  }
+  /* On a phone the cookie choice is about twice that tall until it is answered. */
+  @media (width < 48rem) {
+    :focus-visible { scroll-margin-block-end: calc(var(--sp-9) * 2); }
   }
   a, button, label, input, select, textarea, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   main [id] { scroll-margin-block-start: var(--sp-9); }

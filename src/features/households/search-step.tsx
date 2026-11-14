@@ -44,7 +44,7 @@ export function SearchStep({
         </>
       ) : (
         <Field label="Your postcode" hint="Pros are matched by district, the first half of it." error={errors.postcode}>
-          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" placeholder="B15 2TT" defaultValue={postcode} required />}
+          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="w-40 font-mono uppercase" placeholder="B15 2TT" defaultValue={postcode} required />}
         </Field>
       )}
       <div className="flex flex-col gap-2">

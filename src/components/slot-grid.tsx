@@ -2,7 +2,11 @@ import { cn } from "@/lib/cn";
 import { DAYS, WINDOWS, slotKey, type Slot } from "@/lib/slots";
 import { Tick } from "./tick";
 
-/** Seven days by three windows. Each cell is a real checkbox named "slots" with value "2am", so a plain form submit carries it. */
+/**
+ * Seven days by three windows. Each cell is a real checkbox named "slots" with value "2am", so a plain form submit carries it.
+ * On a phone each window's name sits on its own line above its seven cells: beside them it took 74px and left cells
+ * about 30px wide. Same table and same inputs; every checkbox carries its own day and window in its label.
+ */
 export function SlotGrid({
   name = "slots",
   selected,
@@ -28,14 +32,14 @@ export function SlotGrid({
       <legend className="font-bold">{legend}</legend>
       {hint ? <p className="text-xs text-muted">{hint}</p> : null}
       <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-1 text-xs">
-          <thead>
-            <tr>
+        <table className="w-full border-separate border-spacing-1 text-xs max-sm:block">
+          <thead className="max-sm:block">
+            <tr className="max-sm:grid max-sm:grid-cols-7 max-sm:gap-1">
               <th scope="col" className="sr-only">
                 Window
               </th>
               {DAYS.map((d) => (
-                <th key={d.n} scope="col" className="w-1/8 pb-1 text-center font-bold text-text-2">
+                <th key={d.n} scope="col" className="w-1/8 pb-1 text-center font-bold text-text-2 max-sm:w-auto">
                   <abbr title={d.long} className="no-underline">
                     {d.short}
                   </abbr>
@@ -43,12 +47,12 @@ export function SlotGrid({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:flex max-sm:flex-col max-sm:gap-2">
             {WINDOWS.map((w) => (
-              <tr key={w.id}>
-                <th scope="row" className="whitespace-nowrap pr-2 text-left font-bold">
+              <tr key={w.id} className="max-sm:grid max-sm:grid-cols-7 max-sm:gap-1">
+                <th scope="row" className="whitespace-nowrap pr-2 text-left font-bold max-sm:col-span-7 max-sm:flex max-sm:items-baseline max-sm:gap-2 max-sm:pr-0 max-sm:pt-1">
                   {w.label}
-                  <span className="block font-normal text-muted">{w.clock}</span>
+                  <span className="block font-normal text-muted max-sm:inline">{w.clock}</span>
                 </th>
                 {DAYS.map((d) => {
                   const s: Slot = { day: d.n, window: w.id };
@@ -59,7 +63,7 @@ export function SlotGrid({
                       <label
                         className={cn(
                           "flex cursor-pointer items-center justify-center rounded border border-border-control bg-surface transition-[background-color,border-color] dur-fast",
-                          compact ? "h-9" : "h-11",
+                          compact ? "h-11 lg:h-9" : "h-11",
                           "hover:bg-surface-2 has-checked:border-2 has-checked:border-text has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2",
                           disabled && "cursor-not-allowed border-dashed bg-bg opacity-50 hover:bg-bg",
                         )}

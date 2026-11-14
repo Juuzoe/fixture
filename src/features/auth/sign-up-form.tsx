@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { useFocusFirstError } from "@/components/use-focus-first-error";
 import { InlineError } from "@/components/feedback";
@@ -29,11 +29,12 @@ export function SignUpForm({
   slots?: string;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
-  useFocusFirstError(state.fieldErrors);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(state.fieldErrors, formRef, state.error);
   const [role, setRole] = useState<"household" | "cleaner">((state.values?.role as "household" | "cleaner") || initialRole || "household");
   const v = state.values ?? {};
   return (
-    <form action={action} className="flex flex-col gap-6" noValidate>
+    <form ref={formRef} action={action} className="flex flex-col gap-6" noValidate>
       {service ? <input type="hidden" name="service" value={service} /> : null}
       {next ? <input type="hidden" name="next" value={next} /> : null}
       {slots ? <input type="hidden" name="slots" value={slots} /> : null}
@@ -62,7 +63,7 @@ export function SignUpForm({
       </Field>
       {role === "household" ? (
         <Field label="Postcode" hint="We only show pros who cover your district." error={state.fieldErrors?.postcode}>
-          {(aria) => <Input {...aria} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" placeholder="B15 2TT" required defaultValue={v.postcode ?? initialPostcode ?? ""} />}
+          {(aria) => <Input {...aria} name="postcode" autoComplete="postal-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="w-40 font-mono uppercase" placeholder="B15 2TT" required defaultValue={v.postcode ?? initialPostcode ?? ""} />}
         </Field>
       ) : null}
       <Field label="Password" hint="8 characters minimum." error={state.fieldErrors?.password}>

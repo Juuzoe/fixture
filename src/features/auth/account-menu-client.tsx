@@ -74,7 +74,7 @@ export function AccountMenuClient({
         {groups.map((links, i) => (
           <nav key={i} aria-label={i === 0 ? "Your account" : undefined} className="flex flex-col border-t border-border py-1">
             {links.map((l) => (
-              <Link key={l.href + l.label} href={l.href} className="flex flex-col rounded px-3 py-2 text-text no-underline hover:bg-surface-2 hover:no-underline">
+              <Link key={l.href + l.label} href={l.href} className="flex min-h-11 flex-col justify-center rounded px-3 py-2 text-text no-underline hover:bg-surface-2 hover:no-underline">
                 <span>{l.label}</span>
                 {l.hint ? <span className="text-xs text-muted">{l.hint}</span> : null}
               </Link>
@@ -82,11 +82,11 @@ export function AccountMenuClient({
           </nav>
         ))}
         <div className="flex flex-col border-t border-border pt-1">
-          <button type="button" onClick={openCookieChoice} className="rounded px-3 py-2 text-left text-text hover:bg-surface-2">
+          <button type="button" onClick={openCookieChoice} className="min-h-11 rounded px-3 py-2 text-left text-text hover:bg-surface-2">
             Cookie settings
           </button>
           <form action={signOut}>
-            <button type="submit" className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-text hover:bg-surface-2">
+            <button type="submit" className="flex min-h-11 w-full items-center gap-2 rounded px-3 py-2 text-left text-text hover:bg-surface-2">
               <IconLogout size={16} aria-hidden /> Sign out
             </button>
           </form>

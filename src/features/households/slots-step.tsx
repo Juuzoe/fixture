@@ -23,7 +23,7 @@ export function SlotsStep({ serviceId, pros, district, saved = [] }: { serviceId
       <input type="hidden" name="service" value={serviceId} />
       {district ? null : (
         <Field label="Your postcode" hint="Pros are matched by district, the first half of it." error={state.fieldErrors?.postcode}>
-          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-40 font-mono uppercase" placeholder="B15 2TT" defaultValue={state.values?.postcode ?? ""} required />}
+          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="w-40 font-mono uppercase" placeholder="B15 2TT" defaultValue={state.values?.postcode ?? ""} required />}
         </Field>
       )}
       <div className="flex flex-col gap-2">

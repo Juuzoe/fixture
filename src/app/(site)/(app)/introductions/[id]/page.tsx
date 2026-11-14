@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { serviceById } from "@/lib/services";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button } from "@/components/button";
+import { SubmitButton } from "@/components/button";
 import { Notice } from "@/components/feedback";
 import { PriceSplit } from "@/components/price";
 import { lockedQuote } from "@/lib/pricing";
@@ -31,6 +31,7 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
   const sp = await searchParams;
   const isCleaner = user.role === "cleaner";
   const other = isCleaner ? intro.household_name : intro.cleaner_name;
+  const otherPhone = isCleaner ? intro.household_phone : intro.cleaner_phone;
   const slot = slotLabel({ day: intro.day, window: intro.window });
   const now = new Date();
   const viewer = user.role === "admin" ? "admin" : isCleaner ? "pro" : "household";
@@ -119,19 +120,19 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
           {intro.household_note ? (
             <>
               <dt className="font-bold">From {intro.household_name.split(" ")[0]}</dt>
-              <dd className="whitespace-pre-line">{intro.household_note}</dd>
+              <dd className="whitespace-pre-line wrap-anywhere">{intro.household_note}</dd>
             </>
           ) : null}
           {intro.cleaner_note ? (
             <>
               <dt className="font-bold">From {intro.cleaner_name.split(" ")[0]}</dt>
-              <dd className="whitespace-pre-line">{intro.cleaner_note}</dd>
+              <dd className="whitespace-pre-line wrap-anywhere">{intro.cleaner_note}</dd>
             </>
           ) : null}
           {intro.status === "accepted" && isCleaner && intro.household_notes ? (
             <>
               <dt className="font-bold">About the home</dt>
-              <dd className="whitespace-pre-line">{intro.household_notes}</dd>
+              <dd className="whitespace-pre-line wrap-anywhere">{intro.household_notes}</dd>
             </>
           ) : null}
         </dl>
@@ -140,7 +141,15 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
           <section className="rounded border border-ok/30 bg-ok-tint p-4">
             <h2 className="text-lg">Get in touch</h2>
             <p className="text-text-2">
-              {other}: <strong className="font-mono text-text">{(isCleaner ? intro.household_phone : intro.cleaner_phone) || "no number given, Fixture will pass a message"}</strong>
+              {other}:{" "}
+              {otherPhone ? (
+                // A link, so a phone rings it on a tap.
+                <a href={`tel:${otherPhone.replace(/[^\d+]/g, "")}`} className="font-mono font-bold">
+                  {otherPhone}
+                </a>
+              ) : (
+                <strong className="text-text">no number given, Fixture will pass a message</strong>
+              )}
             </p>
             <p className="pt-2 text-xs text-muted">Agree the exact time inside the window between you. Each visit is held on the household&apos;s card up to six days before and charged after it.</p>
           </section>
@@ -198,9 +207,7 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {!isCleaner && intro.status === "requested" ? (
           <form action={withdrawIntroduction} className="flex flex-col gap-2">
             <input type="hidden" name="id" value={intro.id} />
-            <Button type="submit" variant="secondary">
-              Withdraw this request
-            </Button>
+            <SubmitButton variant="secondary">Withdraw this request</SubmitButton>
             <p className="text-xs text-muted">{intro.cleaner_name.split(" ")[0]} has not answered yet. Withdrawing tells them it is no longer needed.</p>
           </form>
         ) : null}
