@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { LinkButton } from "@/components/button";
 import { ServiceIcon } from "@/components/service-icon";
@@ -70,8 +71,9 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
               </li>
             ))}
           </ul>
-          <div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <LinkButton href={`/find?service=${s.id}`}>See {s.pros} near you</LinkButton>
+            <Link href={`/services/${s.id}`}>About {s.name.toLowerCase()}</Link>
           </div>
         </div>
         <div className="flex flex-col gap-4">

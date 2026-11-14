@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pageMeta, longDateOf, HOME_TITLE, HOME_DESCRIPTION } from "./seo.ts";
-import { breadcrumbs, graph, guide, offerCatalog, organization, serviceOffers, website, ORGANIZATION_ID } from "./structured-data.ts";
+import { SERVICES } from "./services.ts";
+import { breadcrumbs, graph, guide, offerCatalog, organization, serviceNode, serviceOffers, website, ORGANIZATION_ID } from "./structured-data.ts";
 
 // What the public pages tell a search engine about Fixture. The rule these hold: nothing is stated that a page does not show.
 
@@ -28,6 +29,18 @@ test("a service has an offer only when somebody could book it today, at the pric
   assert.deepEqual(serviceOffers({}), []);
   assert.equal((organization([]) as { makesOffer?: unknown }).makesOffer, undefined);
   assert.equal((offerCatalog(offers) as { itemListElement: unknown[] }).itemListElement.length, 2);
+});
+
+test("a service's own page names the service and where, with a price only when one can be booked", () => {
+  const handyman = SERVICES.find((s) => s.id === "handyman")!;
+  const priced = serviceNode(handyman, { pricePerHourPence: 2450 }) as { name: string; url: string; broker: { "@id": string }; areaServed: unknown[]; offers?: { priceSpecification: { minPrice: string } } };
+  assert.equal(priced.name, "Handyman jobs");
+  assert.ok(priced.url.endsWith("/services/handyman"));
+  assert.equal(priced.broker["@id"], ORGANIZATION_ID);
+  assert.ok(priced.areaServed.length > 3);
+  assert.equal(priced.offers?.priceSpecification.minPrice, "24.50");
+  assert.equal((serviceNode(handyman) as { offers?: unknown }).offers, undefined);
+  assert.ok(!JSON.stringify(priced).includes('"provider"'));
 });
 
 test("a guide names its dates and its place in the site, and a picture only when it has one", () => {
