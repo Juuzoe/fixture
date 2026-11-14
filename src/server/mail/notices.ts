@@ -136,13 +136,14 @@ export function visitCancelledEmail(v: VisitFacts, by: Canceller, to: "household
 }
 
 /** To the pro, when the household skips one visit in good time. The arrangement carries on. */
-export function visitSkippedEmail(v: VisitFacts): Email {
+export function visitSkippedEmail(v: VisitFacts, covering = false): Email {
   return email(`Visit skipped: ${v.when}`, [
     `Hello ${first(v.proName)},`,
     "",
     `${first(v.householdName)} has skipped the visit for ${v.when}, more than 24 hours before it. Do not go; nothing is paid for it.`,
-    "Only this visit is off. The ones after it carry on as planned:",
-    link(`/introductions/${v.introductionId}`),
+    // A pro covering one visit has no later ones with this household, and cannot open the arrangement's page.
+    covering ? "Your other visits are on your home page:" : "Only this visit is off. The ones after it carry on as planned:",
+    link(covering ? "/home" : `/introductions/${v.introductionId}`),
   ]);
 }
 
@@ -209,7 +210,7 @@ export type NoShowFacts = {
 };
 
 /** To the pro, when a household says nobody came. It is the household's account, and the pro is asked for theirs. */
-export function noShowProEmail(v: VisitFacts, n: NoShowFacts): Email {
+export function noShowProEmail(v: VisitFacts, n: NoShowFacts, covering = false): Email {
   return email(`Reported as missed: ${v.when}`, [
     `Hello ${first(v.proName)},`,
     "",
@@ -221,7 +222,8 @@ export function noShowProEmail(v: VisitFacts, n: NoShowFacts): Email {
     n.note ? `They wrote: "${oneLine(n.note)}"` : null,
     "",
     `If you did go, or something stopped you, tell Fixture today: ${BRAND.supportEmail}`,
-    link(`/introductions/${v.introductionId}`),
+    // The arrangement's page opens only for its own pro; one who covered the visit sees it on their home page.
+    link(covering ? "/home" : `/introductions/${v.introductionId}`),
   ]);
 }
 

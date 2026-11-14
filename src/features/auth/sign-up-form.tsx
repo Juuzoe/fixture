@@ -87,7 +87,7 @@ export function SignUpForm({
         <Link href={signInHref}>I already have one</Link>
       </div>
       <p className="text-xs text-muted">
-        By creating an account you agree to the <Link href="/terms">terms</Link> and the <Link href="/privacy">privacy notice</Link>.
+        By creating an account you confirm you are 18 or over, and agree to the <Link href="/terms">terms</Link> and the <Link href="/privacy">privacy notice</Link>.
       </p>
     </form>
   );

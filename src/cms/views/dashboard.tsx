@@ -4,7 +4,10 @@ import type { AdminViewServerProps } from "payload";
 import { headline, money } from "@/features/admin/dashboard";
 import { sources, visits } from "@/features/analytics/reports";
 import { listNeedingFixture } from "@/features/visits/queries";
+import { readSetupFacts } from "@/features/admin/health";
 import { formatPence } from "@/lib/money";
+import { setupChecks, setupLeft } from "@/lib/setup-checks";
+import { countServerErrorsToday } from "@/server/errors";
 import { countUnsent } from "@/server/mail/outbox";
 
 function Card({ n, label, href, alert }: { n: number | string; label: string; href: string; alert?: boolean }) {
@@ -31,6 +34,8 @@ export async function Dashboard({ initPageResult }: AdminViewServerProps) {
   const needing = listNeedingFixture(new Date()).length;
   const unsent = countUnsent();
   const emails = unsent.pending + unsent.failed;
+  const errors = countServerErrorsToday();
+  const setup = setupLeft(setupChecks(readSetupFacts()));
   const [published, drafts] = await Promise.all([
     req.payload.count({ collection: "posts", where: { _status: { equals: "published" } }, req }),
     req.payload.count({ collection: "posts", where: { _status: { equals: "draft" } }, req }),
@@ -52,6 +57,8 @@ export async function Dashboard({ initPageResult }: AdminViewServerProps) {
             <Card n={h.waitingOver48h} label="Requests unanswered for two days" href="/admin/board" alert={h.waitingOver48h > 0} />
             <Card n={needing} label="Visits with a payment or cover problem" href="/admin/board" alert={needing > 0} />
             <Card n={emails} label={unsent.failed ? `Emails not sent, ${unsent.failed} failed` : "Emails waiting to send"} href="/admin/emails" alert={emails > 0} />
+            <Card n={errors} label="Kinds of server error in the last day" href="/admin/health" alert={errors > 0} />
+            <Card n={setup} label="Set-up steps left on this server" href="/admin/health" alert={setup > 0} />
           </div>
         </section>
 

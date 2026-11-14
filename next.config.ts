@@ -24,6 +24,16 @@ const CSP = [
   "object-src 'none'",
 ].join("; ");
 
+/**
+ * Which addresses carry noindex. Closed, which is the default, every one of them. With SEARCH_INDEXING=1
+ * (src/server/env.ts), only the signed-in areas, the endpoints, the steps of signing in and the pages that list named
+ * people. The same list as CLOSED_PATHS in src/lib/indexing.ts, and a test there holds the two together: this file
+ * cannot import from src on every Node version.
+ */
+const CLOSED_PATHS = ["/admin", "/api", "/home", "/account", "/introductions", "/find", "/pros", "/sign-out", "/reset-password", "/verify-email"];
+const indexingOn = process.env.SEARCH_INDEXING === "1";
+const NOINDEX = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
@@ -44,8 +54,7 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
-          // The demo is not for search engines yet; remove this and the robots settings in layout.tsx and robots.ts to launch.
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          ...(indexingOn ? [] : [NOINDEX]),
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -56,6 +65,8 @@ const nextConfig: NextConfig = {
           ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
         ],
       },
+      // Open to search engines: the closed areas still say no, on the page and on everything under it.
+      ...(indexingOn ? CLOSED_PATHS.map((p) => ({ source: `${p}/:path*`, headers: [NOINDEX] })) : []),
     ];
   },
   partialPrefetching: true,

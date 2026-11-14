@@ -41,7 +41,7 @@ export function Field({ label, hint, error, optional, className, children }: Fie
 }
 
 export const inputClass =
-  "control-h w-full rounded border border-border-strong bg-surface px-3 text-text transition-[border-color,box-shadow] dur-fast ease-out hover:border-text-2 aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted";
+  "control-h w-full rounded border border-border-control bg-surface px-3 text-text transition-[border-color,box-shadow] dur-fast ease-out hover:border-text-2 aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted";
 
 export function Input({ className, type, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   const emailHints = type === "email" ? { spellCheck: false, autoCapitalize: "none", autoCorrect: "off" } : {};
@@ -91,7 +91,7 @@ export function ChoiceTile({
   return (
     <label
       className={cn(
-        "group relative flex cursor-pointer flex-col justify-center rounded border border-border-strong bg-surface px-3 py-2 transition-[border-color,background-color] dur-fast ease-out",
+        "group relative flex cursor-pointer flex-col justify-center rounded border border-border-control bg-surface px-3 py-2 transition-[border-color,background-color] dur-fast ease-out",
         "hover:bg-surface-2 has-checked:border-text has-checked:border-2 has-checked:bg-accent-tint has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2",
         disabled && "cursor-not-allowed opacity-60",
         className,
@@ -115,9 +115,10 @@ export function ChoiceTile({
 
 export function Legend({ children, hint }: { children: ReactNode; hint?: string }) {
   return (
-    <div className="flex flex-col gap-1">
+    // A legend names its group only as the fieldset's own first child, so nothing wraps it.
+    <>
       <legend className="font-bold">{children}</legend>
       {hint ? <p className="text-xs text-muted">{hint}</p> : null}
-    </div>
+    </>
   );
 }

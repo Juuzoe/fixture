@@ -83,12 +83,17 @@ export function emailVisitCancelled(v: Visit): Promise<void> {
   });
 }
 
+/** A visit done by a pro other than the arrangement's own: they cannot open the arrangement's page, and have no later visits in it. */
+function isCover(v: Visit): boolean {
+  return v.cleaner_id !== v.intro_cleaner_id;
+}
+
 /** The pro hears that one visit is off, and that the rest carry on. */
 export function emailVisitSkipped(v: Visit): Promise<void> {
   return quietly("skip notice", async () => {
     if (!v.skipped_at) return;
     const to = emailOf(v.cleaner_id);
-    if (to) await sendEmail(to, visitSkippedEmail(facts(v)), "visit-skipped", v.id);
+    if (to) await sendEmail(to, visitSkippedEmail(facts(v), isCover(v)), "visit-skipped", v.id);
   });
 }
 
@@ -126,7 +131,7 @@ export function emailNoShow(v: Visit): Promise<void> {
     if (!v.no_show_reported_at || !v.no_show_money) return;
     const n = { money: v.no_show_money, note: v.no_show_note };
     const pro = emailOf(v.cleaner_id);
-    if (pro) await sendEmail(pro, noShowProEmail(facts(v), n), "no-show-reported", `${v.id}:pro`);
+    if (pro) await sendEmail(pro, noShowProEmail(facts(v), n, isCover(v)), "no-show-reported", `${v.id}:pro`);
     await sendEmail(BRAND.supportEmail, noShowAdminEmail(facts(v), { ...n, visitId: v.id, paymentIntentId: v.payment_intent_id }), "no-show-reported", `${v.id}:admin`);
   });
 }

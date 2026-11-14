@@ -14,7 +14,7 @@ export function SkipVisitButton({ visitId, when, consequence }: { visitId: strin
   const [state, action, pending] = useActionState<VisitActionState, FormData>(skipVisitAction, {});
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" className="max-md:min-h-11" aria-label={`Skip this visit, ${when}`} onClick={() => setOpen(true)}>
         Skip this visit
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={`Skip ${when}?`}>
@@ -42,7 +42,7 @@ export function MoveVisitButton({ visitId, when, proName, proPhone, choices }: {
   const [state, action, pending] = useActionState<VisitActionState, FormData>(askMoveAction, {});
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" className="max-md:min-h-11" aria-label={`Move, ${when}`} onClick={() => setOpen(true)}>
         Move
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={`Move ${when}?`}>
@@ -97,7 +97,7 @@ export function WithdrawMoveButton({ visitId }: { visitId: string }) {
   return (
     <form action={action} className="flex flex-col items-start gap-1">
       <input type="hidden" name="visitId" value={visitId} />
-      <Button type="submit" variant="outline" size="sm" loading={pending}>
+      <Button type="submit" variant="outline" size="sm" className="max-md:min-h-11" loading={pending}>
         Take back the request
       </Button>
       {state.error ? (
@@ -110,16 +110,18 @@ export function WithdrawMoveButton({ visitId }: { visitId: string }) {
 }
 
 /** The pro's yes or no to a move. The row above says where to, by when, and that the pay is the same. */
-export function AnswerMoveButtons({ visitId, to }: { visitId: string; to: string }) {
+export function AnswerMoveButtons({ visitId, moveId, to }: { visitId: string; moveId: string; to: string }) {
   const [state, action, pending] = useActionState<VisitActionState, FormData>(answerMoveAction, {});
   return (
     <form action={action} className="flex flex-col items-start gap-1">
       <input type="hidden" name="visitId" value={visitId} />
+      {/* The request these buttons were drawn for: a yes must not land on one the household asked for afterwards. */}
+      <input type="hidden" name="moveId" value={moveId} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="decision" value="accept" size="sm" loading={pending} aria-label={`Accept the move to ${to}`}>
+        <Button type="submit" name="decision" value="accept" size="sm" className="max-md:min-h-11" loading={pending} aria-label={`Accept the move to ${to}`}>
           Accept the move
         </Button>
-        <Button type="submit" name="decision" value="decline" size="sm" variant="secondary" loading={pending} aria-label={`Decline the move to ${to}`}>
+        <Button type="submit" name="decision" value="decline" size="sm" variant="secondary" className="max-md:min-h-11" loading={pending} aria-label={`Decline the move to ${to}`}>
           Decline
         </Button>
       </div>
@@ -138,7 +140,7 @@ export function ReportNoShowButton({ visitId, when, consequence }: { visitId: st
   const [state, action, pending] = useActionState<VisitActionState, FormData>(reportNoShowAction, {});
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" className="max-md:min-h-11" aria-label={`Nobody came, ${when}`} onClick={() => setOpen(true)}>
         Nobody came
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={`Nobody came on ${when}?`}>

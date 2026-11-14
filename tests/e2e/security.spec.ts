@@ -9,7 +9,7 @@ import { signIn } from "./support";
 // An address of its own, so these sign-ins count against nothing else in the run.
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.252.${Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}` } });
 
-const ADMIN_PAGES = ["/admin/clients", "/admin/pros", "/admin/emails", "/admin/introductions", "/admin/board", "/admin/dashboard"];
+const ADMIN_PAGES = ["/admin/clients", "/admin/pros", "/admin/emails", "/admin/introductions", "/admin/board", "/admin/dashboard", "/admin/health"];
 
 test("a household asking for an admin page gets none of its data, in the page or in the data behind it", async ({ page }) => {
   await signIn(page, "priya@fixture.local", "fixture-household-2026");

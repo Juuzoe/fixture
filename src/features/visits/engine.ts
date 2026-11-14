@@ -16,14 +16,19 @@ import {
   shouldRetryHold,
   visitLabel,
   visitTimes,
+  VISIT_RULES,
   type Canceller,
 } from "@/lib/visits";
 import { BRAND } from "@/lib/brand";
+import { formatPence } from "@/lib/money";
+import { transaction } from "@/server/db/connection";
+import { recordServerError } from "@/server/errors";
 import { payments } from "@/server/payments";
 import type { HoldState } from "@/features/payments/gateway";
 import { findHouseholdByCustomer, findProByAccount, getHouseholdBilling, getProPayouts, saveHouseholdCard, setProPayouts } from "@/features/payments/queries";
 import {
   clearHold,
+  countMovesFor,
   findVisitByIntent,
   getMove,
   getVisit,
@@ -199,13 +204,14 @@ export type CancelOutcome = { ok: true; visit: Visit } | { ok: false; error: str
  * the pro; otherwise the hold is released and nobody is charged. A pro cancelling leaves the visit for cover.
  * The other side is emailed, unless the whole arrangement is ending and gets one email of its own.
  */
-export async function cancelVisit(visitId: string, by: Canceller, now: Date = new Date(), notify = true): Promise<CancelOutcome> {
-  const outcome = await cancelLocked(visitId, by, now);
+export async function cancelVisit(visitId: string, by: Canceller, now: Date = new Date(), notify = true, agreedPence?: number): Promise<CancelOutcome> {
+  const outcome = await cancelLocked(visitId, by, now, agreedPence);
   if (outcome.ok && notify) await emailVisitCancelled(outcome.visit);
   return outcome;
 }
 
-async function cancelLocked(visitId: string, by: Canceller, now: Date): Promise<CancelOutcome> {
+/** `agreedPence` is what the confirm the household pressed said cancelling costs; unset when nobody was shown a price. */
+async function cancelLocked(visitId: string, by: Canceller, now: Date, agreedPence?: number): Promise<CancelOutcome> {
   return withVisit(visitId, async () => {
     const v = getVisit(visitId);
     if (!v) return { ok: false, error: "That visit does not exist." };
@@ -213,6 +219,11 @@ async function cancelLocked(visitId: string, by: Canceller, now: Date): Promise<
     if (new Date(v.starts_at).getTime() <= now.getTime()) return { ok: false, error: "That visit's window has opened, so it can no longer be cancelled here. Call Fixture." };
     const held = v.status === "confirmed" && Boolean(v.payment_intent_id);
     const charge = cancellationCharge(by, v.price_pence, v.starts_at, now, held);
+    // The page may be older than the hold: a card saved in another tab places one, and the confirm still says nothing
+    // is charged. More than was agreed to is never taken; less is fine.
+    if (agreedPence !== undefined && charge.capturePence > agreedPence) {
+      return { ok: false, error: `Cancelling this visit now costs ${formatPence(charge.capturePence)}, which is not what this page said when it was opened. Reload the page to see the price before you cancel.` };
+    }
     const pay = await payments();
     let captured = { capturedPence: 0, feePence: 0 };
     if (v.payment_intent_id && charge.capturePence > 0) {
@@ -310,6 +321,10 @@ export async function askMove(visitId: string, householdId: string, toStartsAt: 
     if (v.cover_for) return { ok: false, error: "A visit someone is covering is arranged by Fixture. Call us to move it." };
     if (!canChangeFreely(v.starts_at, now)) return { ok: false, error: LATE };
     if (v.move_id) return { ok: false, error: "You have already asked to move this visit. Take that request back first." };
+    // Every ask emails the pro. Asking and taking back in a loop would fill their inbox, so one visit gets a few asks.
+    if (countMovesFor(v.id) >= VISIT_RULES.maxMoveRequests) {
+      return { ok: false, error: `You have asked to move this visit ${VISIT_RULES.maxMoveRequests} times. Ring ${v.cleaner_name.split(" ")[0]} to agree a time instead.` };
+    }
     const to = moveOptionsFor(v, now).find((o) => o.startsAt === toStartsAt);
     if (!to) return { ok: false, error: "That window is no longer free. Pick another." };
     const id = insertMove({ visitId: v.id, fromStartsAt: v.starts_at, toStartsAt: to.startsAt, toEndsAt: to.endsAt, toWindow: to.window, note, at: now });
@@ -353,8 +368,13 @@ export async function answerMove(moveId: string, proId: string, accept: boolean,
     if (moveNowClashes(v, { startsAt: move.to_starts_at, endsAt: move.to_ends_at, window: move.to_window })) {
       return refuse("You now have another visit in that window. Decline this move, or free the window first.");
     }
-    if (!moveVisitTo(v.id, move.to_starts_at, move.to_ends_at, move.to_window)) return refuse("The visit could not be moved there. Decline, and ask the household to pick another window.");
-    setMoveStatus(move.id, "accepted", now);
+    // Together or not at all: a visit moved with its request still open would be offered for an answer a second time.
+    const placed = transaction(() => {
+      if (!moveVisitTo(v.id, move.to_starts_at, move.to_ends_at, move.to_window)) return false;
+      setMoveStatus(move.id, "accepted", now);
+      return true;
+    });
+    if (!placed) return refuse("The visit could not be moved there. Decline, and ask the household to pick another window.");
     return { result: { ok: true, visit: getVisit(v.id)! }, told: { move, answer: "accepted", fromWindow: v.window } };
   });
   if (told) {
@@ -419,6 +439,7 @@ export async function assignCover(visitId: string, coverProId: string, now: Date
   const v = getVisit(visitId);
   if (!v || v.status !== "cancelled" || v.cancelled_by !== "pro") return { ok: false, error: "Only a visit its pro cancelled can be covered." };
   if (v.covered_by) return { ok: false, error: "Someone already covers that visit." };
+  if (v.cover_called_off) return { ok: false, error: "The household called off the cover for that visit, so nobody is wanted for it." };
   if (new Date(v.starts_at).getTime() <= now.getTime()) return { ok: false, error: "That visit's window has opened." };
   if (coverProId === v.cleaner_id) return { ok: false, error: "The pro who cancelled cannot cover their own visit." };
   const pro = getPublicCleaner(coverProId);
@@ -471,6 +492,8 @@ export async function runPaymentRound(now: Date = new Date()): Promise<RoundSumm
       } catch (e) {
         s.failed++;
         console.error(`[payments] ${what} failed for visit ${id}:`, e);
+        // The visit's id stays in the server log: the list on /admin/health groups the same failure across visits.
+        recordServerError(e, { source: "job", route: `payment round: ${what}` });
       }
     };
     for (const intro of listAcceptedForPlanning()) s.planned += planIntroduction(intro, now);
@@ -485,6 +508,9 @@ export async function runPaymentRound(now: Date = new Date()): Promise<RoundSumm
         await withVisit(v.id, async () => {
           const fresh = getVisit(v.id);
           if (fresh?.status !== "confirmed" || !fresh.payment_intent_id) return;
+          // Read again under the lock: a move accepted since the list was made changes when the visit ends, and with it
+          // whether the hold lasts long enough.
+          if (!holdNeedsRenewing(fresh.hold_expires_at, fresh.ends_at, now)) return;
           await (await payments()).release(fresh.payment_intent_id, `visit-${fresh.id}-renew-${fresh.hold_attempts}`);
           clearHold(fresh.id);
           s.renewed++;
