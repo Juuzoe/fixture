@@ -56,7 +56,7 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
       {visits.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Visits that need you</h2>
-          <p className="measure text-text-2">Holds that failed inside the six-day window, and visits a pro cancelled that nobody covers yet.</p>
+          <p className="measure text-text-2">Visits a household reported as missed, holds that failed inside the six-day window, and visits a pro cancelled that nobody covers yet.</p>
           <Table status="ready" loading={null} empty={null} error={null} caption="Visits that need the admin">
             <THead>
               <tr>
@@ -81,10 +81,21 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
                     <Td>
                       <Link href={`/admin/pros/${v.cleaner_id}`}>{v.cleaner_name}</Link>
                     </Td>
-                    <Td className="text-xs text-text-2">{v.status === "cancelled" ? "Pro cancelled; no cover yet" : `Not confirmed: ${v.problem?.replace("_", " ") ?? "no hold"}`}</Td>
+                    <Td className="text-xs text-text-2">
+                      {v.no_show_reported_at ? (
+                        <span className="flex flex-col items-start gap-1">
+                          <Status kind="no-show" />
+                          {v.no_show_money === "captured" ? "Already charged: refund it in Stripe" : "Hold released; nothing charged"}
+                        </span>
+                      ) : v.status === "cancelled" ? (
+                        "Pro cancelled; no cover yet"
+                      ) : (
+                        `Not confirmed: ${v.problem?.replace("_", " ") ?? "no hold"}`
+                      )}
+                    </Td>
                     <Td>
-                      <LinkButton href={`/admin/visits/${v.id}`} size="sm" variant={view.findCover ? "primary" : "secondary"}>
-                        {view.findCover ? "Find cover" : "Open"}
+                      <LinkButton href={`/admin/visits/${v.id}`} size="sm" variant={view.findCover || v.no_show_reported_at ? "primary" : "secondary"}>
+                        {view.findCover ? "Find cover" : v.no_show_reported_at ? "Deal with it" : "Open"}
                       </LinkButton>
                     </Td>
                   </Tr>

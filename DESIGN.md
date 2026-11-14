@@ -109,7 +109,12 @@ confirmed:     --ok + tick glyph + "Confirmed" (a visit held on the card)
 unconfirmed:   --warn + warning glyph + "Not confirmed" (the hold failed; the row says why and what to do)
 paid:          --ok + tick glyph + "Paid"
 cancelled:     --text-muted + cross glyph + "Cancelled" (the row says by whom and what it cost)
+skipped:       --text-muted + skip-forward glyph + "Skipped" (a household's skip in good time; the row says nothing was charged and nothing is paid)
+move asked:    --warn + clock glyph + "Move asked" (a second chip beside the visit's own status until the pro answers; the row says where to and by when)
+moved:         --text-muted + calendar-and-clock glyph + "Moved" (a second chip beside the visit's own status; the row says from when, and that the price is the same)
+no-show:       --danger + crossed-out person glyph + "No-show reported" (worded as the household's report, which it is; the row says what happened to the money)
 payouts:       --ok + tick glyph + "Payouts on" / --warn + warning glyph + "Payouts not set up"
+review:        --ok + tick glyph + "Shown" (to its household: "On Agnieszka's profile") / --text-muted + clock glyph + "Not shown yet" (reviews switched off) / --text-muted + cross glyph + "Hidden by Fixture"
 Rule: never colour alone. The Status primitive takes the kind and renders all three channels.
 
 ## Tables
@@ -182,7 +187,10 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - Button colours: marigold on ink (primary), ink on marigold (accent, on dark bands), ink on grey (secondary), white on brick (danger). Yellow never carries white text.
 - The tick is drawn by hand and stays as the status and bullet glyph. It is no longer the brand mark: a tick in a rounded yellow square is every task app's icon.
 - The Vetted stamp is the one uppercase, tracked label in the app. It is a stamp, not an eyebrow, and it appears only where vetting is the point.
-- A pro's own photo in the circle when they have added one, initials otherwise; never an SVG egg avatar. The pro card shows only true fields (reasons, real regular-household counts); no ratings until verified reviews exist.
+- A pro's own photo in the circle when they have added one, initials otherwise; never an SVG egg avatar. The pro card shows only true fields (reasons, real regular-household counts), and a score only from verified reviews, as the next line says.
+- A pro's score, from 13 November 2026: one star glyph, the mean to one decimal and the count ("4.8 from 12 reviews"), in tabular figures, under the name on the tile and the profile. Only when the pro has a review that is not hidden and reviews are switched on (REVIEWS_PUBLIC). With none, the same place says "New on Fixture" for a pro who has not worked through it yet, and nothing otherwise: the stamp and the regular-household count already say the rest. Never a row of five stars, full or empty; there is no empty state to draw. The star is --accent-ink, like the tile's ticks: a mark beside a figure, not a new accent role.
+- A review is scored on five numbered choice tiles with a word each (1 Poor to 5 Excellent), the same tiles as every other choice, not five stars to tap. A tile has a label; a star row has only colour.
+- A reviewer is a first name and initial to everyone but the admin, signed in or not. A pro is a business with a public profile; a household is not.
 - Prices with the fee broken out on every tile. Busier than a single number, and the point.
 - No optimistic updates. Every mutation is a server action that redirects to the result; the button's loading state covers the wait, and the result page is the confirmation. Rollback has nothing to roll back.
 - The slot grid's checkboxes and the choice tiles' radios are visually hidden behind their tiles. They stay in the tab order and announce their full label ("Tuesday mornings, 8 to 12"); the tile is the visible state.
@@ -211,3 +219,7 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - Dirty-form guard. Trigger: the cleaner profile form grows past one screen.
 - Email. Trigger: more than 30 households, when the admin can no longer WhatsApp every change.
 - Photos. Trigger: households ask who is coming before they accept.
+- Reviews shown to the public. Built 13 November 2026 behind REVIEWS_PUBLIC, off. Trigger: the Online Safety Act check in PRODUCT.md, Before reviews go public.
+- The score in ranking. matching.ts does not use it. Trigger: enough reviews per pro for a mean to mean something, and the owner's decision on the status-safe rule (no pro moved on ratings without a person looking).
+- A review snippet on the tile, a pro's reply, a Report control, and a household removing its own review. Trigger: the same check; the Report control is likely to be one of its conditions.
+- The reviewer's full name for a signed-in household. Trigger: the owner decides a review reads as more real with it; today it is a first name and initial for everyone.

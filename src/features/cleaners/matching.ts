@@ -53,6 +53,9 @@ export type MatchOptions = {
   relaxed?: boolean;
 };
 
+// A pro's review score (src/features/reviews) is deliberately not a part of the score here. Whether it should move
+// a pro up or down the list is an open decision for the owner: DESIGN.md, Open, and PRODUCT.md, Reviews, as built.
+
 /** A pro who took a cover visit when another pro cancelled ranks higher for a while: reliability households can see. */
 export const COVER_BOOST = 10;
 

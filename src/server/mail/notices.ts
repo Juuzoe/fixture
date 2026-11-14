@@ -135,6 +135,110 @@ export function visitCancelledEmail(v: VisitFacts, by: Canceller, to: "household
   return email(subject, [...hello, `Fixture has cancelled the visit at ${first(v.householdName)}'s, ${v.when}. Do not go. ${first(v.householdName)} is not charged.`]);
 }
 
+/** To the pro, when the household skips one visit in good time. The arrangement carries on. */
+export function visitSkippedEmail(v: VisitFacts): Email {
+  return email(`Visit skipped: ${v.when}`, [
+    `Hello ${first(v.proName)},`,
+    "",
+    `${first(v.householdName)} has skipped the visit for ${v.when}, more than 24 hours before it. Do not go; nothing is paid for it.`,
+    "Only this visit is off. The ones after it carry on as planned:",
+    link(`/introductions/${v.introductionId}`),
+  ]);
+}
+
+export type MoveFacts = {
+  /** The window asked for, as visitLabel writes it. `when` on the visit is the window it is in now. */
+  to: string;
+  /** "Mon 26 Oct, 20:00": after this the request lapses and the visit stays put. */
+  answerBy: string;
+  note: string;
+};
+
+/** To the pro, when a household asks to move one visit. Nothing moves until they say yes. */
+export function moveAskedEmail(v: VisitFacts, m: MoveFacts): Email {
+  return email(`${first(v.householdName)} asks to move a visit to ${m.to}`, [
+    `Hello ${first(v.proName)},`,
+    "",
+    `${first(v.householdName)} asks to move one visit: from ${v.when} to ${m.to}. Only this visit; the rest of the arrangement stays as it is.`,
+    `You are paid the same for it, ${formatPence(v.proSharePence)}.`,
+    m.note ? "" : null,
+    m.note ? `Their note: "${oneLine(m.note)}"` : null,
+    "",
+    `Say yes or no by ${m.answerBy}:`,
+    link(`/introductions/${v.introductionId}`),
+    "",
+    `Until you say yes the visit stays at ${v.when}, and it stays there if you do not answer in time.`,
+  ]);
+}
+
+/** To the household, once the pro has answered a move, or has run out of time to. `v.when` is where the visit now is. */
+export function moveAnsweredEmail(v: VisitFacts, outcome: "accepted" | "declined" | "lapsed", m: { from: string; to: string }): Email {
+  const hello = [`Hello ${first(v.householdName)},`, ""];
+  const pro = first(v.proName);
+  if (outcome === "accepted") {
+    return email(`Moved: ${pro} comes ${m.to}`, [
+      ...hello,
+      `${v.proName} has agreed to move your visit from ${m.from} to ${m.to}.`,
+      `The price is the same, ${formatPence(v.pricePence)}: held on your card up to six days before, charged after the visit.`,
+      "",
+      link(`/introductions/${v.introductionId}`),
+    ]);
+  }
+  const why = outcome === "declined" ? `${v.proName} cannot do ${m.to}` : `${v.proName} did not answer in time`;
+  return email(`Not moved: your visit stays ${m.from}`, [
+    ...hello,
+    `${why}, so your visit stays where it was: ${m.from}.`,
+    "You can ask for another window, or skip the visit at no cost up to 24 hours before it:",
+    link(`/introductions/${v.introductionId}`),
+  ]);
+}
+
+/** To the pro, when the household takes a move back before it was answered. */
+export function moveWithdrawnEmail(v: VisitFacts, to: string): Email {
+  return email(`No longer moving: ${v.when}`, [
+    `Hello ${first(v.proName)},`,
+    "",
+    `${first(v.householdName)} no longer asks to move the visit to ${to}. It stays at ${v.when}, and there is nothing for you to do.`,
+  ]);
+}
+
+export type NoShowFacts = {
+  /** released: the hold was let go, nothing is charged. captured: the visit was already paid when it was reported. */
+  money: "released" | "captured";
+  note: string;
+};
+
+/** To the pro, when a household says nobody came. It is the household's account, and the pro is asked for theirs. */
+export function noShowProEmail(v: VisitFacts, n: NoShowFacts): Email {
+  return email(`Reported as missed: ${v.when}`, [
+    `Hello ${first(v.proName)},`,
+    "",
+    `${first(v.householdName)} has told Fixture that nobody came for the visit, ${v.when}.`,
+    n.money === "released"
+      ? `The hold on their card has been released, so nothing is paid for this visit.`
+      : `The visit had already been paid, ${formatPence(v.proSharePence)} of it to you. Fixture decides whether to refund it once it has heard from you both.`,
+    n.note ? "" : null,
+    n.note ? `They wrote: "${oneLine(n.note)}"` : null,
+    "",
+    `If you did go, or something stopped you, tell Fixture today: ${BRAND.supportEmail}`,
+    link(`/introductions/${v.introductionId}`),
+  ]);
+}
+
+/** To the admin: who, when, where the money stands, and the page that deals with it. */
+export function noShowAdminEmail(v: VisitFacts, n: NoShowFacts & { visitId: string; paymentIntentId: string | null }): Email {
+  return email(`No-show reported: ${v.householdName}, ${v.when}`, [
+    `${v.householdName}${v.householdPhone ? ` (${v.householdPhone})` : ""} says nobody came for ${v.serviceName.toLowerCase()} with ${v.proName}${v.proPhone ? ` (${v.proPhone})` : ""}, ${v.when}.`,
+    n.money === "released"
+      ? `The ${formatPence(v.pricePence)} hold was released. Nothing was charged.`
+      : `The visit was already captured: ${formatPence(v.capturedPence)}${n.paymentIntentId ? `, payment ${n.paymentIntentId}` : ""}. Nothing was refunded; a refund is made in the Stripe dashboard.`,
+    n.note ? `The household wrote: "${oneLine(n.note)}"` : null,
+    "",
+    "The household has been shown the pros free in that slot. The visit is on the board until you clear it:",
+    link(`/admin/visits/${n.visitId}`),
+  ]);
+}
+
 /** To the household, when the hold for a visit did not go through and they are the one who can fix it. */
 export function holdProblemEmail(v: VisitFacts, problem: Extract<HoldProblem, "declined" | "authentication" | "no_card">): Email {
   const price = formatPence(v.pricePence);
@@ -189,6 +293,29 @@ export function coverFoundEmail(v: VisitFacts, cancelledProName: string): Email 
     "The visit is held on your card like any other and charged after it.",
     "",
     link(`/introductions/${v.introductionId}`),
+  ]);
+}
+
+/**
+ * To the household, once per arrangement, as its second visit is paid for: would it review the pro. No reward and no
+ * reminder (the CAP Code on incentivised reviews), and it says who will read the review, which depends on whether
+ * reviews are shown yet (`shown`, REVIEWS_PUBLIC).
+ */
+export function reviewAskEmail(r: { introductionId: string; householdName: string; proName: string; serviceName: string; shown: boolean }): Email {
+  const pro = first(r.proName);
+  return email(`How have your visits with ${pro} been?`, [
+    `Hello ${first(r.householdName)},`,
+    "",
+    // "Paid for", not "done": a visit the household later reports as a no-show is still one it paid for.
+    `Two of your ${r.serviceName.toLowerCase()} visits with ${pro} have now been paid for through ${BRAND.name}. Tell us how they went: a score from 1 to 5, and a few words if you have them.`,
+    link(`/introductions/${r.introductionId}#review`),
+    "",
+    r.shown
+      ? `Your review shows on ${pro}'s profile with your first name and initial, whatever the score. You can change it at any time.`
+      : `We read every review. They are not shown on profiles yet; when they are, yours shows on ${pro}'s profile with your first name and initial, whatever the score. You can change it at any time.`,
+    `Only a household with a paid visit can review ${pro}, which is why yours counts.`,
+    "",
+    `There is no reward for reviewing, and this is the only time we ask about ${pro}.`,
   ]);
 }
 

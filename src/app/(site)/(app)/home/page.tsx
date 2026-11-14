@@ -9,7 +9,7 @@ import { IntroductionCard, listForCleaner, listForHousehold } from "@/features/i
 import { formatPence } from "@/lib/money";
 import { slotShort } from "@/lib/slots";
 import { getProPayouts } from "@/features/payments/queries";
-import { describeVisit, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
+import { describeVisit, listMovesWaitingForCleaner, listReportedForCleaner, listUnconfirmedForHousehold, listUpcomingForCleaner, VisitList } from "@/features/visits";
 import { ConfirmEmailNotice } from "@/features/auth";
 import { requireUser } from "@/server/auth/session";
 import { cardFormConfig } from "@/server/payments";
@@ -111,6 +111,9 @@ function CleanerHome({ userId, name, saved }: { userId: string; name: string; sa
   const complete = isCleanerComplete(profile);
   const now = new Date();
   const upcoming = listUpcomingForCleaner(userId, now);
+  // Moves a household asked for and this pro has yet to answer, however far off; and visits reported as missed.
+  const moves = listMovesWaitingForCleaner(userId).filter((v) => describeVisit(v, "pro", now).answerMove);
+  const reported = listReportedForCleaner(userId, now);
   const payouts = getProPayouts(userId);
   return (
     <div className="flex flex-col gap-8">
@@ -167,10 +170,30 @@ function CleanerHome({ userId, name, saved }: { userId: string; name: string; sa
         </Notice>
       ) : null}
 
+      {moves.length ? (
+        <Notice tone="warn" title={moves.length === 1 ? "A household asks to move a visit." : `${moves.length} households ask to move a visit.`}>
+          <ul className="flex flex-col gap-1">
+            {moves.map((v) => (
+              <li key={v.id}>
+                <Link href={`/introductions/${v.introduction_id}`}>{describeVisit(v, "pro", now).when}</Link>: {describeVisit(v, "pro", now).moveLine}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
+
       {upcoming.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Your next two weeks</h2>
           <VisitList visits={upcoming} viewer="pro" now={now} cardConfig={cardFormConfig()} />
+        </section>
+      ) : null}
+
+      {reported.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Reported as missed</h2>
+          <p className="measure text-text-2">A household said nobody came. If you did go, or something stopped you, tell Fixture the same day.</p>
+          <VisitList visits={reported} viewer="pro" now={now} cardConfig={cardFormConfig()} />
         </section>
       ) : null}
 
