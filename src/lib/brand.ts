@@ -4,7 +4,7 @@ export const BRAND = {
   tagline: "Help at home, from people we have met.",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "https://fixture.example",
   city: "Birmingham",
-  supportEmail: "hello@fixture.example",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@fixture.example",
 } as const;
 
 /** Who runs Fixture, as the terms and privacy notice name it. A sole trader must also show their own name and address. */

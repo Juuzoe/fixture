@@ -7,7 +7,7 @@ import { Stamp } from "./stamp";
 
 export function SiteFooter() {
   return (
-    <footer className="gutter border-t border-border bg-surface-2 py-12">
+    <footer className="band-quiet gutter border-t border-border py-12">
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-4">
           <Logo capHeight={18} />
@@ -44,7 +44,7 @@ export function SiteFooter() {
           <h2 className="pt-4 text-base">{BRAND.name}</h2>
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
-          <CookieSettingsButton />
+          <CookieSettingsButton className="py-2 md:py-0" />
           <a href={`mailto:${BRAND.supportEmail}`}>Contact</a>
         </nav>
       </div>

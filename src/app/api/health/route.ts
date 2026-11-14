@@ -8,6 +8,8 @@ export async function GET() {
     const row = one<{ n: number }>("SELECT COUNT(*) AS n FROM schema_migrations");
     return Response.json({ ok: true, migrations: Number(row?.n ?? 0) }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
-    return Response.json({ ok: false, error: (e as Error).message }, { status: 503, headers: { "cache-control": "no-store" } });
+    // The reason goes to the log, not to whoever asked: it can name the database's path.
+    console.error("[health] database check failed:", e);
+    return Response.json({ ok: false }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 }

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { currentUser } from "@/server/auth/session";
-import { GoogleButton, OrDivider, SignInForm } from "@/features/auth";
-import { googleEnabled } from "@/server/auth/google";
+import { OrDivider, PlaceholderNote, ProviderButtons, SignInForm } from "@/features/auth";
+import { signInProviders } from "@/server/auth/providers";
 import { safeNext } from "@/features/auth/schema";
 import { Notice } from "@/components/feedback";
 import { Skeleton } from "@/components/skeleton";
@@ -29,13 +29,15 @@ async function Form({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams"
   const next = safeNext(typeof sp.next === "string" ? sp.next : undefined);
   // Already signed in: go where the link was heading. /home sends the admin on to the board.
   if (await currentUser()) redirect(next);
+  const providers = signInProviders();
   return (
     <div className="flex flex-col gap-6">
       {sp.reset ? <Notice tone="ok" title="Password changed.">Sign in with the new one.</Notice> : null}
-      {googleNotice(sp.google)}
-      {googleEnabled() ? (
+      {providerNotice(sp.sso)}
+      {providers.length ? (
         <>
-          <GoogleButton next={next} label="Continue with Google" />
+          <ProviderButtons providers={providers} next={next} />
+          <PlaceholderNote providers={providers} />
           <OrDivider />
         </>
       ) : null}
@@ -44,18 +46,20 @@ async function Form({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams"
   );
 }
 
-function googleNotice(code: string | string[] | undefined) {
-  const titles: Record<string, string> = {
-    failed: "Google sign-in did not complete.",
-    cancelled: "Google sign-in was cancelled.",
-    busy: "Too many attempts.",
-    admin: "Admins sign in with a password.",
+/** What came back from a provider sign-in (Google, Apple) that did not end signed in. */
+function providerNotice(code: string | string[] | undefined) {
+  const notices: Record<string, [title: string, body: string]> = {
+    failed: ["That sign-in did not complete.", "Try again, or use your email and password."],
+    cancelled: ["That sign-in was cancelled.", "Try again, or use your email and password."],
+    busy: ["Too many attempts.", "Wait a few minutes and try again."],
+    admin: ["Admins sign in with a password.", "Use your email and password."],
+    existing: ["That address already has an account with a password.", "Sign in with the password below. If you have forgotten it, reset it from the link under the form."],
   };
-  const title = typeof code === "string" ? titles[code] : undefined;
-  if (!title) return null;
+  const notice = typeof code === "string" ? notices[code] : undefined;
+  if (!notice) return null;
   return (
-    <Notice tone="warn" title={title}>
-      {code === "busy" ? "Wait a few minutes and try again." : "Try again, or use your email and password."}
+    <Notice tone="warn" title={notice[0]}>
+      {notice[1]}
     </Notice>
   );
 }

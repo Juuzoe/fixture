@@ -22,7 +22,7 @@ export function CookieBanner() {
   return (
     <section
       aria-label="Cookie choice"
-      className="safe-pb fixed inset-x-0 bottom-0 z-toast border-t border-border bg-surface px-4 pt-4 shadow-raised sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded sm:border sm:pb-4"
+      className="arrive-late safe-pb fixed inset-x-0 bottom-0 z-toast border-t border-border bg-surface px-4 pt-4 shadow-raised sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded sm:border sm:pb-4"
     >
       <div className="flex flex-col gap-3">
         <p className="font-bold">Can we count your visit?</p>

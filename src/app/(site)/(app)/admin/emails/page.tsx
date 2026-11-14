@@ -5,7 +5,7 @@ import { Status } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
 import { sendWaitingEmailsNow } from "@/features/admin/email-actions";
 import { formatDateTime, relativeTime } from "@/lib/dates";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 import { env } from "@/server/env";
 import { countUnsent, listOutbox, type OutboxEntry } from "@/server/mail/outbox";
 import { MAIL_KINDS, MAX_ATTEMPTS, SECRET_KINDS } from "@/server/mail/policy";
@@ -19,7 +19,7 @@ function StatusOf({ e }: { e: OutboxEntry }) {
 }
 
 export default async function AdminEmails({ searchParams }: PageProps<"/admin/emails">) {
-  await requireUser("/admin/emails");
+  await requireAdmin("/admin/emails");
   const sp = await searchParams;
   const emails = listOutbox(100);
   const unsent = countUnsent();

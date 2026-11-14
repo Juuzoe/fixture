@@ -73,6 +73,38 @@ export function bookingConfirmation(b: BookingFacts): Email {
   };
 }
 
+/** To the person running Fixture: an account has asked to be deleted, from Your data on its account page. */
+export function deletionRequestEmail(account: { id: string; name: string; email: string; role: string }): Email {
+  return {
+    subject: `Deletion request: ${account.name}`,
+    text: [
+      `${account.name} (${account.email}, ${account.role === "cleaner" ? "pro" : account.role}, account ${account.id}) has asked for their account to be deleted.`,
+      "",
+      "The privacy notice gives one month. Before deleting: end any open introduction, see that no visit is booked and no hold or payout is outstanding, then remove the account and tell them it is done. The record of visits already paid for stays for six years.",
+      "",
+      `${BRAND.name}, ${BRAND.url}`,
+    ].join("\n"),
+  };
+}
+
+/** To the account, so it has the date it asked. */
+export function deletionAskedEmail(name: string): Email {
+  return {
+    subject: `We have your request to delete your ${BRAND.name} account`,
+    text: [
+      `Hello ${name},`,
+      "",
+      `You asked us to delete your ${BRAND.name} account. We do it within one month and email you when it is done.`,
+      "",
+      "Any visit still booked is cancelled or paid first. The record of visits already paid for is kept for six years, as tax law requires. Everything else goes.",
+      "",
+      `If you did not ask for this, reply to this email or write to ${BRAND.supportEmail} and we leave the account as it is.`,
+      "",
+      `${BRAND.name}, ${BRAND.url}`,
+    ].join("\n"),
+  };
+}
+
 export function passwordResetEmail(name: string, link: string, ttlMinutes: number): Email {
   return {
     subject: `Reset your ${BRAND.name} password`,

@@ -87,7 +87,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
         </div>
       </article>
 
-      <aside className="flex flex-col gap-4 rounded bg-night p-6 text-on-night md:p-8">
+      <aside className="band flex flex-col gap-4 rounded p-6 text-on-night md:p-8">
         {service ? (
           <>
             <h2 className="text-2xl">Need {service.name.toLowerCase()}?</h2>

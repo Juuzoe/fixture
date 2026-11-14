@@ -65,7 +65,7 @@ export function Lockup({ capHeight = 18, className }: { capHeight?: number; clas
 /** The logo as a link home. */
 export function Logo({ href = "/", capHeight = 18, className }: { href?: string; capHeight?: number; className?: string }) {
   return (
-    <Link href={href} aria-label={`${BRAND.name}, home`} className={cn("inline-flex items-center text-text no-underline hover:no-underline", className)}>
+    <Link href={href} aria-label={`${BRAND.name}, home`} className={cn("inline-flex min-h-11 items-center text-text no-underline hover:no-underline", className)}>
       <Lockup capHeight={capHeight} />
     </Link>
   );

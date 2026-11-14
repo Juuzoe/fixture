@@ -1,6 +1,7 @@
 import "server-only";
 import { runPaymentRound } from "@/features/visits/engine";
 import { flushOutbox } from "@/server/mail/send";
+import { applyRetentionHourly } from "@/server/retention";
 
 /** Often enough that a visit is captured within minutes of its window closing; holds are placed days ahead anyway. */
 const EVERY_MS = 10 * 60_000;
@@ -21,6 +22,17 @@ async function tick(): Promise<void> {
     if (m.sent || m.failed) console.log("[mail] retried", JSON.stringify(m));
   } catch (e) {
     console.error("[mail] retry failed:", e);
+  }
+  retain();
+}
+
+/** What the privacy notice says is deleted, deleted. Its own try: a failure here must not stop payments or email. */
+function retain(): void {
+  try {
+    const r = applyRetentionHourly();
+    if (r && (r.events || r.waitlist || r.links || r.emails)) console.log("[retention] removed", JSON.stringify(r));
+  } catch (e) {
+    console.error("[retention] failed:", e);
   }
 }
 

@@ -14,14 +14,14 @@ import { formatPence } from "@/lib/money";
 import { hoursOptions, parseServiceParam, SERVICES } from "@/lib/services";
 import { frequencyChoice, frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotShort, slotsToParam, type Frequency } from "@/lib/slots";
 import { countRecentCovers } from "@/features/visits";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Match" };
 
 /** The board. The named exception: compact density, because the admin reads forty rows here and nowhere else. */
 export default async function MatchBoard({ params, searchParams }: PageProps<"/admin/match/[id]">) {
   const { id } = await params;
-  await requireUser(`/admin/match/${id}`);
+  await requireAdmin(`/admin/match/${id}`);
   const h = getHouseholdWithUser(id);
   if (!h) notFound();
   const sp = await searchParams;

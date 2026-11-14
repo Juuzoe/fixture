@@ -73,7 +73,7 @@ export function SlotGrid({
                           className="peer sr-only"
                           aria-label={`${d.long} ${w.label.toLowerCase()}, ${w.clock}${disabled ? ", not available" : ""}`}
                         />
-                        <span className="hidden peer-checked:inline" aria-hidden>
+                        <span className="pop hidden peer-checked:inline-block" aria-hidden>
                           <Tick size={18} />
                         </span>
                       </label>

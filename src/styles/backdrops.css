@@ -1,0 +1,160 @@
+/* Backdrops: the hallmark in three materials, so the ink and quiet bands are a surface and not a flat fill.
+   One is live at a time, set on <html data-backdrop> from BACKDROP (src/server/env.ts):
+
+     graphite   speckled graphite; the mark struck into it, as a hallmark is struck into metal
+     halftone   a one-ink print; the mark and the panel corners in a 45 degree marigold screen
+     paper      paper stock; the heroes turn light and the mark is a rubber stamp in ink
+
+   Every shape is a mask from public/backdrops (scripts/brand/build_backdrops.mjs) with a token painted through it,
+   so this file names no colour. No blends: tone comes from dot size and grain, the way print gets it. */
+
+@layer components {
+  /* An ink band: the two heroes (band-hero) and the smaller ink panels. */
+  .band {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background-color: var(--night);
+  }
+  .band-hero { background-color: var(--band-bg); }
+  /* A quiet band: the grey sections and the footer. */
+  .band-quiet {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--surface-2);
+  }
+  .band::before,
+  .band::after,
+  .band-quiet::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    display: none;
+  }
+  .band::before,
+  .band-quiet::before { inset: 0; }
+
+  /* The mark, on the landing hero from 1280px up, where it clears the headline and the paragraph under it.
+     Narrower screens keep the surface alone. */
+  .hero-mark { display: none; }
+  @media (width >= 80rem) {
+    [data-backdrop] .hero-mark {
+      display: block;
+      position: absolute;
+      z-index: -1;
+      pointer-events: none;
+      inline-size: clamp(22rem, 30vw, 28rem);
+      aspect-ratio: 1;
+      inset-block-start: 50%;
+      inset-inline-end: max(calc((100vw - 72rem) / 2 - 6rem), -5rem);
+      translate: 0 -50%;
+      rotate: -7deg;
+    }
+    .hero-mark::before,
+    .hero-mark::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      mask: var(--mark-mask) center / contain no-repeat;
+    }
+  }
+
+  /* ── Graphite ── */
+  [data-backdrop="graphite"] .band::before {
+    display: block;
+    background-color: var(--speck);
+    opacity: var(--speck-opacity);
+    mask: url("/backdrops/speckle.svg") 0 0 / 320px repeat;
+  }
+  [data-backdrop="graphite"] .hero-mark {
+    --mark-mask: url("/backdrops/mark.svg");
+    /* Struck in: a lit edge below and to the right, a shaded one above and to the left. */
+    filter: drop-shadow(1px 1px 0 var(--strike-lit)) drop-shadow(-1px -1px 0 var(--strike-shade));
+  }
+  [data-backdrop="graphite"] .hero-mark::after { background-color: var(--strike-fill); }
+
+  /* ── Halftone ── */
+  [data-backdrop="halftone"] .band:not(:has(.hero-mark))::after {
+    display: block;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inline-size: min(70%, 40rem);
+    aspect-ratio: 8 / 5;
+    background-color: var(--accent);
+    mask: url("/backdrops/halftone-corner.svg") right bottom / contain no-repeat;
+  }
+  /* A panel has its button where the screen is densest, so there the dots drop to a quiet ink and a smaller corner:
+     the marigold button stays the only marigold thing in the panel. */
+  [data-backdrop="halftone"] .band:not(.band-hero)::after {
+    inline-size: min(48%, 26rem);
+    background-color: var(--halftone-quiet);
+  }
+  /* Below 1280px the landing hero has no room for the mark, so it takes the quiet corner too: the headline and the
+     search sit over it and stay the loudest things there. */
+  @media (width < 80rem) {
+    [data-backdrop="halftone"] .band-hero:has(.hero-mark)::after {
+      display: block;
+      inset-block-end: 0;
+      inset-inline-end: 0;
+      inline-size: min(80%, 26rem);
+      aspect-ratio: 8 / 5;
+      background-color: var(--halftone-quiet);
+      mask: url("/backdrops/halftone-corner.svg") right bottom / contain no-repeat;
+    }
+  }
+  [data-backdrop="halftone"] .hero-mark { --mark-mask: url("/backdrops/halftone-mark.svg"); }
+  /* The second pass of a two-pass print, a few pixels out of register. */
+  [data-backdrop="halftone"] .hero-mark::before {
+    background-color: var(--on-night-2);
+    opacity: 0.28;
+    translate: 7px 7px;
+  }
+  [data-backdrop="halftone"] .hero-mark::after { background-color: var(--accent); }
+
+  /* ── Paper ── */
+  [data-backdrop="paper"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--text);
+    opacity: var(--grain-opacity);
+    mask: url("/backdrops/grain.svg") 0 0 / 256px repeat;
+  }
+  [data-backdrop="paper"] .band-hero {
+    /* The band is light here, so what was written for ink turns to ink on paper. */
+    --on-night: var(--text);
+    --on-night-2: var(--text-2);
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  [data-backdrop="paper"] .band-quiet { background-color: var(--band-bg); }
+  [data-backdrop="paper"] .band-hero::before,
+  [data-backdrop="paper"] .band-quiet::before {
+    display: block;
+    background-color: var(--text);
+    opacity: var(--grain-opacity);
+    mask: url("/backdrops/grain.svg") 0 0 / 256px repeat;
+  }
+  /* The ink panels stay ink: black card, with the same grain in white. */
+  [data-backdrop="paper"] .band:not(.band-hero)::before {
+    display: block;
+    background-color: var(--speck);
+    opacity: var(--grain-opacity);
+    mask: url("/backdrops/grain.svg") 0 0 / 256px repeat;
+  }
+  /* A stamp is hand-sized: smaller than the other two marks, and up in the corner where a clerk would put it. */
+  [data-backdrop="paper"] .hero-mark {
+    --mark-mask: url("/backdrops/stamp-mark.svg");
+    inline-size: clamp(13rem, 17vw, 16rem);
+    inset-block-start: var(--sp-7);
+    inset-inline-end: max(calc((100vw - 72rem) / 2), var(--sp-6));
+    translate: none;
+    rotate: -9deg;
+  }
+  [data-backdrop="paper"] .hero-mark::after {
+    background-color: var(--text);
+    opacity: 0.82;
+  }
+}

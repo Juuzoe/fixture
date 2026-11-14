@@ -17,7 +17,7 @@ const TONES: Record<Tone, string> = {
 export function Notice({ tone = "info", title, children, className }: { tone?: Tone; title?: string; children?: ReactNode; className?: string }) {
   const Icon = tone === "ok" ? Tick : tone === "info" ? IconInfoCircle : IconAlertTriangle;
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex gap-3 rounded border px-4 py-3", TONES[tone], className)}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cn("arrive flex gap-3 rounded border px-4 py-3", TONES[tone], className)}>
       <Icon size={20} className={cn("mt-0.5 shrink-0", tone === "ok" && "text-ok", tone === "warn" && "text-warn", tone === "danger" && "text-danger", tone === "info" && "text-text-2")} aria-hidden />
       <div className="flex flex-col gap-1">
         {title ? <p className="font-bold">{title}</p> : null}

@@ -10,7 +10,8 @@ import { createUser, findUserByEmail } from "@/server/auth/users";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { parseSlotsParam, type Slot } from "@/lib/slots";
-import { issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
+import { randomBytes } from "node:crypto";
+import { isResetTokenValid, issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
 import { sendEmail } from "@/server/mail/send";
 import { confirmEmailEmail, passwordResetEmail } from "@/server/mail/templates";
 import { issueVerifyToken, redeemVerifyToken, VERIFY_TTL_MINUTES } from "@/server/auth/verify";
@@ -44,24 +45,34 @@ function fieldErrors(issues: Array<{ path: PropertyKey[]; message: string }>): P
 const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
 const MINUTE = 60_000;
 
+/** A real scrypt hash of a password nobody has, made once: what a sign-in for an unknown address is checked against. */
+let decoy: Promise<string> | undefined;
+const decoyHash = () => (decoy ??= hashPassword(randomBytes(24).toString("base64url")));
+
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const existing = await getSession();
   const raw = values(formData, ["email", "password", "next"]);
-  if (existing) redirect(safeNext(raw.next));
   const parsed = SignInSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: { email: raw.email, next: raw.next } };
 
   const ip = await clientKey();
-  // Per address stops one machine guessing widely; per email stops many machines guessing one account.
-  if (!allow("signin-ip", ip, 20, 15 * MINUTE) || !allow("signin-email", parsed.data.email.toLowerCase(), 8, 15 * MINUTE)) {
+  const email = parsed.data.email.toLowerCase();
+  // Three counts. Per address stops one machine guessing widely. Per address and email together stops it guessing one
+  // account, without letting it lock that account's owner out from somewhere else. Per email alone, set looser, stops
+  // many machines guessing one account.
+  if (!allow("signin-ip", ip, 20, 15 * MINUTE) || !allow("signin-pair", `${ip}|${email}`, 8, 15 * MINUTE) || !allow("signin-email", email, 40, 60 * MINUTE)) {
     return { error: TOO_MANY, values: { email: raw.email, next: raw.next } };
   }
 
   const user = findUserByEmail(parsed.data.email);
-  const ok = user ? await verifyPassword(parsed.data.password, user.password_hash) : false;
-  if (!user || !ok) {
+  // The same work whether or not the address has an account with a password, so the answer's timing does not say which.
+  const stored = user?.password_hash.startsWith("scrypt$") ? user.password_hash : await decoyHash();
+  const matches = await verifyPassword(parsed.data.password, stored);
+  if (!user || !matches || stored !== user.password_hash) {
     return { error: "That email and password do not match.", why: "Check both and try again. Passwords are case-sensitive.", values: { email: raw.email, next: raw.next } };
   }
+  // Whatever session this browser carried is ended, not kept: if someone else planted it, signing in here must
+  // leave the person in their own account.
+  if (await getSession()) await destroySession();
   await createSession(user.id);
   redirect(safeNext(parsed.data.next, user.role === "admin" ? "/admin" : "/home"));
 }
@@ -133,9 +144,15 @@ export async function resendConfirmLink(): Promise<ConfirmLinkState> {
   return { sent: true };
 }
 
+/**
+ * Only the account the link was sent for can spend it, signed in. Otherwise someone could make an account on another
+ * person's address, wait for them to click the link, and keep a password to an account that now looks confirmed.
+ */
 export async function confirmEmail(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const token = String(formData.get("token") ?? "");
-  if (!token || !redeemVerifyToken(token)) return { error: "This link has expired or was already used." };
+  const user = await getSession();
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/verify-email?token=${token}`)}`);
+  if (!token || !redeemVerifyToken(token, user.id)) return { error: "This link has expired, was already used, or is for another account." };
   redirect("/verify-email?done=1");
 }
 
@@ -155,7 +172,9 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
     const token = issueResetToken(user.id);
     if (token) {
       const link = `${BRAND.url}/reset-password?token=${encodeURIComponent(token)}`;
-      await sendEmail(user.email, passwordResetEmail(user.name, link, RESET_TTL_MINUTES), "password-reset");
+      // Written to the outbox at once, sent without waiting: an answer that waits for the provider only when the
+      // address has an account says, by its timing, which addresses do. sendEmail never throws.
+      void sendEmail(user.email, passwordResetEmail(user.name, link, RESET_TTL_MINUTES), "password-reset");
     }
   }
   return { sent: true, values: { email: parsed.data.email } };
@@ -164,6 +183,10 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
 export async function resetPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = ResetSchema.safeParse(values(formData, ["token", "password"]));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues) };
+  // The link is looked at before the password is hashed, and the tries are counted: hashing is the slowest thing the
+  // server does, and it should not do it for a made-up link.
+  if (!allow("reset-submit", await clientKey(), 10, 60 * MINUTE)) return { error: TOO_MANY };
+  if (!isResetTokenValid(parsed.data.token)) return { error: "This link has expired or was already used." };
   const ok = redeemResetToken(parsed.data.token, await hashPassword(parsed.data.password));
   if (!ok) return { error: "This link has expired or was already used." };
   redirect("/sign-in?reset=1");
