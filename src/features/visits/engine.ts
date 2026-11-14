@@ -4,24 +4,30 @@ import { lockedQuote } from "@/lib/pricing";
 import { rateFor, serviceById } from "@/lib/services";
 import { getPublicCleaner } from "@/features/cleaners/queries";
 import {
+  canChangeFreely,
   captureIsDue,
   cancellationCharge,
   datesToPlan,
   holdIsDue,
   holdNeedsRenewing,
   londonDate,
+  moveAnswerBy,
+  noShowWindow,
   shouldRetryHold,
   visitLabel,
   visitTimes,
   type Canceller,
 } from "@/lib/visits";
+import { BRAND } from "@/lib/brand";
 import { payments } from "@/server/payments";
 import type { HoldState } from "@/features/payments/gateway";
 import { findHouseholdByCustomer, findProByAccount, getHouseholdBilling, getProPayouts, saveHouseholdCard, setProPayouts } from "@/features/payments/queries";
 import {
   clearHold,
   findVisitByIntent,
+  getMove,
   getVisit,
+  insertMove,
   insertVisit,
   lastPlannedStart,
   listAcceptedForPlanning,
@@ -31,18 +37,28 @@ import {
   listLapsed,
   listOpenForHousehold,
   listOpenFrom,
+  listOpenMoves,
   listWaitingOnPro,
   markCancelled,
   markCompleted,
   markConfirmed,
+  markNoShow,
+  markSkipped,
   forgetEvent,
   markEventSeen,
   markUnconfirmed,
+  moveVisitTo,
   recordHoldAttempt,
+  resolveNoShow,
+  setMoveStatus,
+  type NoShowMoney,
   type PlanRow,
   type Visit,
+  type VisitMove,
 } from "./queries";
-import { emailCover, emailHoldProblem, emailVisitCancelled } from "./emails";
+import { emailCover, emailHoldProblem, emailMoveAnswered, emailMoveAsked, emailMoveWithdrawn, emailNoShow, emailVisitCancelled, emailVisitSkipped } from "./emails";
+import { moveNowClashes, moveOptionsFor } from "./moves";
+import { emailReviewAsk } from "@/features/reviews/emails";
 
 // Every change to a visit's money goes through one lock per visit, so the payment round, a cancel button and a webhook
 // never act on the same hold at once. One lock table per process is enough: Fixture runs as one Node process.
@@ -149,8 +165,17 @@ async function holdLocked(visitId: string, now: Date): Promise<Visit | null> {
   });
 }
 
-/** Takes the full price once the visit's window has closed: the pro's share to them, Fixture's fee to Fixture. */
+/**
+ * Takes the full price once the visit's window has closed: the pro's share to them, Fixture's fee to Fixture.
+ * A paid visit is what a review rests on, so this is also where the household is asked for one (once, after the second).
+ */
 export async function captureVisit(visitId: string, now: Date = new Date()): Promise<Visit | null> {
+  const after = await captureLocked(visitId, now);
+  await emailReviewAsk(after);
+  return after;
+}
+
+async function captureLocked(visitId: string, now: Date): Promise<Visit | null> {
   return withVisit(visitId, async () => {
     const v = getVisit(visitId);
     if (!v || v.status !== "confirmed" || !v.payment_intent_id || !captureIsDue(v.ends_at, now)) return v;
@@ -200,6 +225,178 @@ async function cancelLocked(visitId: string, by: Canceller, now: Date): Promise<
   });
 }
 
+function isOpen(v: Visit): boolean {
+  return v.status === "scheduled" || v.status === "confirmed" || v.status === "unconfirmed";
+}
+
+const NOT_YOURS = "That visit is not yours to change.";
+const LATE = "It is now under 24 hours before the window opens, so the late-cancellation rule applies: cancelling costs half the price. Reload the page to see it.";
+
+/**
+ * A household skips one visit, 24 hours or more before its window: any hold is released, nothing is charged, and the
+ * arrangement and its later visits carry on. Closer than that it is refused, never turned into a charge: the page
+ * offers the late cancellation, with its price on the button. The pro is emailed.
+ */
+export async function skipVisit(visitId: string, householdId: string, now: Date = new Date()): Promise<CancelOutcome> {
+  const outcome = await withVisit(visitId, async (): Promise<CancelOutcome> => {
+    const v = getVisit(visitId);
+    if (!v || v.household_id !== householdId) return { ok: false, error: NOT_YOURS };
+    if (!isOpen(v)) return { ok: false, error: "That visit is already closed." };
+    if (!canChangeFreely(v.starts_at, now)) return { ok: false, error: LATE };
+    if (v.payment_intent_id) await (await payments()).release(v.payment_intent_id, `visit-${v.id}-skip`);
+    markSkipped(v.id, now);
+    return { ok: true, visit: getVisit(v.id)! };
+  });
+  if (outcome.ok) await emailVisitSkipped(outcome.visit);
+  return outcome;
+}
+
+export type NoShowOutcome = { ok: true; visit: Visit; money: NoShowMoney } | { ok: false; error: string };
+
+/**
+ * A household says nobody came, from the window opening until 24 hours after it closes. A hold still on the card is
+ * released, never captured, and the visit is closed. A visit already captured is not refunded here: it keeps its
+ * payment and carries the report for the admin, who refunds in Stripe. Either way it goes on the admin board, and the
+ * pro and the admin are emailed. Reporting twice changes nothing.
+ */
+export async function reportNoShow(visitId: string, householdId: string, note: string, now: Date = new Date()): Promise<NoShowOutcome> {
+  const outcome = await withVisit(visitId, async (): Promise<NoShowOutcome> => {
+    let v = getVisit(visitId);
+    if (!v || v.household_id !== householdId) return { ok: false, error: NOT_YOURS };
+    if (v.no_show_reported_at && v.no_show_money) return { ok: true, visit: v, money: v.no_show_money };
+    const when = noShowWindow(v.starts_at, v.ends_at, now);
+    if (when === "early") return { ok: false, error: "The window has not opened yet. Until it has, skip or cancel the visit instead." };
+    if (when === "closed") return { ok: false, error: `It is more than 24 hours since this visit's window closed. Email ${BRAND.supportEmail} and we look into it.` };
+    if (v.status === "confirmed" && v.payment_intent_id) {
+      const pay = await payments();
+      try {
+        await pay.release(v.payment_intent_id, `visit-${v.id}-no-show`);
+      } catch (e) {
+        // The provider's view decides: captured from the Stripe dashboard in the meantime, or a hold that had lapsed.
+        const state = await pay.readHold(v.payment_intent_id);
+        if (state.status === "captured") applyHold(v, state, now);
+        else if (state.status !== "released") throw e;
+        v = getVisit(v.id)!;
+      }
+    }
+    if (v.status === "completed") markNoShow(v.id, "captured", note, now);
+    else if (v.status === "confirmed" || (v.status === "unconfirmed" && v.problem === "expired")) markNoShow(v.id, "released", note, now);
+    else if (v.status === "cancelled") return { ok: false, error: "That visit was cancelled, so nobody was due to come." };
+    else return { ok: false, error: "That visit was never confirmed, so nobody was due to come and nothing was held." };
+    const after = getVisit(v.id)!;
+    return { ok: true, visit: after, money: after.no_show_money ?? "released" };
+  });
+  if (outcome.ok) await emailNoShow(outcome.visit);
+  return outcome;
+}
+
+/** The admin has dealt with a reported no-show, so it leaves the board. */
+export async function clearNoShow(visitId: string, now: Date = new Date()): Promise<boolean> {
+  return withVisit(visitId, async () => resolveNoShow(visitId, now));
+}
+
+export type MoveOutcome = { ok: true; visit: Visit } | { ok: false; error: string };
+
+/**
+ * A household asks to move one visit to another window of its week. Nothing moves yet: the pro's profile lists the
+ * windows they are free as a rule, not what they have agreed to, so every booking on Fixture is the pro's yes, and so
+ * is this. The window must still be one moveOptionsFor offers. The pro is emailed.
+ */
+export async function askMove(visitId: string, householdId: string, toStartsAt: string, note: string, now: Date = new Date()): Promise<MoveOutcome> {
+  const outcome = await withVisit(visitId, async (): Promise<{ ok: true; visit: Visit; move: VisitMove } | { ok: false; error: string }> => {
+    const v = getVisit(visitId);
+    if (!v || v.household_id !== householdId) return { ok: false, error: NOT_YOURS };
+    if (!isOpen(v)) return { ok: false, error: "That visit is already closed." };
+    if (v.cover_for) return { ok: false, error: "A visit someone is covering is arranged by Fixture. Call us to move it." };
+    if (!canChangeFreely(v.starts_at, now)) return { ok: false, error: LATE };
+    if (v.move_id) return { ok: false, error: "You have already asked to move this visit. Take that request back first." };
+    const to = moveOptionsFor(v, now).find((o) => o.startsAt === toStartsAt);
+    if (!to) return { ok: false, error: "That window is no longer free. Pick another." };
+    const id = insertMove({ visitId: v.id, fromStartsAt: v.starts_at, toStartsAt: to.startsAt, toEndsAt: to.endsAt, toWindow: to.window, note, at: now });
+    const move = id ? getMove(id) : null;
+    if (!move) return { ok: false, error: "That request could not be saved. Try again." };
+    return { ok: true, visit: getVisit(v.id)!, move };
+  });
+  if (!outcome.ok) return outcome;
+  await emailMoveAsked(outcome.visit, outcome.move);
+  return { ok: true, visit: outcome.visit };
+}
+
+/**
+ * The pro's yes or no to a move. Yes puts the visit in the new window at the same price, with its hold untouched: the
+ * payment round places one that is now due and replaces one that would lapse before the new window closes. No leaves
+ * it where it was. An answer after the time to answer has passed is refused. The household is emailed.
+ */
+export async function answerMove(moveId: string, proId: string, accept: boolean, now: Date = new Date()): Promise<MoveOutcome> {
+  const asked = getMove(moveId);
+  if (!asked) return { ok: false, error: "That request does not exist." };
+  // What the household is told once the lock is let go: the answer, or that the time for one ran out.
+  type Told = { move: VisitMove; answer: "accepted" | "declined" | "lapsed"; fromWindow: Visit["window"] };
+  const { result, told } = await withVisit(asked.visit_id, async (): Promise<{ result: MoveOutcome; told: Told | null }> => {
+    const refuse = (error: string, told: Told | null = null) => ({ result: { ok: false as const, error }, told });
+    const move = getMove(moveId);
+    const v = getVisit(asked.visit_id);
+    if (!move || !v || v.cleaner_id !== proId) return refuse("That request is not yours to answer.");
+    if (move.status !== "requested") return refuse("That request has already been answered or taken back.");
+    if (!isOpen(v)) {
+      setMoveStatus(move.id, "withdrawn", now);
+      return refuse("That visit is no longer on, so there is nothing to move.");
+    }
+    if (now.getTime() > moveAnswerBy(v.starts_at, move.to_starts_at).getTime()) {
+      setMoveStatus(move.id, "lapsed", now);
+      return refuse("The time to answer has passed, so the visit stays where it was.", { move, answer: "lapsed", fromWindow: v.window });
+    }
+    if (!accept) {
+      setMoveStatus(move.id, "declined", now);
+      return { result: { ok: true, visit: v }, told: { move, answer: "declined", fromWindow: v.window } };
+    }
+    if (moveNowClashes(v, { startsAt: move.to_starts_at, endsAt: move.to_ends_at, window: move.to_window })) {
+      return refuse("You now have another visit in that window. Decline this move, or free the window first.");
+    }
+    if (!moveVisitTo(v.id, move.to_starts_at, move.to_ends_at, move.to_window)) return refuse("The visit could not be moved there. Decline, and ask the household to pick another window.");
+    setMoveStatus(move.id, "accepted", now);
+    return { result: { ok: true, visit: getVisit(v.id)! }, told: { move, answer: "accepted", fromWindow: v.window } };
+  });
+  if (told) {
+    const moved = getVisit(asked.visit_id);
+    // Moved nearer, the visit may be inside the hold window already: hold it now rather than at the next round.
+    if (moved && told.answer === "accepted" && moved.status === "scheduled" && holdIsDue(moved.starts_at, now)) {
+      await placeHold(moved.id, now).catch((e) => console.error(`[payments] hold after moving visit ${moved.id} failed:`, e));
+    }
+    const after = getVisit(asked.visit_id);
+    if (after) await emailMoveAnswered(after, told.move, told.answer, told.fromWindow);
+  }
+  return result;
+}
+
+/** The household takes back a move the pro has not answered. The pro is emailed. */
+export async function withdrawMove(moveId: string, householdId: string, now: Date = new Date()): Promise<MoveOutcome> {
+  const asked = getMove(moveId);
+  if (!asked) return { ok: false, error: "That request does not exist." };
+  const outcome = await withVisit(asked.visit_id, async (): Promise<{ ok: true; visit: Visit; move: VisitMove } | { ok: false; error: string }> => {
+    const move = getMove(moveId);
+    const v = getVisit(asked.visit_id);
+    if (!move || !v || v.household_id !== householdId) return { ok: false, error: NOT_YOURS };
+    if (move.status !== "requested") return { ok: false, error: "That request has already been answered." };
+    setMoveStatus(move.id, "withdrawn", now);
+    return { ok: true, visit: getVisit(v.id)!, move };
+  });
+  if (!outcome.ok) return outcome;
+  await emailMoveWithdrawn(outcome.visit, outcome.move);
+  return { ok: true, visit: outcome.visit };
+}
+
+/** A move the pro did not answer in time: it lapses, the visit stays put, and the household is told. */
+async function lapseMove(m: VisitMove, now: Date): Promise<void> {
+  const lapsed = await withVisit(m.visit_id, async () => {
+    if (getMove(m.id)?.status !== "requested") return false;
+    setMoveStatus(m.id, "lapsed", now);
+    return true;
+  });
+  const v = lapsed ? getVisit(m.visit_id) : null;
+  if (v) await emailMoveAnswered(v, m, "lapsed", v.window);
+}
+
 /** After the household confirmed a stopped hold with their bank on the page, reads where it stands. */
 export async function refreshHold(visitId: string, now: Date = new Date()): Promise<Visit | null> {
   const after = await withVisit(visitId, async () => {
@@ -209,6 +406,8 @@ export async function refreshHold(visitId: string, now: Date = new Date()): Prom
     return getVisit(v.id);
   });
   await emailHoldProblem(after);
+  // A hold captured from the Stripe dashboard is recorded here, not by the round.
+  await emailReviewAsk(after);
   return after;
 }
 
@@ -257,8 +456,9 @@ export type RoundSummary = { at: string; planned: number; held: number; unconfir
 
 /**
  * The payment round, run every few minutes by src/instrumentation.ts and on demand from the admin board:
- * plan visits ahead, capture the ones that happened, renew holds that would lapse, hold the ones coming up, and close
- * the ones whose window opened without a hold. One failure is logged and counted; the round carries on.
+ * plan visits ahead, capture the ones that happened, renew holds that would lapse, hold the ones coming up, close
+ * the ones whose window opened without a hold, and lapse the moves a pro did not answer in time. One failure is logged
+ * and counted; the round carries on.
  */
 export async function runPaymentRound(now: Date = new Date()): Promise<RoundSummary> {
   // Two rounds at once would only queue on the same locks; the second waits for the first instead.
@@ -310,6 +510,12 @@ export async function runPaymentRound(now: Date = new Date()): Promise<RoundSumm
           s.lapsed++;
         });
       });
+    }
+    for (const m of listOpenMoves()) {
+      // Measured from where the visit is now, as the page and the pro's answer measure it.
+      const visit = getVisit(m.visit_id);
+      if (!visit || now.getTime() <= moveAnswerBy(visit.starts_at, m.to_starts_at).getTime()) continue;
+      await attempt("lapsing a move", m.visit_id, () => lapseMove(m, now));
     }
     return s;
   })();

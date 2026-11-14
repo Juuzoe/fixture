@@ -5,8 +5,9 @@ import { requireAuth, type SessionUser } from "@/server/auth/session";
 import { payments, paymentsDouble } from "@/server/payments";
 import type { Canceller } from "@/lib/visits";
 import { getHouseholdBilling } from "@/features/payments/queries";
-import { assignCover, cancelVisit, refreshHold, runPaymentRound } from "./engine";
+import { answerMove, askMove, assignCover, cancelVisit, clearNoShow, refreshHold, reportNoShow, runPaymentRound, skipVisit, withdrawMove } from "./engine";
 import { getVisit, type Visit } from "./queries";
+import { MoveSchema, NoShowSchema } from "./schema";
 
 export type VisitActionState = { error?: string };
 
@@ -32,6 +33,71 @@ export async function cancelVisitAction(_prev: VisitActionState, formData: FormD
   const outcome = await cancelVisit(v.id, by);
   if (!outcome.ok) return { error: outcome.error };
   redirect(`${backTo(user, v)}?cancelled=${v.id}`);
+}
+
+/** A household skips one visit, 24 hours or more before it. Closer than that the engine refuses and the page offers the late cancellation. */
+export async function skipVisitAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  const user = await requireAuth("household");
+  const v = getVisit(String(formData.get("visitId") ?? ""));
+  if (!v || v.household_id !== user.id) return { error: "That visit is not yours to skip." };
+  const outcome = await skipVisit(v.id, user.id);
+  if (!outcome.ok) return { error: outcome.error };
+  redirect(`/introductions/${v.introduction_id}?skipped=${v.id}`);
+}
+
+/** A household asks its pro to move one visit to another window of the same week. The pro answers. */
+export async function askMoveAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  const user = await requireAuth("household");
+  const parsed = MoveSchema.safeParse({ visitId: formData.get("visitId") ?? "", to: formData.get("to") ?? "", note: formData.get("note") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Pick a window." };
+  const v = getVisit(parsed.data.visitId);
+  if (!v || v.household_id !== user.id) return { error: "That visit is not yours to move." };
+  const outcome = await askMove(v.id, user.id, parsed.data.to, parsed.data.note);
+  if (!outcome.ok) return { error: outcome.error };
+  redirect(`/introductions/${v.introduction_id}?moveAsked=${v.id}`);
+}
+
+/** The household takes back a move its pro has not answered. */
+export async function withdrawMoveAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  const user = await requireAuth("household");
+  const v = getVisit(String(formData.get("visitId") ?? ""));
+  if (!v || v.household_id !== user.id || !v.move_id) return { error: "There is no request of yours to take back on that visit." };
+  const outcome = await withdrawMove(v.move_id, user.id);
+  if (!outcome.ok) return { error: outcome.error };
+  redirect(`/introductions/${v.introduction_id}?moveWithdrawn=${v.id}`);
+}
+
+/** The pro's yes or no to a move. Only the pro who does that visit can answer. */
+export async function answerMoveAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  const user = await requireAuth("cleaner");
+  const decision = String(formData.get("decision") ?? "");
+  const v = getVisit(String(formData.get("visitId") ?? ""));
+  if (!v || v.cleaner_id !== user.id || !v.move_id) return { error: "There is no request for you to answer on that visit." };
+  if (decision !== "accept" && decision !== "decline") return { error: "Choose accept or decline." };
+  const outcome = await answerMove(v.move_id, user.id, decision === "accept");
+  if (!outcome.ok) return { error: outcome.error };
+  redirect(`/introductions/${v.introduction_id}?${decision === "accept" ? "moved" : "moveDeclined"}=${v.id}`);
+}
+
+/** A household says nobody came. The hold is released, or a visit already charged is flagged for the admin. */
+export async function reportNoShowAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
+  const user = await requireAuth("household");
+  const parsed = NoShowSchema.safeParse({ visitId: formData.get("visitId") ?? "", note: formData.get("note") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "That report could not be read." };
+  const v = getVisit(parsed.data.visitId);
+  if (!v || v.household_id !== user.id) return { error: "That visit is not yours to report." };
+  const outcome = await reportNoShow(v.id, user.id, parsed.data.note);
+  if (!outcome.ok) return { error: outcome.error };
+  redirect(`/introductions/${v.introduction_id}?reported=${v.id}`);
+}
+
+/** The admin has dealt with a reported no-show: it leaves the board. */
+export async function clearNoShowAction(formData: FormData): Promise<void> {
+  await requireAuth("admin");
+  const visitId = String(formData.get("visitId") ?? "");
+  if (!getVisit(visitId)) throw new Error("No such visit");
+  await clearNoShow(visitId);
+  redirect(`/admin/visits/${visitId}?cleared=1`);
 }
 
 /** Stripe only: what the page needs to ask the household's bank to confirm a stopped hold. */

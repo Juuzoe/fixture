@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { CONSENT_NO } from "./consent";
 import { expect, test, type Page } from "@playwright/test";
-import { gbp, moveVisit, row, rows, signIn } from "./support";
+import { gbp, moveVisit, row, rows, runPaymentRound, signIn } from "./support";
 import { E2E_WEBHOOK_SECRET } from "./webhook-secret";
 
 /**
@@ -44,10 +44,8 @@ const offsite: string[] = [];
 
 /** The admin's button for the payment round, which otherwise runs by itself every ten minutes. */
 async function runRound() {
-  await admin.goto("/admin/board");
-  await admin.getByRole("button", { name: "Run the payment round now" }).click();
-  await expect(admin).toHaveURL(/round=1/);
-  await expect(admin.getByText("Payment round done.")).toBeVisible();
+  // Twice, so a round another spec file started a moment earlier cannot stand in for this one (support.ts).
+  await runPaymentRound(admin);
 }
 
 test.beforeAll(async ({ browser, baseURL }) => {

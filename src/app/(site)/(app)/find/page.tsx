@@ -20,7 +20,9 @@ import { districtOf, normalisePostcode } from "@/lib/postcode";
 import { hoursOptions, parseServiceParam, prosTitle, type ServiceId } from "@/lib/services";
 import { frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotLabel, slotShort, type Frequency } from "@/lib/slots";
 import { countRecentCovers } from "@/features/visits";
+import { countPaidVisitsByCleaner, proofFor, summariesByCleaner, type RatingSummary } from "@/features/reviews";
 import { currentUser } from "@/server/auth/session";
+import { reviewsArePublic } from "@/server/env";
 
 // Each list is one search, and it names the pros free on it: not for search engines, whatever the site allows.
 export const metadata: Metadata = { title: "Find a pro", robots: { index: false } };
@@ -122,6 +124,9 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
   const matches = rankCleaners(query, approved);
   const coverAnyTime = rankCleaners({ ...query, slots: [], maxRatePence: undefined }, approved).length;
   const regulars = countRegularsByCleaner();
+  // Scores only once reviews are switched on (REVIEWS_PUBLIC); a pro with none says what is true instead.
+  const scores = reviewsArePublic ? summariesByCleaner() : new Map<string, RatingSummary>();
+  const paidVisits = countPaidVisitsByCleaner();
   const tabHref = (id: ServiceId) => `/find?service=${id}${keep}${slotsParam}`;
   const clearHref = `/find?service=${service.id}${keep}`;
   const summary = `${slots.map(slotShort).join(", ")}. ${hoursLabel(hours)}, ${frequencyLabel(frequency)}.${maxRatePence ? ` Pros charging up to ${formatPence(maxRatePence)} an hour.` : ""}`;
@@ -188,6 +193,12 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
                   quote={quoteFee({ ratePence: m.ratePence, hours, frequency, market, proRegulars: regulars.get(m.cleaner.id) ?? 0 })}
                   frequency={frequency}
                   regulars={regulars.get(m.cleaner.id)}
+                  proof={proofFor({
+                    reviewsShown: reviewsArePublic,
+                    summary: scores.get(m.cleaner.id) ?? null,
+                    paidVisits: paidVisits.get(m.cleaner.id) ?? 0,
+                    regulars: regulars.get(m.cleaner.id) ?? 0,
+                  })}
                   name={user ? undefined : shortName(m.cleaner.name)}
                   href={`/pros/${m.cleaner.id}?service=${service.id}&hours=${hours}&frequency=${frequency}${slotsParam}${keep}`}
                 />

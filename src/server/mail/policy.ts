@@ -11,11 +11,17 @@ export const MAIL_KINDS = {
   "request-withdrawn": "Request withdrawn",
   "introduction-ended": "Arrangement ended",
   "visit-cancelled": "Visit cancelled",
+  "visit-skipped": "Visit skipped",
+  "move-asked": "Move asked",
+  "move-answered": "Move answered",
+  "move-withdrawn": "Move withdrawn",
+  "no-show-reported": "No-show reported",
   "hold-problem": "Card problem",
   "payouts-needed": "Payouts needed",
   "cover-found": "Cover found",
   "cover-visit": "Cover visit",
   "account-deletion": "Deletion request",
+  "review-ask": "Review request",
 } as const;
 
 export type MailKind = keyof typeof MAIL_KINDS;

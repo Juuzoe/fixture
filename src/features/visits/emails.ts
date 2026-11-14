@@ -1,10 +1,24 @@
 import "server-only";
+import { BRAND } from "@/lib/brand";
 import { serviceById } from "@/lib/services";
-import { visitLabel } from "@/lib/visits";
+import { momentLabel, moveAnswerBy, visitLabel } from "@/lib/visits";
 import { findUserById } from "@/server/auth/users";
-import { coverFoundEmail, coverVisitEmail, holdProblemEmail, payoutsNeededEmail, visitCancelledEmail, type VisitFacts } from "@/server/mail/notices";
+import {
+  coverFoundEmail,
+  coverVisitEmail,
+  holdProblemEmail,
+  moveAnsweredEmail,
+  moveAskedEmail,
+  moveWithdrawnEmail,
+  noShowAdminEmail,
+  noShowProEmail,
+  payoutsNeededEmail,
+  visitCancelledEmail,
+  visitSkippedEmail,
+  type VisitFacts,
+} from "@/server/mail/notices";
 import { sendEmail } from "@/server/mail/send";
-import type { Visit } from "./queries";
+import type { Visit, VisitMove } from "./queries";
 
 // Each notice has a ref, so the outbox sends it once however often the round or a webhook passes the same state.
 // A failure here is logged and never undoes the payment step that came before it.
@@ -66,6 +80,54 @@ export function emailVisitCancelled(v: Visit): Promise<void> {
       const to = emailOf(v.cleaner_id);
       if (to) await sendEmail(to, visitCancelledEmail(facts(v), by, "pro"), "visit-cancelled", `${v.id}:pro`);
     }
+  });
+}
+
+/** The pro hears that one visit is off, and that the rest carry on. */
+export function emailVisitSkipped(v: Visit): Promise<void> {
+  return quietly("skip notice", async () => {
+    if (!v.skipped_at) return;
+    const to = emailOf(v.cleaner_id);
+    if (to) await sendEmail(to, visitSkippedEmail(facts(v)), "visit-skipped", v.id);
+  });
+}
+
+/** The pro is asked to move one visit. `v` is the visit as it stands, with the request on it. */
+export function emailMoveAsked(v: Visit, move: VisitMove): Promise<void> {
+  return quietly("move request", async () => {
+    const to = emailOf(v.cleaner_id);
+    if (!to) return;
+    const m = { to: visitLabel(move.to_starts_at, move.to_window), answerBy: momentLabel(moveAnswerBy(move.from_starts_at, move.to_starts_at)), note: move.note };
+    await sendEmail(to, moveAskedEmail(facts(v), m), "move-asked", move.id);
+  });
+}
+
+/** The household hears the pro's answer, or that none came in time. `fromWindow` is the window the visit was asked out of. */
+export function emailMoveAnswered(v: Visit, move: VisitMove, outcome: "accepted" | "declined" | "lapsed", fromWindow: Visit["window"]): Promise<void> {
+  return quietly("move answer", async () => {
+    const to = emailOf(v.household_id);
+    if (!to) return;
+    const m = { from: visitLabel(move.from_starts_at, fromWindow), to: visitLabel(move.to_starts_at, move.to_window) };
+    await sendEmail(to, moveAnsweredEmail(facts(v), outcome, m), "move-answered", move.id);
+  });
+}
+
+/** The pro hears that a move they had not answered is no longer wanted. */
+export function emailMoveWithdrawn(v: Visit, move: VisitMove): Promise<void> {
+  return quietly("move withdrawal", async () => {
+    const to = emailOf(v.cleaner_id);
+    if (to) await sendEmail(to, moveWithdrawnEmail(facts(v), visitLabel(move.to_starts_at, move.to_window)), "move-withdrawn", move.id);
+  });
+}
+
+/** A reported no-show goes to the pro, for their side of it, and to the admin, who has it on the board. */
+export function emailNoShow(v: Visit): Promise<void> {
+  return quietly("no-show notice", async () => {
+    if (!v.no_show_reported_at || !v.no_show_money) return;
+    const n = { money: v.no_show_money, note: v.no_show_note };
+    const pro = emailOf(v.cleaner_id);
+    if (pro) await sendEmail(pro, noShowProEmail(facts(v), n), "no-show-reported", `${v.id}:pro`);
+    await sendEmail(BRAND.supportEmail, noShowAdminEmail(facts(v), { ...n, visitId: v.id, paymentIntentId: v.payment_intent_id }), "no-show-reported", `${v.id}:admin`);
   });
 }
 
