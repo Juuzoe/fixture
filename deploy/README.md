@@ -39,7 +39,7 @@ The site is closed to search engines until you open it. One setting does it, rea
 ssh vps app-env fixture SEARCH_INDEXING=1
 ```
 
-Open, the home page, For pros, Pricing, the guides, the terms and the privacy notice can be indexed. Find a pro, profiles and every signed-in page stay out of search: each carries `noindex` in a header and on the page, and `robots.txt` asks crawlers not to fetch the signed-in areas.
+Open, the home page, For pros, Pricing, each service's page, the guides, the terms and the privacy notice can be indexed. Find a pro, profiles, the sign-in pages and every signed-in page stay out of search: each carries `noindex` in a header and on the page, and `robots.txt` asks crawlers not to fetch the signed-in areas.
 
 Without `RESEND_API_KEY` no email leaves the server: every email waits as a `pending` row in `email_outbox`, readable on /admin/emails, and the ones still worth sending go out within ten minutes of the key being set. `MAIL_FROM` must be on a domain verified in Resend: add the SPF and DKIM records it gives you to the domain's DNS, and a DMARC record (`v=DMARC1; p=none; rua=mailto:<you>`) so the big inboxes accept it. `NEXT_PUBLIC_APP_URL` is the address every link in an email points at.
 
