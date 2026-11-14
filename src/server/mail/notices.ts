@@ -252,7 +252,7 @@ export function holdProblemEmail(v: VisitFacts, problem: Extract<HoldProblem, "d
         ...hello,
         `Your card declined the ${price} hold for your visit with ${v.proName}, ${v.when}. ${notYet}`,
         "",
-        "Save another card on Your home, or Fixture tries this one again tomorrow:",
+        "Save another card on Your details, or Fixture tries this one again tomorrow:",
         link("/account#card"),
       ]);
     case "authentication":
@@ -268,7 +268,7 @@ export function holdProblemEmail(v: VisitFacts, problem: Extract<HoldProblem, "d
         ...hello,
         `There is no card on your account to hold ${price} for your visit with ${v.proName}, ${v.when}. ${notYet}`,
         "",
-        "Save one on Your home:",
+        "Save one on Your details:",
         link("/account#card"),
       ]);
   }
@@ -315,7 +315,7 @@ export function reviewAskEmail(r: { introductionId: string; householdName: strin
     r.shown
       ? `Your review shows on ${pro}'s profile with your first name and initial, whatever the score. You can change it at any time.`
       : `We read every review. They are not shown on profiles yet; when they are, yours shows on ${pro}'s profile with your first name and initial, whatever the score. You can change it at any time.`,
-    `Only a household with a paid visit can review ${pro}, which is why yours counts.`,
+    `Only a household with a paid visit can review ${pro}.`,
     "",
     `There is no reward for reviewing, and this is the only time we ask about ${pro}.`,
   ]);

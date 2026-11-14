@@ -96,10 +96,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     const postcode = normalisePostcode(parsed.data.postcode ?? "");
     const district = postcode ? districtOf(postcode) : null;
     if (!postcode || !district) {
-      return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: echo };
+      return { fieldErrors: { postcode: "That does not look like a UK postcode. A full one looks like B15 2TT." }, values: echo };
     }
     // The windows searched before signing up become the household's, so the booking it came for can go ahead.
-    // Six at most, as Your home allows.
+    // Six at most, as Your details allows.
     household = { postcode, district, slots: parseSlotsParam(String(formData.get("slots") ?? "")).slice(0, 6) };
   }
 

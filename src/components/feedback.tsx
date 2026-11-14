@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { IconAlertTriangle, IconInfoCircle } from "./icons";
 import { Tick } from "./tick";
@@ -79,8 +80,8 @@ export function NoMatches({ what, filters, total, clearHref, children }: { what:
 export function Forbidden({ requiredRole, backHref = "/home" }: { requiredRole: "household" | "cleaner" | "admin"; backHref?: string }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded border border-border bg-surface px-6 py-8">
-      <h1 className="text-xl">This page is for {requiredRole === "admin" ? "the Fixture admin" : `${requiredRole}s`}.</h1>
-      <p className="measure text-text-2">You are signed in, but with a different kind of account. If you think you should see this, email hello at the address in the footer and say which page.</p>
+      <h1 className="text-xl">This page is for {requiredRole === "admin" ? "the Fixture admin" : `${requiredRole === "cleaner" ? "pro" : requiredRole}s`}.</h1>
+      <p className="measure text-text-2">You are signed in with a different kind of account. If you should be able to see this, write to {BRAND.supportEmail} and say which page.</p>
       <Link href={backHref} className="font-bold">
         Back to your home
       </Link>

@@ -10,7 +10,7 @@ import { saveSlots, type FormState } from "./actions";
 
 /**
  * Find a pro's first step: the windows, and the postcode when the account has none yet. The list only ever shows
- * pros free in a window, so it asks for one before showing anybody. The rest of the home waits for Your home.
+ * pros free in a window, so it asks for one before showing anybody. The rest of the home waits for Your details.
  */
 export function SlotsStep({ serviceId, pros, district, saved = [] }: { serviceId: string; pros: string; district?: string; saved?: Slot[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSlots, {});

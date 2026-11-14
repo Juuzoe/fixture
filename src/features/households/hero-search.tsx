@@ -46,7 +46,7 @@ export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: S
     router.push(findHref(postcode, service));
   }
 
-  const error = result.kind === "empty" ? "Type your postcode to see who covers it." : result.kind === "invalid" ? "That does not look like a UK postcode. Try B15 2TT." : null;
+  const error = result.kind === "empty" ? "Type your postcode to see who covers it." : result.kind === "invalid" ? "That does not look like a UK postcode. A full one looks like B15 2TT." : null;
 
   return (
     <div id="postcode" className="flex flex-col gap-4">

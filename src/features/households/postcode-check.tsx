@@ -26,7 +26,7 @@ export function PostcodeCheck() {
   return (
     <div id="postcode" className="flex flex-col gap-4">
       <form onSubmit={check} className="flex flex-col gap-3 sm:flex-row sm:items-end" noValidate>
-        <Field label="Your postcode" error={result.kind === "invalid" ? "That does not look like a UK postcode. Try B15 2TT." : undefined}>
+        <Field label="Your postcode" error={result.kind === "invalid" ? "That does not look like a UK postcode. A full one looks like B15 2TT." : undefined}>
           {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-44 font-mono uppercase" placeholder="B15 2TT" value={value} onChange={(e) => setValue(e.target.value)} />}
         </Field>
         <Button type="submit">Check my postcode</Button>

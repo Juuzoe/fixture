@@ -289,7 +289,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
             </Notice>
           ) : !isHouseholdReady(profile) ? (
             <Notice tone="warn" title={needsPostcode ? "Tell us your postcode first." : "Set your slots first."}>
-              <Link href={`/account?next=${encodeURIComponent(`/pros/${cleaner.user_id}?service=${service.id}`)}`}>Two minutes on Your home</Link>, then you can ask {first}.
+              <Link href={`/account?next=${encodeURIComponent(`/pros/${cleaner.user_id}?service=${service.id}`)}`}>Two minutes on Your details</Link>, then you can ask {first}.
             </Notice>
           ) : !coversYou ? (
             <Notice tone="warn" title={`${first} does not cover ${profile.district}.`}>

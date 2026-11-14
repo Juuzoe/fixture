@@ -6,6 +6,11 @@ import { VISIT_RULES } from "../../lib/visits.ts";
 
 export type Email = { subject: string; text: string };
 
+/** Emails greet by first name, as the notices do: a full name reads as a mail merge. */
+function first(name: string): string {
+  return name.split(" ")[0] || name;
+}
+
 export type BookingFacts = {
   householdName: string;
   proName: string;
@@ -26,7 +31,7 @@ export type BookingFacts = {
 export function bookingConfirmation(b: BookingFacts): Email {
   const regular = b.frequency !== "once";
   const lines: Array<string | null> = [
-    `Hello ${b.householdName},`,
+    `Hello ${first(b.householdName)},`,
     "",
     `${b.proName} has accepted your request. This email is your booking confirmation. Keep it.`,
     "",
@@ -92,7 +97,7 @@ export function deletionAskedEmail(name: string): Email {
   return {
     subject: `We have your request to delete your ${BRAND.name} account`,
     text: [
-      `Hello ${name},`,
+      `Hello ${first(name)},`,
       "",
       `You asked us to delete your ${BRAND.name} account. We do it within one month and email you when it is done.`,
       "",
@@ -109,7 +114,7 @@ export function passwordResetEmail(name: string, link: string, ttlMinutes: numbe
   return {
     subject: `Reset your ${BRAND.name} password`,
     text: [
-      `Hello ${name},`,
+      `Hello ${first(name)},`,
       "",
       `Someone asked to reset the password for your ${BRAND.name} account. To choose a new one, open this link within ${ttlMinutes} minutes. It works once.`,
       "",
@@ -126,7 +131,7 @@ export function confirmEmailEmail(name: string, link: string, ttlHours: number):
   return {
     subject: `Confirm your email for ${BRAND.name}`,
     text: [
-      `Hello ${name},`,
+      `Hello ${first(name)},`,
       "",
       `To confirm this is your email, open this link within ${ttlHours} hours. Booking confirmations and visit notices come here, so it matters that it is right.`,
       "",

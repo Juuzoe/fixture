@@ -29,7 +29,7 @@ export function AccountMenu({ user }: { user: SessionUser }) {
   if (user.role === "household") {
     const links: AccountLink[][] = [
       [
-        { href: "/account", label: "Your home", hint: "Postcode, windows and what your pro sees" },
+        { href: "/account", label: "Your details", hint: "Postcode, windows and what your pro sees" },
         { href: "/account#card", label: "Payment card" },
         { href: "/introductions", label: "Your introductions" },
       ],

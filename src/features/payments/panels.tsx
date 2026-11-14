@@ -6,7 +6,7 @@ import type { CardFormConfig } from "./card-field";
 import { openPayoutsDashboard, startPayouts } from "./actions";
 import { cardLabel, type ProPayouts, type SavedCard } from "./queries";
 
-/** The household's card on Your home: what is saved, and a form to save or replace it. */
+/** The household's card on Your details: what is saved, and a form to save or replace it. */
 export function CardPanel({ card, config }: { card: SavedCard | null; config: CardFormConfig }) {
   return (
     <section id="card" className="flex flex-col gap-4 rounded border border-border bg-surface p-6" aria-labelledby="card-heading">

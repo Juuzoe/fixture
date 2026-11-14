@@ -16,7 +16,7 @@ export type DeletionState = { error?: string; done?: string };
 export async function requestAccountDeletion(): Promise<DeletionState> {
   const user = await requireAuth("household", "cleaner");
   if (!allow("deletion-request", user.id, 2, 24 * 60 * 60 * 1000)) {
-    return { error: "You have already asked today. We answer within a month, and usually within a few days." };
+    return { error: "You have already asked today. We delete the account within a month and email you when it is done." };
   }
   await sendEmail(BRAND.supportEmail, deletionRequestEmail({ id: user.id, name: user.name, email: user.email, role: user.role }), "account-deletion");
   await sendEmail(user.email, deletionAskedEmail(user.name), "account-deletion");
