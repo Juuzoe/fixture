@@ -19,7 +19,7 @@ export default function GlobalNotFound() {
         <main id="main" className="gutter mx-auto flex w-full max-w-3xl flex-col items-start gap-4 py-16">
           <Logo capHeight={18} />
           <h1 className="text-3xl">That page does not exist.</h1>
-          <p className="measure text-text-2">The link may be old or mistyped. Nothing has been lost.</p>
+          <p className="measure text-text-2">The link may be old or mistyped.</p>
           {/* This document has no header of its own, so it carries the ways back: the front page, the search, an account's home. */}
           <nav aria-label="Ways back" className="flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/" className="font-bold">

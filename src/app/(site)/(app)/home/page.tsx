@@ -143,7 +143,7 @@ function CleanerHome({ userId, name, saved }: { userId: string; name: string; sa
             <>We check ID, Basic DBS and insurance in person, then approve. Most are done within three days. Households cannot see you until then.</>
           ) : (
             <>
-              A headline, a service and rate, your district, the districts you cover and the windows you are free are all needed. <Link href="/account">Finish it now</Link>.
+              We need a headline, a service and rate, your district, the districts you cover and the windows you are free. <Link href="/account">Finish it now</Link>.
             </>
           )}
         </Notice>

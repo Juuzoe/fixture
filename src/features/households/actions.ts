@@ -15,7 +15,7 @@ export type FormState = {
   fieldErrors?: Partial<Record<string, string>>;
   values?: Record<string, string>;
   saved?: boolean;
-  /** New on every failed save of Your home; its form is keyed on it, so it is built again from what was submitted. */
+  /** New on every failed save of Your details; its form is keyed on it, so it is built again from what was submitted. */
   attempt?: number;
 };
 
@@ -50,7 +50,7 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return failed(issuesToFields(parsed.error.issues));
   const postcode = normalisePostcode(parsed.data.postcode);
   const district = postcode ? districtOf(postcode) : null;
-  if (!postcode || !district) return failed({ postcode: "That does not look like a UK postcode. Try B15 2TT." });
+  if (!postcode || !district) return failed({ postcode: "That does not look like a UK postcode. A full one looks like B15 2TT." });
   saveHouseholdProfile(user.id, { ...parsed.data, postcode, district });
   const next = formData.get("next");
   const back = typeof next === "string" ? safeNext(next, "") : "";
@@ -67,7 +67,7 @@ export async function saveSlots(_prev: FormState, formData: FormData): Promise<F
   if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw };
   const postcode = normalisePostcode(parsed.data.postcode);
   const district = postcode ? districtOf(postcode) : null;
-  if (!postcode || !district) return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: raw };
+  if (!postcode || !district) return { fieldErrors: { postcode: "That does not look like a UK postcode. A full one looks like B15 2TT." }, values: raw };
   saveHouseholdSlots(user.id, { postcode, district, slots: parsed.data.slots });
   const service = formData.get("service");
   redirect(isServiceId(service) ? `/find?service=${service}` : "/find");

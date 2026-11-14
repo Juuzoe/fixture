@@ -79,15 +79,15 @@ function householdLine(v: Visit, holdFrom: string, facts: MoneyFacts): string {
   switch (v.status) {
     case "scheduled":
       // With no card there is nothing to hold it on, and the line must not say there will be.
-      if (facts.hasCard === false) return `No card is saved, so ${price} cannot be held from ${holdFrom}. Save one on Your home and it is.`;
+      if (facts.hasCard === false) return `No card is saved, so ${price} cannot be held from ${holdFrom}. Save one on Your details and it will be.`;
       return `${price} is held on your card from ${holdFrom} and charged after the visit.`;
     case "confirmed":
       return `${price} held on your card, charged after the visit.`;
     case "unconfirmed":
       return {
-        no_card: `Not confirmed: there is no card to hold ${price} on. Save one on Your home.`,
+        no_card: `Not confirmed: there is no card to hold ${price} on. Save one on Your details.`,
         pro_payouts: `Not confirmed yet: ${pro} is still setting up how Fixture pays them. Nothing is held on your card.`,
-        declined: `Your card declined the ${price} hold. Save another card on Your home, or Fixture tries again tomorrow.`,
+        declined: `Your card declined the ${price} hold. Save another card on Your details, or Fixture tries again tomorrow.`,
         authentication: `Your bank wants you to confirm the ${price} hold before the visit is confirmed.`,
         expired: "The hold lapsed. Fixture places it again in the next few minutes.",
       }[v.problem ?? "no_card"];
@@ -226,7 +226,7 @@ function remedyFor(v: Visit, viewer: Viewer, facts: MoneyFacts): VisitView["reme
   if (!isOpen(v)) return null;
   if (viewer === "household") {
     const needsCard = (v.status === "scheduled" && facts.hasCard === false) || (v.status === "unconfirmed" && (!v.problem || v.problem === "no_card" || v.problem === "declined"));
-    return needsCard ? { href: "/account#card", label: "Open Your home" } : null;
+    return needsCard ? { href: "/account#card", label: "Open Your details" } : null;
   }
   if (viewer === "pro") {
     const needsPayouts = (v.status === "scheduled" && facts.payoutsOn === false) || (v.status === "unconfirmed" && v.problem === "pro_payouts");

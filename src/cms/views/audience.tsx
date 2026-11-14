@@ -289,7 +289,7 @@ export function AudienceView({ initPageResult, params, searchParams }: AdminView
                     <tr key={r.id}>
                       <td>{r.name}</td>
                       <td className="num">{r.pros}</td>
-                      <td className="num">{r.medianRate ? formatPence(r.medianRate) : "–"}</td>
+                      <td className="num">{r.medianRate ? formatPence(r.medianRate) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

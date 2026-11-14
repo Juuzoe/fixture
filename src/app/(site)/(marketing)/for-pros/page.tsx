@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 const STEPS = [
-  { title: "Create an account", body: "Name, email and a password. Two minutes." },
+  { title: "Create an account", body: "Name, email, mobile number and a password. Takes a minute." },
   { title: "Fill in your profile", body: "The services you offer and your rate for each, the districts you cover and the windows you are free." },
   { title: "Get three documents ready", body: "Photo ID with your right to work, a Basic DBS certificate, and public liability insurance." },
   { title: "Meet us once", body: "Half an hour in person, so we can see the originals and say hello." },
@@ -67,7 +67,7 @@ export default function ForProsPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-10">
           <div className="flex flex-col gap-2">
             <h2 className="text-3xl">How to join</h2>
-            <p className="measure text-text-2">Six steps. Most people are listed within a week of signing up.</p>
+            <p className="measure text-text-2">Six steps. The slowest is the Basic DBS, about two weeks if you do not have one yet.</p>
           </div>
           <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {STEPS.map((s, i) => (

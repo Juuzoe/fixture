@@ -83,9 +83,9 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
         {sp.sent ? <Notice tone="ok" title={`Sent to ${intro.cleaner_name}.`}>They answer within two days. We email you as soon as they do, and it shows here and on your home.</Notice> : null}
         {sp.accepted ? <Notice tone="ok" title="Accepted.">Numbers are now shown on both sides. Agree the first visit by text or a call.</Notice> : null}
         {sp.declined ? <Notice tone="info" title="Declined.">The household can ask someone else straight away.</Notice> : null}
-        {sp.withdrawn ? <Notice tone="info" title="Withdrawn.">The pro has been told it is no longer needed.</Notice> : null}
+        {sp.withdrawn ? <Notice tone="info" title="Withdrawn.">{intro.cleaner_name.split(" ")[0]} has been told it is no longer needed.</Notice> : null}
         {sp.ended ? <Notice tone="info" title="Ended.">The slot stops from the next visit.</Notice> : null}
-        {sp.stale ? <Notice tone="info" title="Already done.">This request was already answered, so nothing changed. The status below is up to date.</Notice> : null}
+        {sp.stale ? <Notice tone="info" title="Already done.">This request was already answered, so nothing changed. The status above is up to date.</Notice> : null}
         {sp.already ? <Notice tone="info" title="You had already asked.">This is the request that is still open.</Notice> : null}
         {cancelled ? (
           <Notice tone="info" title={`Visit cancelled: ${describeVisit(cancelled, viewer, now).when}.`}>
@@ -151,7 +151,7 @@ export default async function IntroductionPage({ params, searchParams }: PagePro
             <h2 id="visits-heading" className="text-xl">
               Visits
             </h2>
-            {upcoming.length ? <VisitList visits={upcoming} viewer={viewer} now={now} cardConfig={cardFormConfig()} facts={moneyFacts} /> : <p className="text-text-2">No visits planned from now.</p>}
+            {upcoming.length ? <VisitList visits={upcoming} viewer={viewer} now={now} cardConfig={cardFormConfig()} facts={moneyFacts} /> : <p className="text-text-2">No more visits are planned.</p>}
             {past.length ? (
               <>
                 <h3 className="text-lg">Earlier</h3>

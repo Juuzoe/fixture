@@ -8,7 +8,7 @@ export const SignInSchema = z.object({
 
 export const SignUpSchema = z
   .object({
-    role: z.enum(["household", "cleaner"], { message: "Choose whether you need a cleaner or you are one" }),
+    role: z.enum(["household", "cleaner"], { message: "Choose whether you need help at home or you are a pro" }),
     // Letters in any script, spaces, apostrophes, hyphens and dots: a name goes into emails to other people as written.
     name: z
       .string()
@@ -20,13 +20,13 @@ export const SignUpSchema = z
     phone: z
       .string()
       .trim()
-      .min(1, "Enter a phone number so your match can call you")
+      .min(1, "Enter a phone number, so your pro or household can ring you")
       .regex(/^(\+44\s?|0)\d[\d\s]{8,12}$/, "Enter a UK mobile or landline number"),
     password: z.string().min(8, "8 characters minimum"),
     postcode: z.string().trim().optional(),
   })
   .refine((v) => v.role !== "household" || (v.postcode && v.postcode.length >= 5), {
-    message: "Enter your postcode so we can check who covers your street",
+    message: "Enter your postcode so we can check who covers your district",
     path: ["postcode"],
   });
 

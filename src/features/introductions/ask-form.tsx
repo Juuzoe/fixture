@@ -147,7 +147,7 @@ export function AskForm({
         <div className="flex flex-col gap-1">
           <p className="font-bold">Your card</p>
           <p className="text-text-2">
-            {savedCard}. <Link href="/account#card">Change it on Your home</Link>.
+            {savedCard}. <Link href="/account#card">Change it on Your details</Link>.
           </p>
         </div>
       ) : (

@@ -49,7 +49,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
         </header>
         {sp.welcome ? (
           <Notice tone="info" title={`Welcome, ${user.name.split(" ")[0]}.`}>
-            Your account is made. Tick your windows and you see the {service.pros} who are free then. You can change them any time, here or on Your home.
+            Your account is made. Tick your windows and you see the {service.pros} who are free then. You can change them any time, here or on Your details.
           </Notice>
         ) : null}
         <SlotsStep serviceId={service.id} pros={service.pros} district={profile?.district || undefined} saved={profile?.slots} />
@@ -72,7 +72,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
     // Errors only once the step itself was sent: arriving from the landing page with no windows is not a mistake.
     const errors = sp.asked
       ? {
-          postcode: !typed.trim() ? "Type your postcode to see who covers it." : !searchDistrict ? "That does not look like a UK postcode. Try B15 2TT." : undefined,
+          postcode: !typed.trim() ? "Type your postcode to see who covers it." : !searchDistrict ? "That does not look like a UK postcode. A full one looks like B15 2TT." : undefined,
           slots: windows.success ? undefined : windows.error.issues[0]?.message,
         }
       : {};
@@ -207,7 +207,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
                 />
               ))}
               <p className="rounded bg-surface-2 p-4 text-xs text-text-2">
-                Every pro here was met in person by the person running Fixture, who saw their photo ID, right to work, a Basic DBS certificate and public liability insurance. Something not right after the first visit? Say so and we rematch you.
+                Every pro here was met in person by the person running Fixture, who saw their photo ID, right to work, a Basic DBS certificate and public liability insurance. Something not right after the first visit? Say so and we find you someone else.
               </p>
             </>
           ) : coverAnyTime > 0 ? (

@@ -20,7 +20,7 @@ export default async function BlogIndex() {
     <main id="main" className="gutter mx-auto flex w-full max-w-4xl flex-col gap-10 py-16">
       <header className="flex flex-col gap-3">
         <h1 className="text-4xl">Guides</h1>
-        <p className="measure text-lg text-text-2">What things cost, what the checks mean and what to expect, for households and for the pros who work for them. Written by the people running {BRAND.name}.</p>
+        <p className="measure text-lg text-text-2">What things cost, what the checks mean and what to expect, for households and for the pros who work for them. Written by the person running {BRAND.name}.</p>
       </header>
       {posts.length ? (
         <ul className="flex flex-col divide-y divide-border border-y border-border">

@@ -75,7 +75,7 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
     return { fieldErrors, values: raw };
   }
   const profile = getHouseholdProfile(user.id);
-  if (!isHouseholdReady(profile)) return { error: "Tell us your postcode and a slot first, on Your home.", values: raw };
+  if (!isHouseholdReady(profile)) return { error: "Tell us your postcode and a slot first, on Your details.", values: raw };
   const service = serviceById(parsed.data.service);
   const shape = shapeError(service, parsed.data.hours, parsed.data.frequency);
   if (shape) return { fieldErrors: shape, values: raw };

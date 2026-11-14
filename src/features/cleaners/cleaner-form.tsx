@@ -69,7 +69,7 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-xl">When you are free</h2>
-        <SlotGrid selected={slots} legend="Windows you could take work in" hint="Tick what is genuinely free now. You can decline any request without penalty, but a clean grid saves everyone’s time." />
+        <SlotGrid selected={slots} legend="Windows you could take work in" hint="Tick only the windows you are free now. You can decline any request without penalty, but an accurate grid saves everyone’s time." />
         {state.fieldErrors?.availability ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.availability}</p> : null}
       </section>
 

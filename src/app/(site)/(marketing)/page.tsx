@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 const FACTS = [
   { Icon: IconUserCheck, title: "Met in person", body: "Photo ID, right to work, a Basic DBS certificate and public liability insurance, seen by us." },
   { Icon: IconReceipt2, title: "The price, up front", body: "Every price shows what the pro keeps and Fixture’s fee, worked out in public." },
-  { Icon: IconShieldCheck, title: "No contract", body: "Stop any time. No notice period, no cancellation fee, for you or for them." },
+  { Icon: IconShieldCheck, title: "No contract", body: "Stop any time. No notice period and no fee for ending, for you or for them." },
 ];
 
 /** Typical jobs, each priced with the cheapest pro bookable today for that service: "From" is a real price. */
@@ -158,7 +158,7 @@ export default async function LandingPage() {
       <section id="prices" className="gutter py-16 md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
           <div className="flex flex-col gap-2">
-            <h2 className="text-3xl">Popular jobs and what they cost</h2>
+            <h2 className="text-3xl">Typical jobs and what they cost</h2>
             <p className="measure text-text-2">The lowest price bookable today for each job, Fixture’s fee included. Each pro sets their own rate, and the fee is worked out the same way for everyone.</p>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

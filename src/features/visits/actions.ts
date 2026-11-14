@@ -147,7 +147,7 @@ export async function confirmHoldAction(_prev: VisitActionState, formData: FormD
   const double = await paymentsDouble();
   if (double) await double.authenticateHold(v.payment_intent_id);
   const after = await refreshHold(v.id);
-  if (after?.status !== "confirmed") return { error: after?.problem_detail || "The bank did not confirm the hold. Try again, or save a different card on Your home." };
+  if (after?.status !== "confirmed") return { error: after?.problem_detail || "The bank did not confirm the hold. Try again, or save a different card on Your details." };
   redirect(`/introductions/${v.introduction_id}?confirmed=${v.id}`);
 }
 
