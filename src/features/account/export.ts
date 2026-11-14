@@ -1,0 +1,55 @@
+import "server-only";
+import { all, one } from "@/server/db/connection";
+
+type Row = Record<string, unknown>;
+
+/**
+ * Everything Fixture holds about one account, for that account: the rights of access and portability in the privacy
+ * notice, without an email to anyone. Other people appear only as the names this account has already been shown;
+ * their phone numbers, addresses and notes about their homes are theirs and are left out. Password hashes, session
+ * tokens and Stripe's ids are left out too: they are not information about the person.
+ */
+export function exportAccount(userId: string): Row | null {
+  const account = one<Row>("SELECT id, email, role, name, phone, created_at, updated_at, email_verified_at, heard_from, first_source FROM users WHERE id = ?", userId);
+  if (!account) return null;
+  const email = String(account.email);
+  const household = one<Row>(
+    "SELECT postcode, district, address_line, bedrooms, bathrooms, hours, frequency, slots, notes, updated_at, card_brand, card_last4, card_saved_at FROM household_profiles WHERE user_id = ?",
+    userId,
+  );
+  const pro = one<Row>(
+    `SELECT headline, bio, years_experience, rate_pence, home_district, districts, availability, services, dbs_status, dbs_issued_on, insurance_status,
+            insurance_expires_on, status, status_reason, status_changed_at, payouts_status, away_until, updated_at
+       FROM cleaner_profiles WHERE user_id = ?`,
+    userId,
+  );
+  const introductions = all<Row>(
+    `SELECT i.id, i.service, i.day, i.window, i.hours, i.frequency, i.rate_pence, i.fee_pence, i.fee_visit_pence, i.status, i.created_at, i.decided_at,
+            i.household_note, i.cleaner_note, h.name AS household_name, c.name AS pro_name
+       FROM introductions i JOIN users h ON h.id = i.household_id JOIN users c ON c.id = i.cleaner_id
+      WHERE i.household_id = ? OR i.cleaner_id = ? ORDER BY i.created_at`,
+    userId,
+    userId,
+  );
+  const visits = all<Row>(
+    `SELECT v.id, v.introduction_id, v.starts_at, v.ends_at, v.hours, v.price_pence, v.pro_share_pence, v.fee_pence, v.status, v.problem, v.captured_pence,
+            v.captured_at, v.cancelled_by, v.cancelled_late, v.cancelled_at
+       FROM visits v JOIN introductions i ON i.id = v.introduction_id
+      WHERE i.household_id = ? OR v.cleaner_id = ? ORDER BY v.starts_at`,
+    userId,
+    userId,
+  );
+  return {
+    exported_at: new Date().toISOString(),
+    about: "Everything Fixture holds about your account. Money is in pence. Times are UTC.",
+    account,
+    household_profile: household ?? null,
+    pro_profile: pro ?? null,
+    sign_in_providers: all<Row>("SELECT provider, created_at FROM user_identities WHERE user_id = ?", userId),
+    introductions,
+    visits,
+    emails_sent_to_you: all<Row>("SELECT kind, subject, status, created_at, sent_at FROM email_outbox WHERE to_email = ? ORDER BY created_at", email),
+    analytics_events: all<Row>("SELECT at, name, path, source, medium, campaign, device, district, service FROM events WHERE user_id = ? ORDER BY at", userId),
+    waitlist: all<Row>("SELECT postcode, district, created_at FROM waitlist WHERE email = ?", email),
+  };
+}

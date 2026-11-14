@@ -1,6 +1,29 @@
 import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 
+const dev = process.env.NODE_ENV !== "production";
+
+/**
+ * What a page may load and where it may send things. Scripts and styles are this site's own, plus Stripe's card form;
+ * inline ones are allowed because Next writes the page's data inline and a nonce would stop pages being prerendered.
+ * So this does not stop an injected inline script by itself: it stops one from loading code or sending data anywhere
+ * but here and Stripe, stops the site being framed, and stops a form being pointed at another site.
+ */
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.js.stripe.com${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  `connect-src 'self' https://api.stripe.com${dev ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  "frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com",
+  "worker-src 'self' blob:",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://connect.stripe.com",
+  "object-src 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
@@ -26,7 +49,11 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+          { key: "Content-Security-Policy", value: CSP },
+          // A browser that has seen the site once will not ask for it over plain http again for a year. This host only:
+          // the parent domain carries other products, and whether they are HTTPS-only is their decision.
+          ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
         ],
       },
     ];

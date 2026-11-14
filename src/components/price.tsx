@@ -44,6 +44,9 @@ export function PriceSplit({
           {formatPence(quote.feePence)} to Fixture{quote.limitedBy === "minimum" ? `, its ${formatPence(FEE_RULES.minPerVisitPence)} minimum a visit` : ""}.
         </p>
       ) : null}
+      {frequency && frequency !== "once" ? (
+        <p className="text-xs text-text-2">This price is locked for the arrangement: it stays the same for as long as it runs, unless you both agree a change.</p>
+      ) : null}
     </div>
   );
 }

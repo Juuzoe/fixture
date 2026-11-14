@@ -65,7 +65,7 @@ export function AccountMenuClient({
         <span className="hidden font-bold sm:inline">{first}</span>
         <IconChevronDown size={16} className="text-text-2 transition-transform dur-fast group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col rounded border border-border bg-surface p-2 shadow-raised">
+      <div className="menu-in absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col rounded border border-border bg-surface p-2 shadow-raised">
         <div className="flex flex-col gap-0.5 px-3 py-2">
           <span className="font-bold">{name}</span>
           <span className="truncate text-xs text-muted">{email}</span>

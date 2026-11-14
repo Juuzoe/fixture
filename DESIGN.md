@@ -3,7 +3,7 @@
 CONCEPT:       The agency's paper introduction card, done honestly: the pro's name, what they charge, where they go, when they are free, and what Fixture takes, all on one sheet.
 FRAME:         From October 2026, laid out after Thumbtack, the best-designed home-services marketplace in the four markets researched (research/home-services-design-and-channels.md): its homepage order (search bar with service and postcode, a trade tab strip, value props, price-anchored job cards, how it works, area links), its type ramp, 8px cards, pill buttons and pro-card anatomy. Fixture keeps its own name, hallmark, marigold, copy and the published split. Booking stays slot-first: the household names the slot before it sees a pro.
 DIRECTION:     Institutional / trustworthy structure (attribute map) with warm humanist type. Derived from two domain artifacts: the introduction card agencies hand to clients, and the tick list a cleaner leaves on the kitchen table. Not a named shelf direction; both calibration defaults (cream + serif + terracotta, and dark + acid accent) are refused.
-NEVER:         Sparkles, bubbles, droplets, mops, brooms, house outlines or leaves anywhere near the brand. Cards with drop shadows. Gradients anywhere. Uppercase tracked eyebrows. Numbered section markers. Stock photos of smiling cleaners. Stat rows ("10,000 cleans"). Em dashes. A second accent.
+NEVER:         Sparkles, bubbles, droplets, mops, brooms, house outlines or leaves anywhere near the brand. Cards with drop shadows. Gradients anywhere (tone comes from dot size and grain, see Backdrops). Uppercase tracked eyebrows. Numbered section markers. Stock photos of smiling cleaners. Stat rows ("10,000 cleans"). Em dashes. A second accent.
 
 ## Type
 display:       Figtree, variable, headings at 650. A geometric humanist sans in the family of the marketplace faces (Thumbtack's Rise, Avenir); one family for everything, as Thumbtack does.
@@ -56,11 +56,26 @@ scale:         4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 (--sp-1 to --sp-9). No o
 rhythm:        within a group at most --sp-4; between sections at least --sp-8 (--sp-9 on the landing page).
 
 ## Motion
-durations:     --dur-fast 120ms (press, hover), --dur 180ms (reveal, dialog), --dur-slow 280ms (the one hero moment).
-ease:          cubic-bezier(0.23, 1, 0.32, 1), ease-out only. Nothing bounces.
-properties:    transform and opacity only.
-the one moment: on the landing hero, the price split bar grows from 0 to the cleaner's share once, 280ms, on load. Nothing else animates on entry. Lists never animate.
-reduced motion: all durations become 0.01ms at the token layer.
+durations:     --dur-fast 120ms (press, hover, a menu, a tick), --dur 180ms (a notice arriving, a dialog), --dur-slow 280ms (the hallmark landing, the cookie question).
+ease:          cubic-bezier(0.23, 1, 0.32, 1), ease-out only. Nothing bounces, nothing loops, nothing moves on its own.
+properties:    transform and opacity only (scale for the hallmark, which is already placed with translate and rotate).
+the rule:      every animation answers something the person did, or marks one thing arriving once. From 13 November 2026, in src/app/globals.css:
+               strike    the hallmark lands on the landing hero on load, and the Vetted stamp lands when its section scrolls in: slightly large, then home, as a punch is struck
+               grow      the price split bar fills to the pro's share as its panel scrolls into view (on load where the browser cannot tie it to the scroll: before, it played on load, far below the fold, and nobody saw it)
+               rise      the three steps and the four checks arrive as their lists scroll in, each a little after the last. Those two lists and no others: a page where everything slides in says nothing
+               arrive    a notice rises 12px into place; the cookie question does the same 600ms after the page
+               drop      a menu drops 4px from its button
+               pop       a tick lands in its slot
+               nudge     the arrow on Find a pro leans 3px the way the button goes, on hover
+reduced motion: all durations become 0.01ms at the token layer; the three that follow the scroll position (grow, rise, the stamp) have no duration and are switched off by name.
+
+## Backdrops
+From 13 November 2026 the ink and quiet bands are a surface, not a flat fill. Three were built from one idea, the hallmark in three materials; BACKDROP (src/server/env.ts) picks one and sets it on <html data-backdrop>. Source: a designer's list of 22 backgrounds that make a page less flat; the three kept are the one-ink print textures, which suit the paper card and the stamp and need no blend and no photograph.
+halftone:      the default. The mark on the landing hero and the corner of each ink panel in a 45 degree marigold screen, dots growing down the diagonal, with a second grey pass 7px out of register. Panels with a button in the corner take the quiet ink screen, so the button stays the only marigold thing there.
+graphite:      speckled graphite on every ink band; the mark struck into it, lit below and shaded above, as a hallmark is struck into metal. The quietest of the three.
+paper:         paper stock (hue 75, a white, not a cream) with grain on the page and the quiet bands; the heroes turn light with ink text; the mark is a rubber stamp, hand-sized, in the corner. White cards then read as card on paper.
+how:           every shape is a mask in public/backdrops (scripts/brand/build_backdrops.mjs, from the logo's own outlines) with a token painted through it, so tokens.css is still the only file that names a colour. No CSS gradients. The mark shows from 1280px, where it clears the headline; phones keep the surface alone.
+to settle:     the owner picks one; the other two and their tokens can then be deleted.
 
 ## Copy
 voice:         Plain, first person plural for Fixture, second person for the reader. Sentence case. Local, never in dialect. The name is ordinary British English; Birmingham shows up in the facts (districts, the Assay Office), not in put-on slang.
@@ -187,7 +202,8 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - Trademark clearance for Fixture. Trigger: before any spend on signage, domain or print.
 - Payments in-app: built in Stripe test mode, 24 October 2026. Live keys. Trigger: Valten Studio Ltd registered.
 - The card form's look. Stripe's Payment Element sits in Stripe's own frame with its "stripe" theme and the 8px radius; it cannot read the tokens. Trigger: the first live booking.
-- Sign-in rate limiting. Trigger: before the first public link goes out; Caddy's rate limit on /sign-in is the cheap version.
+- Sign-in rate limiting: in the app since November 2026 (per address, per address and email, per email), with one map per bucket. Caddy's own limit is still worth adding in front.
+- A Connect Google button on Your details, for an account with a password whose address Google does not run (the sign-in refuses to join those by address alone). Trigger: the first person who asks why Google will not sign them in.
 - Validation on blur. Today every form validates on the server at submit and echoes the input back; the zod schemas are shared, so a blur pass is wiring, not design. Trigger: the first household who abandons sign-up at a validation error.
 - JSON-LD on the landing page. Trigger: a search console account; the only way to inline it is the API the gates forbid, so it needs a documented exception.
 - HMRC platform-reporting fields on the cleaner profile (address, date of birth, National Insurance number). Trigger: the first paid clean; before 31 January.

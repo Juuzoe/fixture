@@ -12,6 +12,10 @@ function photosDir(): string {
   return dir;
 }
 
+/** A 24-megapixel phone photo, with room to spare. Anything larger is refused before it is decoded. */
+const MAX_PIXELS = 25_000_000;
+const PHOTO_FORMATS: readonly string[] = ["jpeg", "png", "webp"];
+
 function photoPath(userId: string): string {
   if (!/^[a-z0-9]+$/i.test(userId)) throw new Error("Bad user id");
   return join(photosDir(), `${userId}.webp`);
@@ -24,7 +28,11 @@ function photoPath(userId: string): string {
 export async function storePhoto(userId: string, bytes: Buffer): Promise<void> {
   const out = photoPath(userId);
   const tmp = `${out}.${process.pid}.tmp`;
-  await sharp(bytes, { failOn: "error", limitInputPixels: 50_000_000 })
+  // sharp also reads SVG, GIF, TIFF and more. Only the three kinds the form offers are decoded, whatever type the
+  // upload claimed to be: the format comes from the file's own first bytes.
+  const { format } = await sharp(bytes, { limitInputPixels: MAX_PIXELS }).metadata();
+  if (!format || !PHOTO_FORMATS.includes(format)) throw new Error("Not a JPEG, PNG or WebP image");
+  await sharp(bytes, { failOn: "error", limitInputPixels: MAX_PIXELS })
     .rotate()
     .resize(640, 640, { fit: "cover", position: sharp.strategy.attention })
     .webp({ quality: 82 })

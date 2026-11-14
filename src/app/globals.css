@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/backdrops.css";
 
 /* Delete the framework palette, type ramp, radii, shadows and easings, then expose only the
    tokens. After this block a stock palette utility produces no class at all. */
@@ -177,11 +178,18 @@
 @utility z-toast { z-index: var(--z-toast); }
 @utility z-tooltip { z-index: var(--z-tooltip); }
 
-/* ── The three animations the app has. Durations come from the token layer, so reduced motion
-      collapses them to 0.01ms without a second media query. ── */
+/* ── Motion. Every animation here answers something the person did or marks something arriving once; nothing
+      loops, nothing moves on its own, and only transform and opacity change. Durations come from the token layer,
+      so reduced motion collapses them to 0.01ms without a second media query; the two that follow the scroll
+      position have no duration and are switched off by name below. ── */
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+/* scale, not transform: the hallmark is already placed with translate and rotate, and those must stay. */
+@keyframes strike { from { opacity: 0; scale: 1.14; } to { opacity: 1; scale: 1; } }
 
 .turning { animation: turn 900ms linear infinite; }
 @media (prefers-reduced-motion: reduce) { .turning { animation-duration: 2400ms; } }
@@ -189,5 +197,41 @@
 /* Skeletons wait 200ms before showing so a fast response never flashes one. */
 .skeleton-in { opacity: 0; animation: appear var(--dur) var(--easing) 200ms forwards; }
 
-/* The landing hero's one moment. */
+/* The split bar fills to the pro's share. Where the browser can tie it to the scroll position it fills as the panel
+   comes into view, which is when someone is looking; elsewhere it fills once on load, as it always did. */
 .split-grow { animation: grow var(--dur-slow) var(--easing) 120ms both; }
+@supports (animation-timeline: view()) {
+  .split-grow { animation: grow linear both; animation-timeline: view(); animation-range: entry 20% cover 35%; }
+}
+
+/* Children of a list rise into place as the list scrolls into view, each a little after the one before. Used twice on
+   the landing page (the three steps, the four checks) and nowhere else: a page where everything slides in says nothing. */
+@supports (animation-timeline: view()) {
+  .on-view > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  .on-view > :nth-child(2) { animation-range: entry 15% entry 85%; }
+  .on-view > :nth-child(3) { animation-range: entry 30% entry 100%; }
+  .on-view > :nth-child(4) { animation-range: entry 45% cover 20%; }
+}
+
+/* The hallmark lands on the hero once, the way a punch is struck: slightly large, then home. */
+.hero-mark { animation: strike var(--dur-slow) var(--easing) 160ms both; }
+/* The Vetted stamp on the landing page lands the same way when its section arrives. */
+@supports (animation-timeline: view()) {
+  .stamp-in { animation: strike linear both; animation-timeline: view(); animation-range: entry 30% entry 100%; }
+}
+
+/* A notice arrives; it does not blink into place. The cookie question waits until the page has been read a moment. */
+.arrive { animation: rise var(--dur) var(--easing) both; }
+.arrive-late { animation: rise var(--dur-slow) var(--easing) 600ms both; }
+/* A menu drops from its button. */
+details[open] > .menu-in { animation: drop var(--dur-fast) var(--easing) both; }
+/* A tick lands in its box. */
+:checked ~ .pop { animation: pop var(--dur-fast) var(--easing) both; }
+/* The arrow on a button leans the way the button goes. */
+.nudge { transition: transform var(--dur-fast) var(--easing); }
+:is(a, button):hover .nudge { transform: translateX(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .split-grow, .on-view > *, .stamp-in { animation: none; }
+  :is(a, button):hover .nudge { transform: none; }
+}

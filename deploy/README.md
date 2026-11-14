@@ -24,6 +24,13 @@ ssh vps app-env fixture RESEND_API_KEY
 ssh vps app-env fixture MAIL_FROM="Fixture <hello@<domain>>"
 ```
 
+Two more, both plain values. The address people write to is shown in the footer, the privacy notice and every email, and is read at build like the site's own address; until it is set the pages show `hello@fixture.example`, which receives nothing. And a live server will not start with no Stripe key unless it is told the stand-in is meant (see Payments below):
+
+```
+ssh vps app-env fixture NEXT_PUBLIC_SUPPORT_EMAIL=hello@<domain>
+ssh vps app-env fixture PAYMENTS=test-double      # only until the Stripe keys are in; remove it when they are
+```
+
 Without `RESEND_API_KEY` no email leaves the server: every email waits as a `pending` row in `email_outbox`, readable on /admin/emails, and the ones still worth sending go out within ten minutes of the key being set. `MAIL_FROM` must be on a domain verified in Resend: add the SPF and DKIM records it gives you to the domain's DNS, and a DMARC record (`v=DMARC1; p=none; rua=mailto:<you>`) so the big inboxes accept it. `NEXT_PUBLIC_APP_URL` is the address every link in an email points at.
 
 Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (`ssh vps app-env fixture GOOGLE_CLIENT_ID`, then the secret). In Google Cloud, create an OAuth client of type Web application, set up the consent screen (scopes `openid`, `email`, `profile`), and add `<NEXT_PUBLIC_APP_URL>/api/auth/google/callback` as an authorised redirect URI. While the consent screen is in Testing, only the test users you list can sign in. A Google address that matches an existing account signs into it and counts as confirmed; admins cannot use it.

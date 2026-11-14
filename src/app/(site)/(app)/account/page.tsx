@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/feedback";
 import { Status } from "@/components/status";
+import { DataPanel } from "@/features/account/data-panel";
 import { ConfirmEmailNotice } from "@/features/auth";
 import { CleanerForm, getCleanerProfile } from "@/features/cleaners";
 import { BreakForm } from "@/features/cleaners/break-form";
@@ -13,6 +14,7 @@ import { londonDate } from "@/lib/visits";
 import { getHouseholdProfile, HouseholdForm } from "@/features/households";
 import { CardPanel, PayoutsPanel } from "@/features/payments/panels";
 import { getHouseholdBilling, getProPayouts } from "@/features/payments/queries";
+import { safeNext } from "@/features/auth/schema";
 import { requireUser } from "@/server/auth/session";
 import { cardFormConfig, paymentsMode } from "@/server/payments";
 
@@ -22,7 +24,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
   const user = await requireUser("/account");
   const sp = await searchParams;
   const welcome = Boolean(sp.welcome);
-  const next = typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : undefined;
+  const next = (typeof sp.next === "string" && safeNext(sp.next, "")) || undefined;
 
   if (user.role === "admin") {
     return (
@@ -69,6 +71,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         {profile.status === "approved" || payouts.status !== "none" ? <PayoutsPanel payouts={payouts} hasDashboard={paymentsMode() === "stripe"} /> : null}
         <CleanerForm profile={profile} />
         <InviteCard link={`${BRAND.url}/for-pros?ref=${user.id}`} />
+        <DataPanel />
       </div>
     );
   }
@@ -89,6 +92,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
       {sp.card ? <Notice tone="ok" title="Card saved.">Every visit from now is held on it. Any visit your old card could not hold has been tried again.</Notice> : null}
       <HouseholdForm profile={profile} next={next ?? (welcome ? "/find" : undefined)} />
       {welcome ? null : <CardPanel card={getHouseholdBilling(user.id).card} config={cardFormConfig()} />}
+      {welcome ? null : <DataPanel />}
     </div>
   );
 }

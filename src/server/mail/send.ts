@@ -2,10 +2,13 @@ import "server-only";
 import { all, one, run } from "../db/connection";
 import { newId, nowIso } from "../../lib/ids";
 import { env, isProduction } from "../env";
-import { isRetryable, MAX_ATTEMPTS, OLDEST_RETRY_MINUTES, type MailKind } from "./policy";
+import { isRetryable, MAX_ATTEMPTS, OLDEST_RETRY_MINUTES, SECRET_KINDS, type MailKind } from "./policy";
 import type { Email } from "./templates";
 
 type Outgoing = { id: string; to_email: string; subject: string; body: string };
+
+/** The kinds whose text is dropped after sending, as SQL: constants from policy.ts, never anything a person typed. */
+const SECRET_KIND_LIST = [...SECRET_KINDS].map((k) => `'${k}'`).join(", ");
 
 /**
  * Writes the email to the outbox, then tries to send it. Never throws: a mail failure must not undo a booking
@@ -50,6 +53,9 @@ async function deliver(row: Outgoing): Promise<boolean> {
     });
     if (!res.ok) throw new Error(`Provider answered ${res.status}`);
     run("UPDATE email_outbox SET status = 'sent', sent_at = ?, error = '' WHERE id = ?", nowIso(), row.id);
+    // A sign-in or confirmation link is as good as a password while it lasts. Once the email has gone, its text is
+    // dropped, so the link is not sitting in the database or in a backup of it. (Unsent ones: src/server/retention.ts.)
+    run(`UPDATE email_outbox SET body = '' WHERE id = ? AND kind IN (${SECRET_KIND_LIST})`, row.id);
     return true;
   } catch (e) {
     try {

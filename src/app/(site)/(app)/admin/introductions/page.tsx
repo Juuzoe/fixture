@@ -8,14 +8,14 @@ import { daysSince, formatDateTime, relativeTime } from "@/lib/dates";
 import { formatPence } from "@/lib/money";
 import { serviceById } from "@/lib/services";
 import { slotShort } from "@/lib/slots";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Introductions" };
 
 const STATUSES: IntroductionStatus[] = ["requested", "accepted", "declined", "withdrawn", "ended"];
 
 export default async function AdminIntroductions({ searchParams }: PageProps<"/admin/introductions">) {
-  await requireUser("/admin/introductions");
+  await requireAdmin("/admin/introductions");
   const sp = await searchParams;
   const status = STATUSES.includes(sp.status as IntroductionStatus) ? (sp.status as IntroductionStatus) : undefined;
   const page = Math.max(1, Number(sp.page) || 1);

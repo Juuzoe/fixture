@@ -103,6 +103,16 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 - Analytics are Fixture's own, and only after a yes to the cookie question: page views with the district searched (never the postcode), the device class and where the visit came from. A new account from such a browser keeps its first source. Sign-up asks, optionally, how the person heard of Fixture. The Audience report reads both.
 - The admin is Payload at /admin, signed in through the site's own session: guides, pictures and the announcement bar live there, with the dashboard and the Audience report. The operations screens (board, vetting, matching, visits, emails, numbers) are the site's own pages under /admin, linked from Payload's sidebar.
 
+## Security, sign-in and privacy, as built (13 November 2026)
+- A security review of the whole app (research/security-audit-2026-11-13.md) found that any signed-in account could read the data of every admin page: the role was checked in the admin layout, and a layout does not stop its pages rendering into the response. Every admin page now calls requireAdmin before its first query, and tests/e2e/security.spec.ts keeps it shut. The other sixteen findings are fixed in the same change or listed there as accepted.
+- Sign-in providers are a list (src/server/auth/providers.ts): Google, and Sign in with Apple, each hidden until its keys are set. An account is matched on the provider's own id for the person, kept in user_identities, not on the email address; a provider sign-in joins an existing password account only when the provider runs that mailbox (gmail.com, a Workspace domain, icloud.com, an Apple relay address).
+- A confirmation link confirms an address only from inside the account it was sent for. Signed out, the page asks for a sign-in first.
+- The session cookie is __Host-fixture_session on the live site, so no other host can set it. Everyone is signed out once when this ships.
+- A live server will not start with no Stripe key unless PAYMENTS=test-double says the stand-in is meant.
+- Your details has Your data: a download of everything the account holds as one JSON file (/api/account/export), and a button that asks for the account to be deleted. Deletion is done by hand within a month; the request emails the support address and the account.
+- The retention the privacy notice promises now happens (src/server/retention.ts, hourly): analytics 13 months, the waitlist 12, copies of emails 12, and the text of an email with a sign-in or confirmation link as soon as it is sent or has run out.
+- Every page carries a Content-Security-Policy and, on the live site, Strict-Transport-Security for this host only (next.config.ts).
+
 ## Out of scope for v1
 - Live card payments until the live keys are in place. Built on Stripe Connect (see Payments, as built); the code takes live keys, and switching waits for the Ltd on Stripe. Until then the pilot takes payment with Stripe payment links sent by hand and pays pros by bank transfer, the pattern the October 2026 research calls the riskiest under the Payment Services Regulations.
 - Refunds after capture, disputes, and a household reporting a no-show in the app. The admin handles them in the Stripe dashboard.

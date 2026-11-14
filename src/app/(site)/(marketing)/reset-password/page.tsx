@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ResetForm } from "@/features/auth";
 import { Notice } from "@/components/feedback";
@@ -24,6 +25,8 @@ export default function ResetPasswordPage({ searchParams }: PageProps<"/reset-pa
 async function Body({ searchParams }: Pick<PageProps<"/reset-password">, "searchParams">) {
   const sp = await searchParams;
   const token = typeof sp.token === "string" ? sp.token : "";
+  // The link's expiry is checked against the clock, so this is a render for one request, never a prerender.
+  await connection();
   if (!token || !isResetTokenValid(token)) {
     return (
       <div className="flex flex-col gap-5">

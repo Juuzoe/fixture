@@ -1,5 +1,5 @@
 import { NotFoundBlock } from "@/components/feedback";
 
-export default function CleanerNotFound() {
-  return <NotFoundBlock what="cleaner" parentHref="/find" parentLabel="Back to cleaners who are free" />;
+export default function ProNotFound() {
+  return <NotFoundBlock what="pro" parentHref="/find" parentLabel="Back to pros who are free" />;
 }

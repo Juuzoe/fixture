@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { env } from "../env";
 import { BRAND } from "../../lib/brand";
 import { parseGoogleClaims, type GoogleProfile } from "./google-claims";
+import type { ProviderAttempt } from "./provider-sign-in";
 
 export const GOOGLE_COOKIE = "fixture_google";
 export const GOOGLE_STATE_TTL_SECONDS = 600;
@@ -17,7 +18,7 @@ export function googleEnabled(): boolean {
 
 export const googleRedirectUri = () => `${BRAND.url}/api/auth/google/callback`;
 
-export type GoogleAttempt = { state: string; verifier: string; nonce: string; role: string; next: string; slots?: string };
+export type GoogleAttempt = ProviderAttempt;
 
 /** What the browser carries to the callback: a one-use state, a nonce and the PKCE verifier. `slots` are the windows a new household searched, as "2am,4am". */
 export function newAttempt(role: string, next: string, slots = ""): GoogleAttempt {

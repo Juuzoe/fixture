@@ -15,6 +15,7 @@ export const MAIL_KINDS = {
   "payouts-needed": "Payouts needed",
   "cover-found": "Cover found",
   "cover-visit": "Cover visit",
+  "account-deletion": "Deletion request",
 } as const;
 
 export type MailKind = keyof typeof MAIL_KINDS;

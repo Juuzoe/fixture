@@ -10,12 +10,12 @@ import { countIntroductionsByStatus, listWaitingLongerThan } from "@/features/in
 import { daysSince, formatDateTime, relativeTime } from "@/lib/dates";
 import { slotShort } from "@/lib/slots";
 import { describeVisit, listNeedingFixture, runPaymentRoundNow } from "@/features/visits";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Board" };
 
 export default async function AdminBoard({ searchParams }: PageProps<"/admin/board">) {
-  await requireUser("/admin/board");
+  await requireAdmin("/admin/board");
   const sp = await searchParams;
   const now = new Date();
   const visits = listNeedingFixture(now);

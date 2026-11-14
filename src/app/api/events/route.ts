@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { consentedVisitor, recordPageView } from "@/features/analytics/record";
 import { currentUser } from "@/server/auth/session";
-import { allow } from "@/server/rate-limit";
+import { allow, clientKey } from "@/server/rate-limit";
 
 const Body = z.object({
   path: z.string().max(300),
@@ -13,7 +13,7 @@ const Body = z.object({
 /** Page views from the tracker (features/analytics/tracker.tsx). Answers 204 whatever happens: it is fire and forget. */
 export async function POST(req: Request) {
   const visitor = await consentedVisitor();
-  if (!visitor || !allow("events", visitor, 600, 60 * 60 * 1000)) return new Response(null, { status: 204 });
+  if (!visitor || !allow("events", await clientKey(), 600, 60 * 60 * 1000)) return new Response(null, { status: 204 });
   const text = await req.text();
   if (text.length > 4000) return new Response(null, { status: 204 });
   let parsed;

@@ -228,6 +228,11 @@ export function markEventSeen(id: string, type: string): boolean {
   return Number(r.changes) > 0;
 }
 
+/** Takes back markEventSeen for an event whose handling threw, so the retry Stripe sends is handled. */
+export function forgetEvent(id: string): void {
+  run("DELETE FROM stripe_events WHERE id = ?", id);
+}
+
 export const COVER_BOOST_DAYS = 28;
 
 /** Cover visits each pro took in the last COVER_BOOST_DAYS days and did not drop: the matcher's temporary boost. */

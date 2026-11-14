@@ -11,7 +11,7 @@ import { AssignCoverForm } from "@/features/visits/assign-cover-form";
 import { formatPence } from "@/lib/money";
 import { serviceById } from "@/lib/services";
 import { londonDate, weekdayOf } from "@/lib/visits";
-import { requireUser } from "@/server/auth/session";
+import { requireAdmin } from "@/server/auth/session";
 import { cardFormConfig } from "@/server/payments";
 
 export const metadata: Metadata = { title: "Visit" };
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Visit" };
 /** One visit for the admin: where its money stands, and, when its pro cancelled, who could cover it. */
 export default async function AdminVisitPage({ params, searchParams }: PageProps<"/admin/visits/[id]">) {
   const { id } = await params;
-  await requireUser(`/admin/visits/${id}`);
+  await requireAdmin(`/admin/visits/${id}`);
   const v = getVisit(id);
   if (!v) notFound();
   const sp = await searchParams;

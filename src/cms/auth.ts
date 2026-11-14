@@ -1,7 +1,19 @@
 import type { AuthStrategy } from "payload";
 import { adminForSessionToken } from "../server/auth/session-token.ts";
 
-const SESSION_COOKIE = "fixture_session";
+import { SESSION_COOKIE } from "../server/auth/session-cookie.ts";
+
+/** True when the request names no origin (a navigation, or a tool) or names this host. */
+function sameOrigin(headers: Headers): boolean {
+  const origin = headers.get("origin");
+  if (!origin) return true;
+  const host = headers.get("x-forwarded-host") ?? headers.get("host");
+  try {
+    return Boolean(host) && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
 
 function readCookie(header: string | null, name: string): string | undefined {
   if (!header) return undefined;
@@ -19,6 +31,9 @@ function readCookie(header: string | null, name: string): string | undefined {
 export const fixtureSession: AuthStrategy = {
   name: "fixture-session",
   authenticate: async ({ headers, payload }) => {
+    // The cookie is sent with any request to this host, so one that says it comes from another site is refused: a page
+    // elsewhere (a sibling subdomain included) must not be able to post to the admin's API as the admin.
+    if (!sameOrigin(headers)) return { user: null };
     const token = readCookie(headers.get("cookie"), SESSION_COOKIE);
     const admin = token ? adminForSessionToken(token) : null;
     if (!admin) return { user: null };
