@@ -198,7 +198,7 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - The states page lives at /states, not /_states: Next.js treats an underscore folder as private and never routes it.
 - The hero shows the product's own object: a cleaner tile rendered by the real component and scored by the real matcher, with example details and a caption saying so. Not a screenshot, not a fake UI of divs.
 - A dated price comparison on the landing page. The figures are the research's (agency pages, Housekeep's quote tool, lead-site pricing), with the check date printed, because a comparison without a date is a claim.
-- A 36px small button on admin tables. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop.
+- A 36px small button from tablet width up. Below the 44px house standard, above WCAG's 24px floor, and the admin uses a mouse on a laptop. On a phone the small button is 44px, like everything else pressed with a thumb (14 November 2026).
 - From the usability pass of 14 November 2026 (the ux-laws skill, measured in the browser at 1280 and 375 wide):
   - A link in running text is underlined. The colour alone was 1.3:1 against the words round it. Buttons, tiles, the logo and the nav take the line off with no-underline.
   - A visit's buttons (Skip, Move, Nobody came, Cancel, Accept, Decline) are 44px tall below the md breakpoint, and each one's name says which visit: "Skip this visit, Tue 17 Nov, mornings, 8 to 12".
@@ -207,7 +207,18 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
   - What cannot be taken back asks once, in a dialog that says what happens: a pro declining a request, and an account asking to be deleted, joined skip, cancel, end and nobody came.
   - A visit's money line is true for the account reading it: with no card saved, or payouts not set up, it says so and links to where that is fixed, instead of saying the price is held from a date.
   - Focus is never left behind a bar fixed to the bottom: every focusable element keeps 96px clear below it when scrolled into view.
-  - Read and left: the slot grid's cells are 29 to 34px wide on a 375px phone, above WCAG's 24px and below the house 44; a wider table would scroll sideways inside the form. A pro's profile is one long form with one Save. Withdrawing a request and marking a no-show dealt with are one press each: the first is undone by asking again, the second only takes the visit off the board.
+  - Read and left on the day, and done later the same day (the next list).
+- From the handbook pass of 14 November 2026 (web-design-guidelines, ux-laws, design-taste, break-ui, read from the code; sizes are worked out from the classes, not measured in a browser):
+  - The slot grid on a phone puts each window's name on its own line above its seven cells. A cell is then about 45px wide at 375; with the name beside them it was about 30. Same table, same inputs.
+  - On a phone, 44px is the height of anything pressed: the small button, a choice tile with no second line, a row in a menu.
+  - A long form has links to its parts above it (the pro's profile: five). It stays one form with one Save; a sticky Save bar would sit under the cookie bar, and closed sections would hide a field that needs focus.
+  - What cannot be put back asks once: taking back a move request (a visit takes three, and each is emailed to the pro) and marking a no-show dealt with joined the list.
+  - A menu closes when one of its links is pressed. The header stays while the page under it changes, so a plain disclosure stayed open over the new page (src/components/menu.tsx).
+  - A submit button always shows the wait and takes one press, in a plain server-action form too (SubmitButton).
+  - A name, an email address or a pasted link is one long word to a browser. Headings, notices, notes and reviews break it; a row beside an avatar has min-w-0.
+  - A phone number that is there to be rung is a tel: link.
+  - A refusal that belongs to no field takes focus, like a field error.
+  - The cookie bar's reason is left to the privacy page on a phone, and focus is scrolled 192px clear of the bottom there.
 - On a phone, a pro's profile keeps the price and the way to book in a bar fixed to the bottom, which steps aside while the booking panel is on screen. Without it the panel is two to four screens down, under the profile. Border, no shadow, like the header.
 - Introductions are cards on a phone and a table from tablet width; seven columns do not fit 375px.
 - The account lives under the name at the top right, as a disclosure (it opens without JavaScript, and closes on Escape, a click outside or a new page). The nav keeps only the role's working pages; the logo is always the way to the main site.
@@ -223,7 +234,7 @@ Sources for the method: [how AI naming tools converge](https://llmrefs.com/blog/
 - Sign-in rate limiting: in the app since November 2026 (per address, per address and email, per email), with one map per bucket. Caddy's own limit is still worth adding in front.
 - A Connect Google button on Your details, for an account with a password whose address Google does not run (the sign-in refuses to join those by address alone). Trigger: the first person who asks why Google will not sign them in.
 - Validation on blur. Today every form validates on the server at submit and echoes the input back; the zod schemas are shared, so a blur pass is wiring, not design. Trigger: the first household who abandons sign-up at a validation error.
-- JSON-LD on the landing page. Trigger: a search console account; the only way to inline it is the API the gates forbid, so it needs a documented exception.
+- JSON-LD: built 14 November 2026 through the one component the gates allow (src/lib/json-ld.tsx), from src/lib/structured-data.ts. Still open: checking it in Google's Rich Results Test. Trigger: a search console account.
 - HMRC platform-reporting fields on the cleaner profile (address, date of birth, National Insurance number). Trigger: the first paid clean; before 31 January.
 - Dark mode. Trigger: cleaners say they use it at night; they are the phone-at-11pm audience.
 - Dirty-form guard. Trigger: the cleaner profile form grows past one screen.

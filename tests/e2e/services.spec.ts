@@ -13,7 +13,7 @@ test("a service's page says what it is, where, what it costs, and leads into Fin
     await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
   }
   // What the pilot cannot check is said, not left for the visit.
-  await expect(page.getByText("Not gas work or notifiable electrical work")).toBeVisible();
+  await expect(page.getByText("Gas and electrical work are left out")).toBeVisible();
   // Every district is on the page in words.
   await expect(page.getByRole("main")).toContainText("Bournville, Stirchley, Cotteridge (B30)");
 

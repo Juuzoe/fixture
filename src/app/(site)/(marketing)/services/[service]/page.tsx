@@ -28,8 +28,8 @@ import { VETTING_CHECKS } from "@/lib/vetting";
 
 /** What a service leaves out, where it does: each needs a registration the pilot cannot check yet (src/lib/services.ts). */
 const NOT_INCLUDED: Partial<Record<ServiceId, string>> = {
-  handyman: "Not gas work or notifiable electrical work: each needs a registration we cannot check yet.",
-  gardening: "Not rubbish removal: that needs a waste carrier licence we cannot check yet.",
+  handyman: "Gas and electrical work are left out: each needs a registration we cannot check yet.",
+  gardening: "Rubbish removal is left out: it needs a waste carrier licence we cannot check yet.",
 };
 
 /** "every week, every two weeks or just once" */
