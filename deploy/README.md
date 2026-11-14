@@ -94,6 +94,26 @@ Servers set up before this change may still have `ADMIN_EMAILS` in `/etc/fixture
 ssh vps app-release fixture
 ```
 
+## If the server cannot fetch from GitHub
+
+`app-release` starts with `git fetch origin` as `fixture`, using the read-only deploy key in `/srv/fixture/.ssh`. If GitHub refuses that key the release stops at "Fetching" and nothing on the server changes. It happened on 14 November 2026: GitHub had flagged the account, so the key still signed in (`ssh -T git@github.com` answered "Hi Juuzoe/fixture!") while every fetch answered "Repository not found". To see which it is:
+
+```
+ssh vps "sudo -u fixture git -C /srv/fixture/repo ls-remote origin main"
+```
+
+Until GitHub answers again, a release can go from any checkout that has the commit. A bundle is the branch and its history in one file, and git fetches from it as from a remote:
+
+```
+git bundle create fixture-main.bundle main
+scp fixture-main.bundle vps:/srv/fixture/main.bundle
+ssh vps "chown fixture:fixture /srv/fixture/main.bundle && sudo -u fixture git -C /srv/fixture/repo config remote.origin.url /srv/fixture/main.bundle"
+ssh vps app-release fixture
+ssh vps "sudo -u fixture git -C /srv/fixture/repo config remote.origin.url git@github.com:Juuzoe/fixture.git && rm /srv/fixture/main.bundle"
+```
+
+Run the last line whether or not the release went through: it points the clone back at GitHub. As of 14 November 2026 this has not been used on the server; fetching from a bundle was rehearsed on a copy of the repository only.
+
 ## Backups
 
 `/var/lib/fixture` is inside the nightly `app-backup`: `app.db`, Payload's `cms.db`, the uploads in `media/` and the pros' photos in `photos/`. SQLite runs in WAL mode; the `-wal` file next to it is part of the database until a checkpoint, so restore both or run `PRAGMA wal_checkpoint` before copying by hand.
