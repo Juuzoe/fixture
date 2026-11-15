@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "src/cms/migrations/**",
     "src/cms/payload-types.ts",
     "src/app/(payload)/admin/importMap.js",
+    // k6 scripts: run by k6's own runtime, with imports the app's rules do not know.
+    "perf/**",
   ]),
 ]);
 

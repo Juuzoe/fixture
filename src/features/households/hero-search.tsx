@@ -87,6 +87,10 @@ export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: S
             id={postcodeId}
             name="postcode"
             autoComplete="postal-code"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
             placeholder="Your postcode"
             value={value}
             onChange={(e) => setValue(e.target.value)}

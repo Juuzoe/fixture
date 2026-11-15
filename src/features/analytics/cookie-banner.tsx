@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/button";
 import { consentSnapshot, onOpenCookieChoice, serverConsentSnapshot, setConsent, subscribeConsent } from "./cookie-choice";
 
@@ -18,15 +18,52 @@ import { consentSnapshot, onOpenCookieChoice, serverConsentSnapshot, setConsent,
 export function CookieBanner() {
   const choice = useSyncExternalStore(subscribeConsent, consentSnapshot, serverConsentSnapshot);
   const [reopened, setReopened] = useState(false);
-  useEffect(() => onOpenCookieChoice(() => setReopened(true)), []);
+  // What had focus when "Cookie settings" was pressed, to hand focus back to once the question is answered.
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(
+    () =>
+      onOpenCookieChoice(() => {
+        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setReopened(true);
+      }),
+    [],
+  );
+  const showing = choice !== "server" && (choice === "unset" || reopened);
 
-  if (choice === "server" || (choice !== "unset" && !reopened)) return null;
+  // Its height, for anything else fixed to the bottom of the screen (the booking bar on a profile) to sit above it.
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!showing || !el) return;
+    const publish = () => document.documentElement.style.setProperty("--cookie-bar", `${el.offsetHeight}px`);
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.documentElement.style.removeProperty("--cookie-bar");
+    };
+  }, [showing]);
+
+  // Asked for from a button that may be a screen away (the account menu, the privacy page): focus comes to the bar,
+  // not left on the button with the bar thirty-five Tab presses further on.
+  useEffect(() => {
+    if (reopened) bar.current?.focus();
+  }, [reopened]);
+
+  if (!showing) return null;
   const choose = (c: "yes" | "no") => {
     setConsent(c);
     setReopened(false);
+    // And back again: to the button that asked, or, when that was in a menu that has since closed, to the menu's own.
+    const from = opener.current;
+    opener.current = null;
+    const closedMenu = from?.closest("details:not([open])");
+    const back = !from?.isConnected ? null : closedMenu ? closedMenu.querySelector<HTMLElement>("summary") : from;
+    back?.focus();
   };
   return (
-    <section aria-label="Cookie choice" className="arrive-late safe-pb gutter sticky bottom-0 z-toast w-full shrink-0 border-t border-border bg-surface pt-4 shadow-raised md:pt-3 md:pb-3">
+    <section ref={bar} tabIndex={-1} aria-label="Cookie choice" className="arrive-late safe-pb gutter sticky bottom-0 z-toast w-full shrink-0 border-t border-border bg-surface pt-4 shadow-raised md:pt-3 md:pb-3">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-8">
         {/* On a wide screen the words take the width, so the bar is three lines tall and hides as little as it can. */}
         <div className="flex min-w-0 flex-1 flex-col gap-1">

@@ -129,7 +129,18 @@ export function AskForm({
 
       <PriceSplit quote={quoteFee({ ratePence, hours, frequency, market, proRegulars })} frequency={frequency} who={cleanerName} />
 
-      <Field label="A note for them" hint="Pets, parking, what matters most to you. They see this with the request. Ctrl+Enter sends." optional error={state.fieldErrors?.note}>
+      <Field
+        label="A note for them"
+        hint={
+          <>
+            Pets, parking, what matters most to you. They see this with the request.
+            {/* A phone has no Ctrl key. */}
+            <span className="[@media(hover:none)]:hidden"> Ctrl+Enter sends.</span>
+          </>
+        }
+        optional
+        error={state.fieldErrors?.note}
+      >
         {(a) => (
           <Textarea
             {...a}

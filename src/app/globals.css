@@ -140,17 +140,18 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
     box-shadow: 0 0 0 4px var(--bg);
-    scroll-margin-block-start: var(--sp-9);
-    /* A bar fixed to the bottom of a phone (the booking bar, the cookie choice) must not sit on top of what has focus. */
-    scroll-margin-block-end: var(--sp-9);
   }
-  /* On a phone the cookie choice is about twice that tall until it is answered. */
+  /* Whatever takes focus, and wherever a #link lands, stays clear of the bars that sit over the page: the sticky
+     header at the top; at the bottom the cookie choice and a profile's booking bar, each of which publishes its own
+     height while it shows (cookie-banner.tsx, sticky-bar.tsx). A fixed allowance was wrong both ways: the cookie
+     choice is up to 211px tall on a phone and hid the field being typed in, and is not there at all once answered. */
+  html { scroll-padding-block: 5rem calc(var(--cookie-bar, 0px) + var(--bottom-bar, 0px) + 0.5rem); }
+  /* On a phone a signed-in header is two rows, 109px. The half rem over is for a tile whose own box starts a little
+     above the hidden radio or checkbox inside it that takes the focus. */
   @media (width < 48rem) {
-    :focus-visible { scroll-margin-block-end: calc(var(--sp-9) * 2); }
+    html { scroll-padding-block-start: 8rem; }
   }
   a, button, label, input, select, textarea, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  main [id] { scroll-margin-block-start: var(--sp-9); }
-  [data-sticky] :focus-visible { scroll-margin-block-start: var(--sp-8); }
   table { border-collapse: collapse; }
   th { text-align: left; font-weight: 700; }
   dialog { color: var(--text); }

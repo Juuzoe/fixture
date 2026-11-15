@@ -11,7 +11,7 @@ import { endBreak, takeBreak, type SmallFormState } from "./actions";
 export function BreakForm({ awayUntil, today }: { awayUntil: string | null; today: string }) {
   const [state, action, pending] = useActionState<SmallFormState, FormData>(takeBreak, {});
   return (
-    <section id="break" aria-labelledby="break-heading" className="flex scroll-mt-24 flex-col gap-4 rounded border border-border p-6">
+    <section id="break" aria-labelledby="break-heading" className="flex flex-col gap-4 rounded border border-border p-6">
       <div className="flex flex-col gap-1">
         <h2 id="break-heading" className="text-xl">
           {awayUntil ? `On a break until ${formatDate(awayUntil)}` : "Take a break"}

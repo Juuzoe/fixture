@@ -21,7 +21,8 @@ export function Breadcrumbs({ trail, hideCurrent = false }: { trail: Trail; hide
                 <IconChevronRight size={14} />
               </li>
             ) : null}
-            <li>{i < trail.length - 1 ? <Link href={path}>{name}</Link> : name}</li>
+            {/* Padded to 24px tall: a link on its own, not in a sentence, has to be a target a thumb can hit. */}
+            <li>{i < trail.length - 1 ? <Link href={path} className="inline-block py-1">{name}</Link> : name}</li>
           </Fragment>
         ))}
       </ol>
