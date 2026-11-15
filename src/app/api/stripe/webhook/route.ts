@@ -1,4 +1,5 @@
 import { handleStripeEvent } from "@/features/visits/engine";
+import { readTextCapped } from "@/server/body";
 import { recordServerError } from "@/server/errors";
 import { verifyWebhook } from "@/server/payments";
 
@@ -9,7 +10,9 @@ import { verifyWebhook } from "@/server/payments";
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   if (!signature) return Response.json({ error: "Missing Stripe-Signature" }, { status: 400 });
-  const payload = await request.text();
+  // Stripe's events are a few kilobytes; anything near a megabyte is not from Stripe and is not read whole.
+  const payload = await readTextCapped(request, 1024 * 1024);
+  if (payload === null) return Response.json({ error: "Too large" }, { status: 413 });
   let event;
   try {
     event = await verifyWebhook(payload, signature);

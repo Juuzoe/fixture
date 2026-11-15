@@ -4,15 +4,11 @@ import { BRAND } from "../../lib/brand.ts";
 import { formatPence } from "../../lib/money.ts";
 import { frequencyLabel, hoursLabel, slotLabel, type Day, type Frequency, type Window } from "../../lib/slots.ts";
 import type { Canceller, HoldProblem } from "../../lib/visits.ts";
-import type { Email } from "./templates.ts";
+import { compose, first, type Email } from "./templates.ts";
 
 /** A note someone typed, on one line: line breaks in it would let it read as a paragraph of the email itself. */
 function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
-}
-
-function first(name: string): string {
-  return name.split(" ")[0] || name;
 }
 
 function link(path: string): string {
@@ -20,8 +16,7 @@ function link(path: string): string {
 }
 
 function email(subject: string, lines: Array<string | null>): Email {
-  const body = [...lines, "", `${BRAND.name}, ${BRAND.url}`, `Questions: ${BRAND.supportEmail}`];
-  return { subject, text: body.filter((l) => l !== null).join("\n") };
+  return compose(subject, [...lines, "", `${BRAND.name}, ${BRAND.url}`, `Questions: ${BRAND.supportEmail}`]);
 }
 
 export type RequestFacts = {

@@ -1,10 +1,11 @@
 import "server-only";
 import { attributeNewAccount } from "@/features/analytics/record";
 import { safeNext, welcomePath } from "@/features/auth/schema";
+import { personName } from "@/lib/names";
 import { parseSlotsParam } from "@/lib/slots";
 import type { ProviderProfile } from "./google-claims";
 import { findUserByIdentity, linkIdentity, type Provider } from "./identities";
-import { createSession } from "./session";
+import { createSession, destroySession, getSession } from "./session";
 import { claimByProvider, createUser, findUserByEmail, markEmailVerified, NO_PASSWORD } from "./users";
 
 /** What the browser carries from the start of a provider sign-in to its callback. `slots` are the windows a new household searched, as "2am,4am". */
@@ -31,9 +32,10 @@ export async function finishProviderSignIn(provider: Provider, profile: Provider
     if (existing) {
       // Admins sign in with a password only: their access is not worth tying to a second provider's account.
       if (existing.role === "admin") return "/sign-in?sso=admin";
-      // Joining an account that already exists needs the provider to vouch for the mailbox itself. An account that
-      // has never had a password was made by a provider sign-in to this address, so it joins as before.
-      if (!profile.ownsAddress && existing.password_hash !== NO_PASSWORD) return "/sign-in?sso=existing";
+      // Joining an account that already exists needs the provider to vouch for the mailbox itself, whether or not the
+      // account has a password: an address outside the provider's own mail may have changed hands since its holder
+      // confirmed it there, and the account may now be someone else's.
+      if (!profile.ownsAddress) return "/sign-in?sso=existing";
       // Someone could have signed up with this address before its owner did; signing in here takes the account back.
       claimByProvider(existing.id);
       linkIdentity(provider, profile.sub, existing.id);
@@ -51,18 +53,27 @@ export async function finishProviderSignIn(provider: Provider, profile: Provider
       email: profile.email,
       passwordHash: NO_PASSWORD,
       role: attempt.role,
-      name: profile.name,
+      // The provider's name goes into emails to other people, so it meets the same rule as a name typed at sign-up.
+      name: personName(profile.name, profile.email),
       phone: "",
       household: attempt.role === "household" && slots.length ? { postcode: "", district: "", slots } : undefined,
     });
     linkIdentity(provider, profile.sub, created.id);
-    markEmailVerified(created.id);
+    // Confirmed only when the provider runs the mailbox. Otherwise the account confirms it by link, like a form sign-up,
+    // so that a later claim by the address's owner can still take it back.
+    if (profile.ownsAddress) markEmailVerified(created.id);
     await attributeNewAccount(created.id);
+    await replaceSession(created.id);
     // A new account still needs its postcode, which the list asks for first, or its profile.
-    await createSession(created.id);
     return welcomePath(attempt.role, attempt.next || undefined);
   }
 
-  await createSession(user.id);
+  await replaceSession(user.id);
   return safeNext(attempt.next, "/home");
+}
+
+/** As with a password sign-in, whatever session this browser carried is ended first, not kept. */
+async function replaceSession(userId: string): Promise<void> {
+  if (await getSession()) await destroySession();
+  await createSession(userId);
 }

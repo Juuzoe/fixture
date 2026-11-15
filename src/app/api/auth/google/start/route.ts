@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/features/auth/schema";
-import { authorizeUrl, GOOGLE_COOKIE, GOOGLE_STATE_TTL_SECONDS, googleEnabled, newAttempt } from "@/server/auth/google";
+import { authorizeUrl, GOOGLE_COOKIE, GOOGLE_COOKIE_PATH, GOOGLE_STATE_TTL_SECONDS, googleEnabled, newAttempt } from "@/server/auth/google";
 import { parseSlotsParam, slotKey } from "@/lib/slots";
 import { isProduction } from "@/server/env";
 import { allow, clientKey } from "@/server/rate-limit";
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     httpOnly: true,
     secure: isProduction,
     sameSite: "lax",
-    path: "/api/auth/google",
+    path: GOOGLE_COOKIE_PATH,
     maxAge: GOOGLE_STATE_TTL_SECONDS,
   });
   return res;

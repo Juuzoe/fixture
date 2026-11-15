@@ -50,6 +50,7 @@ import {
   markNoShow,
   markSkipped,
   forgetEvent,
+  hasLiveVisitAt,
   markEventSeen,
   markUnconfirmed,
   moveVisitTo,
@@ -438,6 +439,11 @@ export async function refreshHold(visitId: string, now: Date = new Date()): Prom
 export async function assignCover(visitId: string, coverProId: string, now: Date = new Date()): Promise<{ ok: true; coverId: string } | { ok: false; error: string }> {
   const v = getVisit(visitId);
   if (!v || v.status !== "cancelled" || v.cancelled_by !== "pro") return { ok: false, error: "Only a visit its pro cancelled can be covered." };
+  // Cover is given to the visit the arrangement planned, never to a cover visit: when a cover pro cancels, the visit
+  // they covered is uncovered again and is the one to give. One slot never gets two live visits, or two charges.
+  if (v.cover_for) return { ok: false, error: "That is a cover visit. Give cover to the visit it covered." };
+  if (v.intro_status !== "accepted") return { ok: false, error: "That arrangement has ended." };
+  if (hasLiveVisitAt(v.introduction_id, v.starts_at)) return { ok: false, error: "Someone already covers that visit." };
   if (v.covered_by) return { ok: false, error: "Someone already covers that visit." };
   if (v.cover_called_off) return { ok: false, error: "The household called off the cover for that visit, so nobody is wanted for it." };
   if (new Date(v.starts_at).getTime() <= now.getTime()) return { ok: false, error: "That visit's window has opened." };

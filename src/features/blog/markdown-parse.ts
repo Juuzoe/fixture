@@ -59,7 +59,8 @@ export function parseMarkdown(source: string): Block[] {
 
 /** Only addresses on this site, https and mailto become links; anything else stays as its words. */
 export function safeHref(href: string): string | null {
-  if (href.startsWith("/") && !href.startsWith("//")) return href;
+  // A browser reads a backslash as a slash and drops tabs and newlines, so "/\host" would leave the site.
+  if (href.startsWith("/") && !href.startsWith("//") && !/[\\\u0000-\u001f\u007f]/.test(href)) return href;
   if (/^https:\/\/[^\s]+$/i.test(href) || /^mailto:[^\s]+$/i.test(href)) return href;
   return null;
 }

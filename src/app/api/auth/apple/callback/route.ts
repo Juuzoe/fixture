@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { APPLE_COOKIE, appleEnabled, exchangeAppleCode } from "@/server/auth/apple";
+import { APPLE_COOKIE, APPLE_COOKIE_PATH, appleEnabled, exchangeAppleCode } from "@/server/auth/apple";
 import { appleGivenName } from "@/server/auth/apple-claims";
 import { finishProviderSignIn, readAttempt } from "@/server/auth/provider-sign-in";
+import { readTextCapped } from "@/server/body";
 
 /**
  * Apple posts the code here from its own site. The post is trusted for nothing by itself: the state must match the one
@@ -11,16 +12,15 @@ export async function POST(req: NextRequest) {
   // 303: the browser follows a post with a plain GET.
   const back = (to: string) => {
     const res = NextResponse.redirect(new URL(to, req.url), 303);
-    res.cookies.delete({ name: APPLE_COOKIE, path: "/api/auth/apple" });
+    res.cookies.delete({ name: APPLE_COOKIE, path: APPLE_COOKIE_PATH });
     return res;
   };
   if (!appleEnabled()) return back("/sign-in");
 
-  const form = await req.formData().catch(() => null);
-  const field = (name: string) => {
-    const v = form?.get(name);
-    return typeof v === "string" ? v : null;
-  };
+  // Apple's form post is a few hundred bytes of form fields; read it with a ceiling rather than whole.
+  const text = await readTextCapped(req, 16 * 1024).catch(() => null);
+  const form = text === null ? null : new URLSearchParams(text);
+  const field = (name: string) => form?.get(name) ?? null;
   const attempt = readAttempt(req.cookies.get(APPLE_COOKIE)?.value);
   if (field("error") === "user_cancelled_authorize") return back("/sign-in?sso=cancelled");
   const code = field("code");

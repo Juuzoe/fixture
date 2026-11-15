@@ -53,3 +53,7 @@ data/
 # deep-research working folders (the finished copies live in research/)
 /reports/
 /research_notes/
+
+# Apple sign-in keys and other private keys
+*.p8
+*.key

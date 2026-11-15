@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/features/auth/schema";
-import { APPLE_COOKIE, APPLE_STATE_TTL_SECONDS, appleAuthorizeUrl, appleEnabled, newAppleAttempt } from "@/server/auth/apple";
+import { APPLE_COOKIE, APPLE_COOKIE_PATH, APPLE_STATE_TTL_SECONDS, appleAuthorizeUrl, appleEnabled, newAppleAttempt } from "@/server/auth/apple";
 import { parseSlotsParam, slotKey } from "@/lib/slots";
 import { allow, clientKey } from "@/server/rate-limit";
 
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     httpOnly: true,
     secure: true,
     sameSite: "none",
-    path: "/api/auth/apple",
+    path: APPLE_COOKIE_PATH,
     maxAge: APPLE_STATE_TTL_SECONDS,
   });
   return res;
