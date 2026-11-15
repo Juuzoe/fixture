@@ -140,6 +140,22 @@ A second pass the same day covered what the first had left: forged requests to t
 - A household can send the same pro at most three requests a week, withdrawn ones included, so asking and withdrawing cannot fill a pro's inbox.
 - An email too old to be worth sending (a sign-in link that has run out) no longer holds its place at the front of the retry queue, where fifty of them could stop everyone else's mail being tried again for days.
 
+## Phones, keyboards and load, 15 November 2026
+Three checks the same day, each by something that measures: every page at 320, 360 and 375 pixels wide by touch; a WCAG 2.2 A and AA audit (axe on 50 page states, every form and menu walked by keyboard); and a load test of the live site with k6 (perf/runbook.md, perf/results-2026-11-15.md). What changed for people:
+- On a phone the two header menus are never taller than the screen: they scroll inside, and the account menu spans the screen instead of running off its left edge. A menu closes when the keyboard's focus leaves it, so it no longer sits over what is tabbed to next.
+- The booking bar on a profile sits above the cookie question, not under it, and fits a 320-pixel phone: it says "Sign up to book".
+- Whatever takes focus, and wherever a link to part of a page lands, stays clear of the header, the cookie question and the booking bar. Each bar tells the page its height (`--cookie-bar`, `--bottom-bar`); a fixed allowance had hidden the field being typed in.
+- "Cookie settings" moves focus to the question, and answering puts it back where it was asked from.
+- The strips of tabs (services, a role's pages) bring the current tab into view on a phone, and the tab the keyboard is on. The line under the current one is ochre, 7.25:1 on white; the marigold was 1.3:1.
+- Tables that scroll sideways keep their first column in place and can be scrolled by keyboard. On the admin's board, each row's button is named with its row ("Vet Sanjay Patel").
+- The filter rail on Find a pro scrolls inside when the window is short. The pro's profile form fits 320 pixels. "Ctrl+Enter sends" is not shown on a phone. The mobile number is marked required, as it always was.
+
+Load: with 50 visitors at once (about 200 requests a second) nothing failed and 95% of requests answered within a quarter of a second. With 100 arriving inside 20 seconds nothing failed either, and pages took up to 0.7 seconds at the 95th percentile, because one Node process serves everyone and it was full. The other products on the server were not slowed. Not measured: a search that finds pros, since the live site has none approved yet.
+
+Open decisions for the owner
+- Serving the site's static files from Caddy, which would take four requests in five off the app (results, finding 2). A change on the server.
+- Whether the contrast change to ochre under the current tab should carry to the other marigold lines that only decorate.
+
 ## Site health and the launch check, as built (14 November 2026)
 A pre-launch check of the code and the live server (the launch-check skill) found nothing that leaks or charges wrongly, and four gaps that this section closes. What is left is the owner's: the settings /admin/health lists, and the tests only a person can do (a real card from sign-up to refund, an email arriving in a real inbox).
 - /admin/health, Site health. Set-up: each setting the server can check about itself, as Done, Needs you or Your choice, with the command to run (src/lib/setup-checks.ts). A secret's command names the setting and nothing else; app-env asks for the value unseen. Needs you covers the site's address, the address people write to, payments on the stand-in or on test keys, Stripe's signing secret, the email provider and its sender address, and accounts the seed script made. Reviews, search engines and the sign-in buttons are Your choice: off is a decision, not a fault. The admin's front page counts the steps left.

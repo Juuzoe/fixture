@@ -24,7 +24,20 @@ export function Table({ status, loading, empty, error, caption, sticky = true, c
   if (status === "empty") return <>{empty}</>;
   if (status === "error") return <>{error}</>;
   return (
-    <div className={cn("w-full overflow-x-auto", className)} data-density={compact ? "compact" : undefined} data-sticky={sticky || undefined}>
+    <div
+      // The first column stays put while the rest scrolls sideways: on a phone a row scrolled to its last columns
+      // otherwise showed neither whose row it was.
+      className={cn(
+        "w-full overflow-x-auto [&_td:first-child]:sticky [&_td:first-child]:left-0 [&_td:first-child]:z-[1] [&_td:first-child]:bg-inherit [&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:z-[1] [&_th:first-child]:bg-bg max-md:[&_td:first-child]:max-w-[45vw]",
+        className,
+      )}
+      data-density={compact ? "compact" : undefined}
+      data-sticky={sticky || undefined}
+      // It scrolls sideways on a phone, so the keyboard has to be able to land on it to scroll it.
+      tabIndex={0}
+      role="region"
+      aria-label={caption ?? "Table"}
+    >
       <table className="w-full leading-table">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {children}
@@ -42,7 +55,8 @@ export function TBody({ children }: { children: ReactNode }) {
 }
 
 export function Tr({ children, className, highlight }: { children: ReactNode; className?: string; highlight?: boolean }) {
-  return <tr className={cn("row-h", highlight && "bg-accent-tint", className)}>{children}</tr>;
+  // A colour of its own on every row, for the pinned first cell to inherit: see-through, it would show the cells sliding under it.
+  return <tr className={cn("row-h", highlight ? "bg-accent-tint" : "bg-bg", className)}>{children}</tr>;
 }
 
 type ThProps = ThHTMLAttributes<HTMLTableCellElement> & {
@@ -54,7 +68,7 @@ type ThProps = ThHTMLAttributes<HTMLTableCellElement> & {
 
 export function Th({ numeric, sortHref, dir, className, children, ...rest }: ThProps) {
   const content = sortHref ? (
-    <Link href={sortHref} className="inline-flex items-center gap-1 text-text-2 no-underline hover:text-text hover:no-underline">
+    <Link href={sortHref} className="inline-flex min-h-6 min-w-6 items-center gap-1 text-text-2 no-underline hover:text-text hover:no-underline">
       {children}
       {dir ? <IconChevronDown size={14} className={cn("transition-transform dur-fast", dir === "asc" && "rotate-180")} aria-hidden /> : null}
     </Link>
@@ -84,8 +98,9 @@ export function Td({ numeric, className, children, ...rest }: TdHTMLAttributes<H
 /** Absent is not zero and not failed. */
 export function Dash() {
   return (
-    <span className="text-muted" aria-label="none">
-      —
+    <span className="text-muted">
+      <span aria-hidden>—</span>
+      <span className="sr-only">none</span>
     </span>
   );
 }

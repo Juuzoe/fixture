@@ -46,7 +46,8 @@ export function MobileSignedOutLinks() {
       <Link href="/sign-in" className="flex min-h-11 items-center rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
         Sign in
       </Link>
-      <LinkButton href="/sign-up?role=household" size="sm" className="mt-1">
+      {/* shrink-0: the menu scrolls on a short phone, and a button with a fixed height was squeezed instead. */}
+      <LinkButton href="/sign-up?role=household" size="sm" className="mt-1 shrink-0">
         Sign up
       </LinkButton>
     </>

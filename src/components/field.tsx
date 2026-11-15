@@ -6,7 +6,7 @@ export type FieldAria = { id: string; "aria-describedby"?: string; "aria-invalid
 
 type FieldProps = {
   label: string;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
   optional?: boolean;
   className?: string;

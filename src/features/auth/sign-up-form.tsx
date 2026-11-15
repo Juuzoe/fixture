@@ -59,7 +59,7 @@ export function SignUpForm({
         {(aria) => <Input {...aria} type="email" name="email" autoComplete="email" inputMode="email" required defaultValue={v.email ?? ""} />}
       </Field>
       <Field label="Mobile number" hint="Shown to the other side only once an introduction is accepted." error={state.fieldErrors?.phone}>
-        {(aria) => <Input {...aria} type="tel" name="phone" autoComplete="tel" inputMode="tel" className="w-56" defaultValue={v.phone ?? ""} />}
+        {(aria) => <Input {...aria} type="tel" name="phone" autoComplete="tel" inputMode="tel" className="w-56" required defaultValue={v.phone ?? ""} />}
       </Field>
       {role === "household" ? (
         <Field label="Postcode" hint="We only show pros who cover your district." error={state.fieldErrors?.postcode}>

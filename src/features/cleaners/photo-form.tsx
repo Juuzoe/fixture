@@ -12,7 +12,7 @@ export function PhotoForm({ name, src }: { name: string; src?: string }) {
   const [picked, setPicked] = useState<{ url: string; after: SmallFormState }>();
   const preview = picked && picked.after === state ? picked.url : undefined;
   return (
-    <section id="photo" aria-labelledby="photo-heading" className="flex scroll-mt-24 flex-col gap-4 rounded border border-border p-6">
+    <section id="photo" aria-labelledby="photo-heading" className="flex flex-col gap-4 rounded border border-border p-6">
       <div className="flex flex-col gap-1">
         <h2 id="photo-heading" className="text-xl">
           Your photo
@@ -34,7 +34,7 @@ export function PhotoForm({ name, src }: { name: string; src?: string }) {
                   const f = e.currentTarget.files?.[0];
                   setPicked(f ? { url: URL.createObjectURL(f), after: state } : undefined);
                 }}
-                className="text-xs file:mr-3 file:h-11 file:cursor-pointer file:rounded-full file:border file:border-border-strong file:bg-surface file:px-4 file:font-bold file:text-text hover:file:bg-surface-2"
+                className="w-full min-w-0 text-xs file:mr-3 file:h-11 file:cursor-pointer file:rounded-full file:border file:border-border-strong file:bg-surface file:px-4 file:font-bold file:text-text hover:file:bg-surface-2"
               />
               <span id="photo-hint" className="text-xs text-muted">
                 JPEG, PNG or WebP, up to 10 MB. We crop it square.

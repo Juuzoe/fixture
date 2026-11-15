@@ -17,11 +17,16 @@ export function Avatar({ name, src, size = "md", className }: { name: string; sr
     .map((p) => p[0]!.toUpperCase())
     .join("");
   return (
+    // The initials are drawn by CSS, not written as text: beside a name they are a picture of it, and as text they
+    // counted as part of a button's visible label ("PC Priya") that its name then had to repeat.
     <span
       aria-hidden
-      className={cn("inline-flex shrink-0 select-none items-center justify-center rounded-full bg-surface-3 font-display font-bold text-text-2", SIZES[size], className)}
-    >
-      {initials}
-    </span>
+      data-initials={initials}
+      className={cn(
+        "inline-flex shrink-0 select-none items-center justify-center rounded-full bg-surface-3 font-display font-bold text-text-2 before:content-[attr(data-initials)]",
+        SIZES[size],
+        className,
+      )}
+    />
   );
 }

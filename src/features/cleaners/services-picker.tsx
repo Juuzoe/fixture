@@ -51,7 +51,7 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
               </span>
             </label>
             {on ? (
-              <div className="flex shrink-0 items-center gap-3 tnum">
+              <div className="flex min-w-0 flex-wrap items-center gap-3 tnum sm:shrink-0 sm:flex-nowrap">
                 <label className="sr-only" htmlFor={`rate_${s.id}`}>
                   Your rate for {s.name.toLowerCase()}
                 </label>
@@ -68,7 +68,7 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
                     </option>
                   ))}
                 </Select>
-                <p className="w-40 text-xs text-text-2" aria-live="polite">
+                <p className="min-w-0 flex-1 basis-40 text-xs text-text-2 sm:w-40 sm:flex-none" aria-live="polite">
                   Households pay about{" "}
                   <strong className="text-text">
                     {formatPence(quoteFee({ ratePence: rate, hours: s.hours.default, frequency: s.defaultFrequency, market: { demand: 0, supply: 0 }, proRegulars: 1 }).pricePerHourPence)}

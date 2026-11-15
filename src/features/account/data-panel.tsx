@@ -11,7 +11,7 @@ export function DataPanel() {
   const [state, action, pending] = useActionState<DeletionState, FormData>(requestAccountDeletion, {});
   const [asking, setAsking] = useState(false);
   return (
-    <section id="your-data" aria-labelledby="your-data-heading" className="flex scroll-mt-24 flex-col gap-4 rounded border border-border p-6">
+    <section id="your-data" aria-labelledby="your-data-heading" className="flex flex-col gap-4 rounded border border-border p-6">
       <div className="flex flex-col gap-1">
         <h2 id="your-data-heading" className="text-xl">
           Your data
@@ -36,8 +36,9 @@ export function DataPanel() {
           We delete an account within a month of asking, once booked visits are cancelled or paid. Records of paid visits are kept six years, as tax law requires.
         </p>
         <div>
+          {/* Short enough for a 320px phone, where a button's words do not wrap; the dialog it opens says it is a request. */}
           <Button variant="outline" onClick={() => setAsking(true)}>
-            Ask us to delete your account
+            Ask to delete account
           </Button>
         </div>
         {/* One press used to send the request. It is not small, so it asks once more and says how to take it back. */}

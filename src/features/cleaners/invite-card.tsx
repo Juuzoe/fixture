@@ -16,7 +16,7 @@ export function InviteCard({ link }: { link: string }) {
     () => false,
   );
   return (
-    <section id="invite" aria-labelledby="invite-heading" className="flex scroll-mt-24 flex-col gap-4 rounded border border-border p-6">
+    <section id="invite" aria-labelledby="invite-heading" className="flex flex-col gap-4 rounded border border-border p-6">
       <div className="flex flex-col gap-1">
         <h2 id="invite-heading" className="text-xl">
           Invite a pro you trust

@@ -13,7 +13,7 @@ import { ServiceIcon } from "./service-icon";
  */
 export function SiteHeader() {
   return (
-    <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95 backdrop-blur-sm">
+    <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
         <Logo capHeight={22} />
         <nav aria-label="Site" className="hidden items-center gap-2 md:flex">
@@ -47,7 +47,8 @@ export function SiteHeader() {
           <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-border-strong [&::-webkit-details-marker]:hidden" aria-label="Menu">
             <IconMenu2 size={22} aria-hidden />
           </summary>
-          <nav aria-label="Site" className="menu-in absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col gap-1 rounded border border-border bg-surface p-2 shadow-raised">
+          {/* No taller than the screen under the header, and scrolls inside: on a short phone the last links were cut off. */}
+          <nav aria-label="Site" className="menu-in absolute right-0 top-full z-dropdown mt-2 flex max-h-[calc(100dvh-5rem)] w-72 flex-col gap-1 overflow-y-auto overscroll-contain rounded border border-border bg-surface p-2 shadow-raised">
             {SERVICES.map((s) => (
               <Link key={s.id} href={`/find?service=${s.id}`} className="flex min-h-11 items-center gap-3 rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
                 <ServiceIcon id={s.id} size={20} className="text-text-2" />

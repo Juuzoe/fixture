@@ -160,7 +160,7 @@ export default async function PricingPage() {
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl">Prices today, by service</h2>
         <p className="text-text-2">Updated every hour. “From” is the lowest all-in price bookable today for a typical visit.</p>
-        <div className="overflow-x-auto rounded border border-border">
+        <div tabIndex={0} role="region" aria-label="Prices by service" className="overflow-x-auto rounded border border-border">
           <table className="w-full min-w-xl text-left tnum">
             <thead className="bg-surface-2 text-xs text-text-2">
               <tr>

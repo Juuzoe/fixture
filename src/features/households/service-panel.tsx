@@ -43,9 +43,12 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
               tabIndex={i === active ? 0 : -1}
               onClick={() => setActive(i)}
               onKeyDown={onKey}
+              // On a phone the strip scrolls: the tab the keyboard lands on is brought into it.
+              onFocus={(e) => e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" })}
               className={cn(
-                "flex w-28 flex-col items-center gap-2 border-b-2 px-2 pb-4 pt-2 text-center transition-colors dur-fast",
-                i === active ? "border-accent font-bold text-text" : "border-transparent text-text-2 hover:border-border-strong hover:text-text",
+                // Ring inside the tab (the strip clips what is outside); ochre line (marigold on white is 1.3:1).
+                "flex w-28 flex-col items-center gap-2 border-b-2 px-2 pb-4 pt-2 text-center transition-colors dur-fast focus-visible:-outline-offset-2",
+                i === active ? "border-accent-ink font-bold text-text" : "border-transparent text-text-2 hover:border-border-strong hover:text-text",
               )}
             >
               <ServiceIcon id={x.id} size={32} />
