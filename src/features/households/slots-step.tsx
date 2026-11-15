@@ -31,7 +31,7 @@ export function SlotsStep({ serviceId, pros, district, saved = [] }: { serviceId
           key={ticked.map(slotKey).join()}
           selected={ticked}
           legend={district ? `When could someone come, in ${district}?` : "When could someone come?"}
-          hint={`Tick every window you could do. The more you tick, the more ${pros} you see. Each booking is for one of them.`}
+          hint={`Tick every window you could do: the more you tick, the more ${pros} you see. A booking takes one.`}
         />
         {state.fieldErrors?.slots ? (
           <p role="alert" className="text-xs font-bold text-danger">

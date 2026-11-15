@@ -60,7 +60,7 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
       <section id="services" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-xl">What you do and what you charge</h2>
-          <p className="measure text-text-2">Tick every service you offer and set a rate for each, inside its band. Households only see you for the services you tick.</p>
+          <p className="measure text-text-2">Tick every service you offer and set a rate for each.</p>
         </div>
         <ServicesPicker offers={profile.services} values={state.values} error={state.fieldErrors?.services} />
       </section>
@@ -87,14 +87,14 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
 
       <section id="when" className="flex flex-col gap-4">
         <h2 className="text-xl">When you are free</h2>
-        <SlotGrid selected={slots} legend="Windows you could take work in" hint="Tick only the windows you are free now. You can decline any request without penalty, but an accurate grid saves everyone’s time." />
+        <SlotGrid selected={slots} legend="Windows you could take work in" hint="Tick only the windows you are free now." />
         {state.fieldErrors?.availability ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.availability}</p> : null}
       </section>
 
       <section id="documents" className="flex flex-col gap-6">
         <h2 className="text-xl">Documents</h2>
         <p className="measure text-text-2">
-          We look at the originals in person before approving you. A Basic DBS is £20 on gov.uk and comes in about two weeks. Public liability cover for a sole trader starts at about £6 a month.
+          We see the originals in person before approving you. A Basic DBS is £20 on gov.uk and takes about two weeks.
         </p>
         <div className="grid gap-6 sm:grid-cols-2">
           <fieldset className="flex flex-col gap-2">

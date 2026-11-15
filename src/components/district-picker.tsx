@@ -16,7 +16,7 @@ export function DistrictPicker({
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="font-bold">Districts you cover</legend>
-      <p className="text-xs text-muted">Pick every district you will travel to. Households only see you in the ones you tick.</p>
+      <p className="text-xs text-muted">Pick every district you will travel to.</p>
       {DISTRICT_GROUPS.map((group) => (
         <div key={group} className="flex flex-col gap-2">
           <p className="text-xs tracking-label text-text-2">{group}</p>

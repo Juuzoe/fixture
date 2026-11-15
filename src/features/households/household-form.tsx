@@ -51,7 +51,7 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
             </Select>
           )}
         </Field>
-        <Field label="Hours per clean" hint="A two-bed with one bathroom is usually 2.5 hours. Other jobs start at their usual length." error={state.fieldErrors?.hours}>
+        <Field label="Hours per clean" hint="A two-bed with one bathroom usually takes 2.5 hours." error={state.fieldErrors?.hours}>
           {(a) => (
             <Select {...a} name="hours" defaultValue={v.hours ?? String(profile?.hours ?? 2.5)} className="w-40">
               {HOURS_OPTIONS.map((h) => (
@@ -73,7 +73,7 @@ export function HouseholdForm({ profile, next }: { profile: HouseholdProfile | n
       </div>
 
       <div className="flex flex-col gap-2">
-        <SlotGrid selected={slots} legend="When could someone come?" hint="Tick every window you could do. The more you tick, the more pros you see. One fixed slot is agreed at the introduction." />
+        <SlotGrid selected={slots} legend="When could someone come?" hint="Tick every window you could do: the more you tick, the more pros you see. A booking takes one." />
         {state.fieldErrors?.slots ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.slots}</p> : null}
       </div>
 

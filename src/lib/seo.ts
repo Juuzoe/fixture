@@ -9,6 +9,18 @@ export const HOME_TITLE = `Cleaners and handymen in Birmingham, met in person ·
 export const HOME_DESCRIPTION =
   "Vetted cleaners, handymen and gardeners in south-west Birmingham, Sutton Coldfield and Solihull. Every pro met in person. See the price and their share first.";
 
+/**
+ * A description cut to what a results page shows (about 160 characters): at the last full sentence that fits,
+ * else at a word with an ellipsis. Google cuts a longer one mid-word, or rewrites it.
+ */
+export function snippet(text: string, max = 160): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const sentence = cut.lastIndexOf(". ");
+  if (sentence >= max / 2) return cut.slice(0, sentence + 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:]$/, "")}…`;
+}
+
 /** The day each legal page last changed, for the page itself and for the sitemap. */
 export const LEGAL_UPDATED = { terms: "2026-11-13", privacy: "2026-11-05" } as const;
 

@@ -9,9 +9,9 @@ import { cn } from "@/lib/cn";
 import type { FromPrice } from "@/features/cleaners/from-prices";
 import { formatPence } from "@/lib/money";
 import { SERVICES, type ServiceId } from "@/lib/services";
-import { frequencyChoice, hoursLabel } from "@/lib/slots";
+import { hoursLabel } from "@/lib/slots";
 
-/** One icon tab per trade; each tab's panel says what is included, typical jobs and the price it starts at. */
+/** One icon tab per trade; each tab's panel says what is included and the price it starts at. */
 export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPrice>> }) {
   const [active, setActive] = useState(0);
   const base = useId();
@@ -85,26 +85,15 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
                   {formatPence(from[s.id]!.pricePerHourPence)} <span className="text-base font-normal text-text-2">an hour, all in</span>
                 </p>
                 <p className="text-xs text-text-2">
-                  A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(from[s.id]!.totalPence)}. The lowest price bookable today, fee included. Booked as{" "}
-                  {s.frequencies.map((f) => frequencyChoice(f).toLowerCase()).join(", ")}.
+                  A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(from[s.id]!.totalPence)}, fee included.
                 </p>
               </>
             ) : (
               <>
                 <p className="text-xl font-bold">Pros joining now</p>
-                <p className="text-xs text-text-2">No pro is approved for this service yet, so there is no price to show. Most charge {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour before Fixture’s fee.</p>
+                <p className="text-xs text-text-2">Most charge {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour before Fixture’s fee.</p>
               </>
             )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <p className="text-xs font-bold text-text-2">Often asked for</p>
-            <ul className="flex flex-wrap gap-2">
-              {s.examples.map((e) => (
-                <li key={e} className="chip rounded-full border border-border-strong bg-surface px-3 py-2 text-xs font-bold">
-                  {e}
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </div>

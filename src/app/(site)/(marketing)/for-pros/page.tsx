@@ -15,12 +15,12 @@ export const metadata: Metadata = pageMeta({
 });
 
 const STEPS = [
-  { title: "Create an account", body: "Name, email, mobile number and a password. Takes a minute." },
-  { title: "Fill in your profile", body: "The services you offer and your rate for each, the districts you cover and the windows you are free." },
-  { title: "Get three documents ready", body: "Photo ID with your right to work, a Basic DBS certificate, and public liability insurance." },
-  { title: "Meet us once", body: "Half an hour in person, so we can see the originals and say hello." },
-  { title: "Get approved", body: "Households in your districts can now see you for the services you ticked, at the rates you set." },
-  { title: "Take the work you want", body: "Accept or decline each request. Paid by bank transfer after each visit. Your regulars stay yours." },
+  { title: "Create an account", body: "Name, email, mobile and a password." },
+  { title: "Fill in your profile", body: "Your services and rates, your districts and when you are free." },
+  { title: "Get three documents ready", body: "Photo ID with right to work, a Basic DBS certificate, public liability insurance." },
+  { title: "Meet us once", body: "Half an hour in person, so we can see the originals." },
+  { title: "Get approved", body: "Households in your districts can now find you." },
+  { title: "Take the work you want", body: "Accept or decline each request. Paid by bank transfer after each visit." },
 ];
 
 function Bullet({ children }: { children: React.ReactNode }) {
@@ -40,7 +40,7 @@ export default function ForProsPage() {
           <div className="flex flex-col gap-6">
             <h1 className="text-hero">Regular work, at the rate you set.</h1>
             <p className="measure text-lg text-on-night-2">
-              {BRAND.name} finds you households in south-west Birmingham, Sutton Coldfield and Solihull, in the districts you choose and the windows you say you are free. You set your rate. We add our fee on top, so nothing comes out of your side.
+              Households in south-west Birmingham, Sutton Coldfield and Solihull, in your districts, when you are free. You set your rate; our fee goes on top of it.
             </p>
             <div className="flex flex-wrap gap-3">
               <LinkButton href="/sign-up?role=cleaner" variant="accent">
@@ -67,7 +67,7 @@ export default function ForProsPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-10">
           <div className="flex flex-col gap-2">
             <h2 className="text-3xl">How to join</h2>
-            <p className="measure text-text-2">Six steps. The slowest is the Basic DBS, about two weeks if you do not have one yet.</p>
+            <p className="measure text-text-2">The slowest step is the Basic DBS: about two weeks if you do not have one.</p>
           </div>
           <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {STEPS.map((s, i) => (
@@ -89,21 +89,19 @@ export default function ForProsPage() {
           <div className="flex flex-col gap-4">
             <h2 className="text-3xl">What you get</h2>
             <ul className="flex flex-col gap-3">
-              <Bullet>Requests from households who already know your rate, your districts and your free windows. No haggling.</Bullet>
-              <Bullet>Accept or decline each one. Declining costs nothing and changes nothing.</Bullet>
+              <Bullet>Requests from households who already know your rate and when you are free. No haggling.</Bullet>
+              <Bullet>Declining a request costs nothing.</Bullet>
               <Bullet>Paid by bank transfer after each visit. No chasing cash.</Bullet>
-              <Bullet>Your regulars are yours. If a household leaves {BRAND.name} with you, nobody owes anybody anything.</Bullet>
-              <Bullet>Change your services, rates, districts or windows whenever you like.</Bullet>
+              <Bullet>Your regulars are yours, even if they leave {BRAND.name} with you.</Bullet>
+              <Bullet>Change your services, rates, districts or hours whenever you like.</Bullet>
             </ul>
           </div>
           <div className="flex flex-col gap-4">
             <h2 className="text-3xl">What it costs you</h2>
             <p className="text-2xl font-bold">Nothing.</p>
+            <p className="text-text-2">Lead sites charge £7 to £14 plus VAT per enquiry, shared with about five others. Agencies take their cut from your hourly rate.</p>
             <p className="text-text-2">
-              Lead sites charge £7 to £14 plus VAT for each enquiry, shared with about five other people, whether or not it turns into work. Trade directories ask for a 12-month contract. Agencies take their cut out of the hourly rate.
-            </p>
-            <p className="text-text-2">
-              {BRAND.name} adds its fee to the household’s price, on top of what you set, worked out by a formula anyone can read on the <Link href="/pricing">pricing page</Link>. New pros’ bookings carry a lower fee, so your first jobs come more easily. That fee pays for the vetting, the matching, the card payments and finding cover when you are off. You never pay us.
+              Our fee goes on the household’s price, by a <Link href="/pricing">published formula</Link>, and is lower on a new pro’s first bookings. You never pay us.
             </p>
           </div>
         </div>
@@ -115,7 +113,7 @@ export default function ForProsPage() {
           <ul className="grid gap-4 md:grid-cols-3">
             <li className="flex flex-col gap-2 rounded border border-border p-5">
               <h3 className="text-xl">Photo ID and right to work</h3>
-              <p className="text-text-2">Passport, or a share code from gov.uk if you have a visa or settled status. We check it before your first job, as the law asks of us.</p>
+              <p className="text-text-2">Passport, or a share code from gov.uk if you have a visa or settled status.</p>
             </li>
             <li className="flex flex-col gap-2 rounded border border-border p-5">
               <h3 className="text-xl">Basic DBS</h3>
@@ -125,12 +123,11 @@ export default function ForProsPage() {
             </li>
             <li className="flex flex-col gap-2 rounded border border-border p-5">
               <h3 className="text-xl">Public liability insurance</h3>
-              <p className="text-text-2">£1m cover as a sole trader runs from about £6 a month for cleaning to a little more for handyman work. It protects you if something gets damaged.</p>
+              <p className="text-text-2">£1m cover as a sole trader, from about £6 a month for cleaning.</p>
             </li>
           </ul>
           <p className="measure text-text-2">
-            Six months doing the work in other people’s homes is the minimum. We list handyman work without gas or electrics, and gardening without rubbish removal: those need registrations we cannot check yet. You stay self-employed: you decide your rate, your hours, your districts, and whether to take each job.{" "}
-            <Link href="/terms">The terms say so in writing.</Link>
+            Plus six months doing the work in other people’s homes. Handyman work leaves out gas and electrics, and gardening leaves out rubbish removal: both need registrations we cannot check yet. You stay self-employed, <Link href="/terms">as the terms say</Link>.
           </p>
         </div>
       </section>

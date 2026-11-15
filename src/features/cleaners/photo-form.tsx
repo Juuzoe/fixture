@@ -17,7 +17,7 @@ export function PhotoForm({ name, src }: { name: string; src?: string }) {
         <h2 id="photo-heading" className="text-xl">
           Your photo
         </h2>
-        <p className="measure text-text-2">A clear photo of your face, on your own. Households see it on your profile and in Find a pro once you are approved.</p>
+        <p className="measure text-text-2">A clear photo of your face, on your own. Households see it once you are approved.</p>
       </div>
       <div className="flex flex-wrap items-center gap-6">
         <Avatar name={name} src={preview ?? src} size="xl" />

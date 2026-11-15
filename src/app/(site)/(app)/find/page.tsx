@@ -81,7 +81,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
         <ServiceTabs active={service.id} hrefFor={(id) => `/find?service=${id}${searchPostcode ? `&postcode=${encodeURIComponent(searchPostcode)}` : ""}`} />
         <header className="flex flex-col gap-1">
           <h1 className="text-3xl">{searchDistrict ? `${prosTitle(service)} for ${districtLabel(searchDistrict)}` : `${prosTitle(service)} near you`}</h1>
-          <p className="text-text-2">Where and when, then the list. No account needed to look; you make one when you book.</p>
+          <p className="text-text-2">No account needed to look.</p>
         </header>
         <SearchStep
           serviceId={service.id}
