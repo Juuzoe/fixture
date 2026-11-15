@@ -68,7 +68,7 @@ export function VisitList({
                 </LinkButton>
               ) : null}
               {v.answerMove ? <AnswerMoveButtons visitId={v.id} moveId={v.answerMove.moveId} to={v.answerMove.to} /> : null}
-              {v.withdrawMove ? <WithdrawMoveButton visitId={v.id} /> : null}
+              {v.withdrawMove ? <WithdrawMoveButton visitId={v.id} when={v.when} proName={pro} /> : null}
               {v.canMove ? (
                 <MoveVisitButton
                   visitId={v.id}

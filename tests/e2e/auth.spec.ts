@@ -29,7 +29,7 @@ test.describe("sign-up never makes an admin", () => {
     // The form offers household and pro; post "admin" anyway, as a forged request would.
     await page.locator('input[name="role"][value="household"]').evaluate((el: HTMLInputElement) => (el.value = "admin"));
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Choose whether you need a cleaner or you are one" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Choose whether you need help at home or you are a pro" })).toBeVisible();
     await expect(page).toHaveURL(/\/sign-up/);
   });
 });

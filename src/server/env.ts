@@ -35,8 +35,8 @@ export const env = z
     REVIEWS_PUBLIC: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["0", "1"]).optional()),
     /**
      * Opens the public pages to search engines. Off unless set to 1: every page then tells them to stay out. On, the
-     * home page, For pros, Pricing, the guides, the terms and the privacy notice are open; Find a pro, profiles and
-     * every signed-in page stay closed, because they list named people. Read at build (next.config.ts sends the
+     * home page, For pros, Pricing, each service's page, the guides, the terms and the privacy notice are open; Find a
+     * pro, profiles, the sign-in pages and every signed-in page stay closed: the first two list named people. Read at build (next.config.ts sends the
      * header), so release after changing it. The rules themselves are in src/lib/indexing.ts.
      */
     SEARCH_INDEXING: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["0", "1"]).optional()),

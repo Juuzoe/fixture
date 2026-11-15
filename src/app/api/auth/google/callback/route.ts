@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { exchangeCode, GOOGLE_COOKIE, googleEnabled } from "@/server/auth/google";
+import { exchangeCode, GOOGLE_COOKIE, GOOGLE_COOKIE_PATH, googleEnabled } from "@/server/auth/google";
 import { finishProviderSignIn, readAttempt } from "@/server/auth/provider-sign-in";
 
 export async function GET(req: NextRequest) {
   const back = (to: string) => {
     const res = NextResponse.redirect(new URL(to, req.url));
-    res.cookies.delete({ name: GOOGLE_COOKIE, path: "/api/auth/google" });
+    res.cookies.delete({ name: GOOGLE_COOKIE, path: GOOGLE_COOKIE_PATH });
     return res;
   };
   if (!googleEnabled()) return back("/sign-in");

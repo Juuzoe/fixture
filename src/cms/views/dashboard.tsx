@@ -68,7 +68,7 @@ export async function Dashboard({ initPageResult }: AdminViewServerProps) {
             <Card n={h.households} label={`Households, ${h.householdsNew30} new in 30 days`} href="/admin/clients" />
             <Card n={h.prosApproved} label="Approved pros" href="/admin/pros?status=approved" />
             <Card n={h.active} label={`Running arrangements, ${h.waiting} requests waiting`} href="/admin/introductions" />
-            <Card n={h.acceptRate === null ? "–" : `${Math.round(h.acceptRate * 100)}%`} label="Requests accepted, 90 days" href="/admin/dashboard" />
+            <Card n={h.acceptRate === null ? "—" : `${Math.round(h.acceptRate * 100)}%`} label="Requests accepted, 90 days" href="/admin/dashboard" />
             <Card n={formatPence(m.recurringFeePerMonth)} label="Fixture’s fee a month, running arrangements" href="/admin/dashboard" />
             <Card n={h.waitlist} label="On the waitlist outside our districts" href="/admin/board" />
           </div>
@@ -80,7 +80,7 @@ export async function Dashboard({ initPageResult }: AdminViewServerProps) {
             <Card n={v.visitors} label="Visitors who allowed analytics" href="/admin/audience" />
             <Card n={v.searchers} label="Searched Find a pro" href="/admin/audience" />
             <Card n={v.converted} label="Made an account" href="/admin/audience" />
-            <Card n={top ? top.source : "–"} label="Biggest source of visits" href="/admin/audience" />
+            <Card n={top ? top.source : "—"} label="Biggest source of visits" href="/admin/audience" />
           </div>
         </section>
 

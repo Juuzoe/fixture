@@ -19,7 +19,7 @@ export function BreakForm({ awayUntil, today }: { awayUntil: string | null; toda
         <p className="measure text-text-2">
           {awayUntil
             ? "Households cannot send you new requests until it ends. Your regulars and the visits already booked carry on as normal."
-            : "Going on holiday, or full for a while? Pick the last day and households cannot send you new requests until then. Your regulars and booked visits carry on."}
+            : "Pick the last day. Until then nobody can send you new requests; your regulars and booked visits carry on."}
         </p>
       </div>
       <form action={action} className="flex flex-wrap items-end gap-3">

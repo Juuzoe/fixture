@@ -17,7 +17,7 @@ export function DataPanel() {
           Your data
         </h2>
         <p className="measure text-text-2">
-          Download everything we hold about your account as one file: your details, every request and visit, any review you wrote, and a list of the emails we sent you. It opens in any text editor.
+          Everything we hold about your account, as one file.
         </p>
       </div>
       <div>
@@ -33,7 +33,7 @@ export function DataPanel() {
       </div>
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         <p className="measure text-text-2">
-          To close the account, ask here. We delete it within a month, once any visit still booked has been cancelled or paid. The record of visits already paid for is kept for six years, as tax law requires.
+          We delete an account within a month of asking, once booked visits are cancelled or paid. Records of paid visits are kept six years, as tax law requires.
         </p>
         <div>
           <Button variant="outline" onClick={() => setAsking(true)}>

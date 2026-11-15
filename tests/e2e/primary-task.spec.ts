@@ -108,6 +108,9 @@ test("a household asks the same pro for a different service, a one-off deep clea
 test("a visitor finds a free cleaner without an account, then signs up from the profile to book", async ({ page }) => {
   // The landing search goes straight to the list, which asks for the windows first. No account yet.
   await page.goto("/");
+  // The postcode box is a controlled input: typed into before the page has hydrated, it is emptied again, which a
+  // busy dev server during a full run makes likely. Type once the page has settled.
+  await page.waitForLoadState("networkidle");
   await page.getByRole("textbox", { name: "Your postcode" }).fill("b15 2tt");
   await page.getByRole("button", { name: "Find a pro" }).click();
   await expect(page).toHaveURL(/\/find\?service=cleaning&postcode=B15%202TT/);

@@ -1,5 +1,8 @@
 /** UK postcode handling. A district is the outward code: the part before the space (B15, B91, WS9). */
 
+/** What every postcode box says to something that is not one. */
+export const POSTCODE_INVALID = "That does not look like a UK postcode. A full one looks like B15 2TT.";
+
 const FULL = /^([A-Z]{1,2}[0-9][A-Z0-9]?)\s*([0-9][A-Z]{2})$/;
 const DISTRICT = /^[A-Z]{1,2}[0-9][A-Z0-9]?$/;
 

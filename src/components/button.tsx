@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/cn";
 import { IconLoader2 } from "./icons";
 
@@ -23,9 +24,10 @@ const VARIANTS: Record<Variant, string> = {
   danger: "bg-danger text-danger-fg hover:bg-danger/90",
 };
 
+/** The small size is 44px tall on a phone, where it is pressed with a thumb, and 36px from tablet width. */
 const SIZES: Record<Size, string> = {
   md: "control-h px-6 text-base",
-  sm: "h-9 px-4 text-xs",
+  sm: "h-11 px-4 text-xs md:h-9",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string): string {
@@ -98,6 +100,15 @@ export function Button({
       ) : null}
     </>
   );
+}
+
+/**
+ * The submit button of a form whose action is a plain server action, with no useActionState around it: it shows the
+ * wait and takes one press, as the other forms' buttons do. Must be rendered inside the form.
+ */
+export function SubmitButton(props: ButtonProps) {
+  const { pending } = useFormStatus();
+  return <Button {...props} type="submit" loading={pending || props.loading} />;
 }
 
 /** Navigation is an anchor, even when it looks like a button. Middle-click and open-in-new-tab keep working. */

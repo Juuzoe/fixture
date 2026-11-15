@@ -19,7 +19,7 @@ export function ReviewList({ reviews }: { reviews: Review[] }) {
               {shortName(r.household_name)}, {serviceById(r.service).name.toLowerCase()}, {formatDate(r.created_at)}
             </span>
           </div>
-          {r.body ? <p className="measure whitespace-pre-line">{r.body}</p> : null}
+          {r.body ? <p className="measure whitespace-pre-line wrap-anywhere">{r.body}</p> : null}
         </li>
       ))}
     </ul>

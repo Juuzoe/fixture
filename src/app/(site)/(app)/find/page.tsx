@@ -16,7 +16,7 @@ import { quoteFee } from "@/lib/pricing";
 import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
 import { shortName } from "@/lib/names";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { hoursOptions, parseServiceParam, prosTitle, type ServiceId } from "@/lib/services";
 import { frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotLabel, slotShort, type Frequency } from "@/lib/slots";
 import { countRecentCovers } from "@/features/visits";
@@ -49,7 +49,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
         </header>
         {sp.welcome ? (
           <Notice tone="info" title={`Welcome, ${user.name.split(" ")[0]}.`}>
-            Your account is made. Tick your windows and you see the {service.pros} who are free then. You can change them any time, here or on Your home.
+            Your account is made. Tick your windows and you see the {service.pros} who are free then. You can change them any time, here or on Your details.
           </Notice>
         ) : null}
         <SlotsStep serviceId={service.id} pros={service.pros} district={profile?.district || undefined} saved={profile?.slots} />
@@ -72,7 +72,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
     // Errors only once the step itself was sent: arriving from the landing page with no windows is not a mistake.
     const errors = sp.asked
       ? {
-          postcode: !typed.trim() ? "Type your postcode to see who covers it." : !searchDistrict ? "That does not look like a UK postcode. Try B15 2TT." : undefined,
+          postcode: !typed.trim() ? "Type your postcode to see who covers it." : !searchDistrict ? POSTCODE_INVALID : undefined,
           slots: windows.success ? undefined : windows.error.issues[0]?.message,
         }
       : {};
@@ -81,7 +81,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
         <ServiceTabs active={service.id} hrefFor={(id) => `/find?service=${id}${searchPostcode ? `&postcode=${encodeURIComponent(searchPostcode)}` : ""}`} />
         <header className="flex flex-col gap-1">
           <h1 className="text-3xl">{searchDistrict ? `${prosTitle(service)} for ${districtLabel(searchDistrict)}` : `${prosTitle(service)} near you`}</h1>
-          <p className="text-text-2">Where and when, then the list. No account needed to look; you make one when you book.</p>
+          <p className="text-text-2">No account needed to look.</p>
         </header>
         <SearchStep
           serviceId={service.id}
@@ -207,7 +207,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
                 />
               ))}
               <p className="rounded bg-surface-2 p-4 text-xs text-text-2">
-                Every pro here was met in person by the person running Fixture, who saw their photo ID, right to work, a Basic DBS certificate and public liability insurance. Something not right after the first visit? Say so and we rematch you.
+                Every pro here was met in person by the person running Fixture, who saw their photo ID, right to work, a Basic DBS certificate and public liability insurance. Something not right after the first visit? Say so and we find you someone else.
               </p>
             </>
           ) : coverAnyTime > 0 ? (

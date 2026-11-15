@@ -6,7 +6,7 @@ import { Button, LinkButton } from "@/components/button";
 import { Notice } from "@/components/feedback";
 import { IconArrowRight, IconChevronDown, IconMapPin, IconSearch } from "@/components/icons";
 import { districtLabel, isLaunchDistrict } from "@/lib/districts";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { SERVICES, serviceById, type ServiceId } from "@/lib/services";
 import { WaitlistForm } from "./waitlist-form";
 
@@ -46,7 +46,7 @@ export function HeroSearch({ defaultService = "cleaning" }: { defaultService?: S
     router.push(findHref(postcode, service));
   }
 
-  const error = result.kind === "empty" ? "Type your postcode to see who covers it." : result.kind === "invalid" ? "That does not look like a UK postcode. Try B15 2TT." : null;
+  const error = result.kind === "empty" ? "Type your postcode to see who covers it." : result.kind === "invalid" ? POSTCODE_INVALID : null;
 
   return (
     <div id="postcode" className="flex flex-col gap-4">

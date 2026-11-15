@@ -3,14 +3,10 @@ import type { ReactNode } from "react";
 import { Status } from "@/components/status";
 import { BRAND } from "@/lib/brand";
 import { formatDate } from "@/lib/dates";
-import { shortName } from "@/lib/names";
+import { firstName as first, shortName } from "@/lib/names";
 import type { Review } from "./queries";
 import { ReviewForm } from "./review-form";
 import { GivenScore } from "./score";
-
-function first(name: string): string {
-  return name.split(" ")[0] || name;
-}
 
 /** Where a review stands, in the three channels a status always has: tone, glyph and word. */
 export function ReviewStatus({ hidden, shown, shownWord = "Shown" }: { hidden: boolean; shown: boolean; shownWord?: string }) {
@@ -98,7 +94,7 @@ export function ReviewPanel({
         {viewer === "admin" ? <ReviewStatus hidden={Boolean(review.hidden)} shown={shown} /> : null}
       </div>
       <GivenScore rating={review.rating} />
-      {review.body ? <p className="measure whitespace-pre-line">{review.body}</p> : null}
+      {review.body ? <p className="measure whitespace-pre-line wrap-anywhere">{review.body}</p> : null}
       <p className="text-xs text-muted">
         {viewer === "pro" ? (
           `Left on ${formatDate(review.created_at)}. Their name appears as ${shortName(householdName)} beside it on your profile.`

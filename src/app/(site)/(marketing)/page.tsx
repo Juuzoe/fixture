@@ -3,9 +3,8 @@ import Link from "next/link";
 import { LinkButton } from "@/components/button";
 import { IconReceipt2, IconShieldCheck, IconUserCheck } from "@/components/icons";
 import { PriceSplit } from "@/components/price";
-import { ServiceIcon } from "@/components/service-icon";
 import { Stamp } from "@/components/stamp";
-import { Tick } from "@/components/tick";
+import { VettingChecks } from "@/components/vetting-checks";
 import { EXAMPLE_QUOTE, ExampleIntroduction } from "@/features/cleaners/example-introduction";
 import { getFromPrices } from "@/features/cleaners/from-prices";
 import { getPublishedPosts } from "@/features/blog/queries";
@@ -14,34 +13,17 @@ import { ServicePanel } from "@/features/households/service-panel";
 import { BRAND } from "@/lib/brand";
 import { DISTRICT_GROUPS, LAUNCH_DISTRICTS } from "@/lib/districts";
 import { JsonLd } from "@/lib/json-ld";
+import { HOME_DESCRIPTION, HOME_TITLE, pageMeta } from "@/lib/seo";
+import { graph, organization, serviceOffers, website } from "@/lib/structured-data";
 import { formatPence } from "@/lib/money";
-import { quoteFee } from "@/lib/pricing";
-import { SERVICES, serviceById } from "@/lib/services";
-import { frequencyLabel, hoursLabel, type Frequency } from "@/lib/slots";
+import { serviceById } from "@/lib/services";
 
-export const metadata: Metadata = {
-  title: { absolute: `${BRAND.name}: cleaners and handymen, checked in person, in Birmingham` },
-  description:
-    "Regular cleaning, deep cleans, ironing, handyman jobs, flat-pack, gardening and windows in south-west Birmingham, Sutton Coldfield and Solihull. Every pro met in person. The price and their share shown up front.",
-  alternates: { canonical: "/" },
-};
+export const metadata: Metadata = pageMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true, preview: BRAND.tagline });
 
 const FACTS = [
   { Icon: IconUserCheck, title: "Met in person", body: "Photo ID, right to work, a Basic DBS certificate and public liability insurance, seen by us." },
   { Icon: IconReceipt2, title: "The price, up front", body: "Every price shows what the pro keeps and Fixture’s fee, worked out in public." },
-  { Icon: IconShieldCheck, title: "No contract", body: "Stop any time. No notice period, no cancellation fee, for you or for them." },
-];
-
-/** Typical jobs, each priced with the cheapest pro bookable today for that service: "From" is a real price. */
-const JOBS: ReadonlyArray<{ service: Parameters<typeof serviceById>[0]; job: string; hours: number; frequency: Frequency }> = [
-  { service: "cleaning", job: "Weekly clean, two-bed flat", hours: 2.5, frequency: "weekly" },
-  { service: "deep-clean", job: "End-of-tenancy clean", hours: 5, frequency: "once" },
-  { service: "handyman", job: "Shelves and curtain poles", hours: 2, frequency: "once" },
-  { service: "assembly", job: "Wardrobe built and fixed", hours: 2, frequency: "once" },
-  { service: "gardening", job: "Fortnightly garden tidy", hours: 3, frequency: "fortnightly" },
-  { service: "ironing", job: "Weekly ironing basket", hours: 2, frequency: "weekly" },
-  { service: "windows", job: "Windows, every four weeks", hours: 1.5, frequency: "monthly" },
-  { service: "cleaning", job: "Fortnightly clean, family house", hours: 4, frequency: "fortnightly" },
+  { Icon: IconShieldCheck, title: "No contract", body: "Stop any time. No notice period and no fee for ending, for you or for them." },
 ];
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
@@ -58,39 +40,11 @@ export default async function LandingPage() {
   const [from, posts] = await Promise.all([getFromPrices(), getPublishedPosts()]);
   const guides = posts.slice(0, 3);
   const cleaningFrom = from.cleaning;
-  // Only prices someone could book today, the same "From" figures shown on the page. No address or phone: there is none to publish.
-  const offers = SERVICES.flatMap((s) => {
-    const f = from[s.id];
-    return f
-      ? [
-          {
-            "@type": "Offer",
-            itemOffered: { "@type": "Service", name: s.name },
-            priceSpecification: { "@type": "UnitPriceSpecification", price: (f.pricePerHourPence / 100).toFixed(2), priceCurrency: "GBP", unitText: "HOUR", minPrice: (f.pricePerHourPence / 100).toFixed(2) },
-          },
-        ]
-      : [];
-  });
-  const localBusiness = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "@id": `${BRAND.url}/#business`,
-    name: BRAND.name,
-    description: BRAND.tagline,
-    url: BRAND.url,
-    email: BRAND.supportEmail,
-    areaServed: [
-      { "@type": "City", name: "Birmingham" },
-      { "@type": "City", name: "Sutton Coldfield" },
-      { "@type": "City", name: "Solihull" },
-      ...LAUNCH_DISTRICTS.map((d) => ({ "@type": "AdministrativeArea", name: `${d.name.split(",")[0]} (${d.code})` })),
-    ],
-    ...(cleaningFrom ? { priceRange: `From ${formatPence(cleaningFrom.pricePerHourPence)} an hour` } : {}),
-    ...(offers.length ? { makesOffer: offers } : {}),
-  };
+  // Who Fixture is and the prices someone could book today, the same "From" figures shown on the page (src/lib/structured-data.ts).
+  const structured = graph(organization(serviceOffers(from)), website());
   return (
     <main id="main">
-      <JsonLd data={localBusiness} />
+      <JsonLd data={structured} />
       {/* Hero: one statement and one search bar on an ink band. */}
       <section className="band band-hero gutter py-16 text-on-night md:py-24">
         {/* The hallmark in the live backdrop's material. Decoration: the page says the same in words further down. */}
@@ -127,70 +81,8 @@ export default async function LandingPage() {
 
       <section id="services" className="gutter py-16 md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-3xl">Pros for the jobs around the house</h2>
-            <p className="measure text-text-2">Seven services to start, each with its own vetted pros and its own published price band.</p>
-          </div>
+          <h2 className="text-3xl">Pros for the jobs around the house</h2>
           <ServicePanel from={from} />
-        </div>
-      </section>
-
-      <section className="band-quiet gutter py-16 md:py-24">
-        <div className="mx-auto flex max-w-6xl flex-col gap-10">
-          <h2 className="text-3xl">Why households use {BRAND.name}</h2>
-          <ul className="grid gap-8 md:grid-cols-3">
-            <li className="flex flex-col gap-2">
-              <h3 className="text-xl">You choose the person</h3>
-              <p className="text-text-2">Say when the work could happen and see the pros who cover your district and are free then. Pick one by name. No call centre assigns you whoever is spare.</p>
-            </li>
-            <li className="flex flex-col gap-2">
-              <h3 className="text-xl">A person checked them</h3>
-              <p className="text-text-2">Before a pro appears here, the person running {BRAND.name} has met them and seen their documents. The stamp on a profile means exactly that.</p>
-            </li>
-            <li className="flex flex-col gap-2">
-              <h3 className="text-xl">Not right? We rematch you</h3>
-              <p className="text-text-2">Say so after the first visit and we find you someone else. Recurring work stays with the same person for as long as it suits you both.</p>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section id="prices" className="gutter py-16 md:py-24">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-3xl">Popular jobs and what they cost</h2>
-            <p className="measure text-text-2">The lowest price bookable today for each job, Fixture’s fee included. Each pro sets their own rate, and the fee is worked out the same way for everyone.</p>
-          </div>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {JOBS.map((j) => {
-              const s = serviceById(j.service);
-              const f = from[s.id];
-              const q = f ? quoteFee({ ratePence: f.ratePence, hours: j.hours, frequency: j.frequency, market: f.market, proRegulars: f.proRegulars }) : null;
-              return (
-                <li key={j.job}>
-                  <Link
-                    href={`/find?service=${s.id}&hours=${j.hours}&frequency=${j.frequency}`}
-                    className="flex h-full flex-col gap-4 rounded border border-border p-5 text-text no-underline transition-colors dur-fast hover:border-text hover:no-underline"
-                  >
-                    <ServiceIcon id={s.id} size={28} className="text-text-2" />
-                    <span className="flex flex-1 flex-col gap-1">
-                      <span className="font-bold">{j.job}</span>
-                      <span className="text-xs text-text-2">
-                        {s.name}, {hoursLabel(j.hours)}, {frequencyLabel(j.frequency)}
-                      </span>
-                    </span>
-                    {q ? (
-                      <span className="tnum">
-                        From <strong className="text-lg">{formatPence(q.totalPence)}</strong> a visit
-                      </span>
-                    ) : (
-                      <span className="text-text-2">Pros joining now</span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </section>
 
@@ -199,14 +91,11 @@ export default async function LandingPage() {
           <div className="flex flex-col gap-6">
             <h2 className="text-3xl">The split is published</h2>
             <p className="text-text-2">
-              Pros set their own rate. {BRAND.name} adds its fee on top, worked out the same way for everyone from the job, the pro and how busy the district is, never from who you are. You always see both numbers, and so do they. <Link href="/pricing">The whole formula is public.</Link>
+              Pros set their own rate and {BRAND.name} adds its fee on top, by the same formula for everyone. You both see both numbers. <Link href="/pricing">The formula is public.</Link>
             </p>
             <div className="rounded bg-surface p-6">
               <PriceSplit quote={EXAMPLE_QUOTE} who="your cleaner" size="lg" animate />
-              <p className="pt-3 text-xs text-text-2">
-                A two-bed with one bathroom is usually 2.5 hours. Weekly, at a typical {formatPence(EXAMPLE_QUOTE.ratePence)} rate in a balanced district, that is {formatPence(EXAMPLE_QUOTE.totalPence)} a visit, of which{" "}
-                {formatPence(EXAMPLE_QUOTE.proSharePence)} goes to the person who did the work.
-              </p>
+              <p className="pt-3 text-xs text-text-2">Example: a weekly 2.5-hour clean at {formatPence(EXAMPLE_QUOTE.ratePence)} an hour.</p>
             </div>
           </div>
           <ExampleIntroduction />
@@ -267,7 +156,7 @@ export default async function LandingPage() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted">Each price is from the service’s own Birmingham page, quote tool or booking list on that date. What agencies pay their cleaners is from job adverts read in October 2026. Prices change; the date is the point.</p>
+          <p className="text-xs text-muted">Prices from each service’s own Birmingham page or booking tool on that date. Agency pay from job adverts, October 2026.</p>
         </div>
       </section>
 
@@ -276,13 +165,13 @@ export default async function LandingPage() {
           <h2 className="text-3xl">How it works</h2>
           <ol className="on-view grid gap-10 md:grid-cols-3">
             <Step n={1} title="Say what and when">
-              The job, your postcode, how long, and every window you could do: mornings, afternoons or evenings, any day. Weekly, fortnightly or just once.
+              The job, your postcode and every time you could do. Weekly, fortnightly or once.
             </Step>
             <Step n={2} title="Choose a pro">
-              See the pros who cover your district and are free then, with the price for your exact booking and their share of it. Read a profile and ask one.
+              See who covers your district and is free then, with the price and their share. Pick one by name and ask.
             </Step>
             <Step n={3} title="They accept, you meet">
-              They answer within two days. Once they accept, you both get each other’s number, and the first visit is your slot’s next window at least a day away. Regular slots are yours until either of you ends them.
+              They answer within two days, then you swap numbers. Not right after the first visit? We find you someone else.
             </Step>
           </ol>
         </div>
@@ -294,30 +183,18 @@ export default async function LandingPage() {
             <Stamp className="stamp-in self-start">Vetted</Stamp>
             <h2 className="text-3xl">What the stamp means</h2>
             <p className="text-text-2">
-              Birmingham has stamped what it has checked since the Assay Office opened in 1773. Ours is smaller. Before a pro appears here, the person running {BRAND.name} has met them and seen four things.
+              Birmingham has stamped what it checked since the Assay Office opened in 1773. Ours is smaller: before a pro appears here, we have met them and seen four things.
             </p>
           </div>
-          <ul className="on-view grid gap-4 sm:grid-cols-2">
-            {[
-              "Photo ID and right to work in the UK, in person.",
-              "A Basic DBS certificate, the criminal record check anyone can apply for on gov.uk.",
-              "Public liability insurance, so a broken vase or a scratched floor is covered.",
-              "At least six months doing the work in other people’s homes.",
-            ].map((t) => (
-              <li key={t} className="flex items-start gap-3 rounded border border-border p-4">
-                <Tick size={20} className="mt-0.5 shrink-0 text-accent-ink" />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
+          <VettingChecks className="on-view" />
         </div>
       </section>
 
       <section id="areas" className="gutter border-t border-border py-16 md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-8">
           <div className="flex flex-col gap-2">
-            <h2 className="text-3xl">Where we are</h2>
-            <p className="measure text-text-2">Twenty districts to start, chosen because that is where our first pros live. A district opens for a service when at least three vetted pros cover it.</p>
+            <h2 className="text-3xl">Areas we cover</h2>
+            <p className="measure text-text-2">Twenty districts to start. A district opens for a service once three vetted pros cover it.</p>
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             {DISTRICT_GROUPS.map((g) => (
@@ -325,8 +202,9 @@ export default async function LandingPage() {
                 <h3 className="text-lg">{g}</h3>
                 <ul className="flex flex-wrap gap-2">
                   {LAUNCH_DISTRICTS.filter((d) => d.group === g).map((d) => (
-                    <li key={d.code} className="rounded-full bg-surface-3 px-3 py-1 text-xs" title={d.name}>
-                      <span className="font-mono font-bold">{d.code}</span> {d.name.split(",")[0]}
+                    // Every place name in words on the page: in a title attribute only a mouse could read them.
+                    <li key={d.code} className="rounded-full bg-surface-3 px-3 py-1 text-xs">
+                      <span className="font-mono font-bold">{d.code}</span> {d.name}
                     </li>
                   ))}
                 </ul>
@@ -366,10 +244,7 @@ export default async function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 band rounded p-8 text-on-night md:flex-row md:items-center md:justify-between md:p-12">
           <div className="flex max-w-2xl flex-col gap-2">
             <h2 className="text-3xl">Do this work for a living?</h2>
-            <p className="text-on-night-2">
-              Cleaners, handymen, gardeners and the rest: set your own rate, keep every penny of it, and answer only the requests you want. No lead fees, no subscription, and your regulars stay yours.
-            </p>
-            <p className="text-xs text-on-night-2">{SERVICES.map((s) => s.short).join(" · ")}</p>
+            <p className="text-on-night-2">Set your own rate, keep all of it, and take only the jobs you want. No lead fees, no subscription.</p>
           </div>
           <LinkButton href="/for-pros" variant="accent">
             Join as a pro

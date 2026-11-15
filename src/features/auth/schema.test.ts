@@ -26,6 +26,20 @@ test("anything that would leave the site falls back", () => {
   for (const next of leaving) assert.equal(safeNext(next), "/home", JSON.stringify(next));
 });
 
+test("a dot segment that resolves to two leading slashes falls back", () => {
+  for (const next of ["/..//evil.example", "/.//evil.example", "/%2e%2e//evil.example", "/pros/..//evil.example", "/pros/../..//evil.example/x"]) {
+    assert.equal(safeNext(next), "/home", next);
+  }
+});
+
+test("safeNext's answer is a path on this site, and the same when asked again", () => {
+  for (const next of ["/..//evil.example", "/pros/abc?x=1#b", "/a/../b", "//evil.example"]) {
+    const once = safeNext(next);
+    assert.ok(once.startsWith("/") && !once.startsWith("//"), next);
+    assert.equal(safeNext(once), once, next);
+  }
+});
+
 test("an encoded tab is a path segment, not a tab", () => {
   assert.equal(safeNext("/%09/evil.example"), "/%09/evil.example");
 });

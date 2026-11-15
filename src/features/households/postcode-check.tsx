@@ -5,7 +5,7 @@ import { Button, LinkButton } from "@/components/button";
 import { Notice } from "@/components/feedback";
 import { Field, Input } from "@/components/field";
 import { districtLabel, isLaunchDistrict } from "@/lib/districts";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { WaitlistForm } from "./waitlist-form";
 
 type Result = { kind: "idle" } | { kind: "invalid" } | { kind: "covered"; postcode: string; district: string } | { kind: "not-yet"; postcode: string; district: string };
@@ -26,8 +26,8 @@ export function PostcodeCheck() {
   return (
     <div id="postcode" className="flex flex-col gap-4">
       <form onSubmit={check} className="flex flex-col gap-3 sm:flex-row sm:items-end" noValidate>
-        <Field label="Your postcode" error={result.kind === "invalid" ? "That does not look like a UK postcode. Try B15 2TT." : undefined}>
-          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" className="w-44 font-mono uppercase" placeholder="B15 2TT" value={value} onChange={(e) => setValue(e.target.value)} />}
+        <Field label="Your postcode" error={result.kind === "invalid" ? POSTCODE_INVALID : undefined}>
+          {(a) => <Input {...a} name="postcode" autoComplete="postal-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className="w-44 font-mono uppercase" placeholder="B15 2TT" value={value} onChange={(e) => setValue(e.target.value)} />}
         </Field>
         <Button type="submit">Check my postcode</Button>
       </form>

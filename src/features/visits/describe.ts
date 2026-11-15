@@ -2,6 +2,7 @@
 import type { StatusKind } from "@/components/status";
 import { BRAND } from "@/lib/brand";
 import { formatPence } from "@/lib/money";
+import { firstName as first } from "@/lib/names";
 import { canChangeFreely, isLateCancellation, momentLabel, moveAnswerBy, noShowWindow, VISIT_RULES, visitLabel } from "@/lib/visits";
 import type { Visit } from "./queries";
 
@@ -51,10 +52,6 @@ const KIND: Record<Visit["status"], StatusKind> = { scheduled: "scheduled", conf
 
 const shortDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
 
-function first(name: string): string {
-  return name.split(" ")[0] ?? name;
-}
-
 function isOpen(v: Visit): boolean {
   return v.status === "scheduled" || v.status === "confirmed" || v.status === "unconfirmed";
 }
@@ -79,15 +76,15 @@ function householdLine(v: Visit, holdFrom: string, facts: MoneyFacts): string {
   switch (v.status) {
     case "scheduled":
       // With no card there is nothing to hold it on, and the line must not say there will be.
-      if (facts.hasCard === false) return `No card is saved, so ${price} cannot be held from ${holdFrom}. Save one on Your home and it is.`;
+      if (facts.hasCard === false) return `No card is saved, so ${price} cannot be held from ${holdFrom}. Save one on Your details and it will be.`;
       return `${price} is held on your card from ${holdFrom} and charged after the visit.`;
     case "confirmed":
       return `${price} held on your card, charged after the visit.`;
     case "unconfirmed":
       return {
-        no_card: `Not confirmed: there is no card to hold ${price} on. Save one on Your home.`,
+        no_card: `Not confirmed: there is no card to hold ${price} on. Save one on Your details.`,
         pro_payouts: `Not confirmed yet: ${pro} is still setting up how Fixture pays them. Nothing is held on your card.`,
-        declined: `Your card declined the ${price} hold. Save another card on Your home, or Fixture tries again tomorrow.`,
+        declined: `Your card declined the ${price} hold. Save another card on Your details, or Fixture tries again tomorrow.`,
         authentication: `Your bank wants you to confirm the ${price} hold before the visit is confirmed.`,
         expired: "The hold lapsed. Fixture places it again in the next few minutes.",
       }[v.problem ?? "no_card"];
@@ -226,7 +223,7 @@ function remedyFor(v: Visit, viewer: Viewer, facts: MoneyFacts): VisitView["reme
   if (!isOpen(v)) return null;
   if (viewer === "household") {
     const needsCard = (v.status === "scheduled" && facts.hasCard === false) || (v.status === "unconfirmed" && (!v.problem || v.problem === "no_card" || v.problem === "declined"));
-    return needsCard ? { href: "/account#card", label: "Open Your home" } : null;
+    return needsCard ? { href: "/account#card", label: "Open Your details" } : null;
   }
   if (viewer === "pro") {
     const needsPayouts = (v.status === "scheduled" && facts.payoutsOn === false) || (v.status === "unconfirmed" && v.problem === "pro_payouts");
@@ -261,6 +258,7 @@ export function describeVisit(v: Visit, viewer: Viewer, now: Date, facts: MoneyF
     answerMove: viewer === "pro" && pending && v.move_id ? { to: pending.to, moveId: v.move_id } : null,
     noShow: noShowFor(v, viewer, now),
     confirmHold: viewer === "household" && v.status === "unconfirmed" && v.problem === "authentication" && Boolean(v.payment_intent_id) && future,
-    findCover: viewer === "admin" && v.status === "cancelled" && v.cancelled_by === "pro" && !v.no_show_reported_at && !v.covered_by && !v.cover_called_off && future,
+    // A cover visit its pro cancelled is not offered itself: the visit it covered is uncovered again and offered instead.
+    findCover: viewer === "admin" && v.status === "cancelled" && v.cancelled_by === "pro" && !v.cover_for && v.intro_status === "accepted" && !v.no_show_reported_at && !v.covered_by && !v.cover_called_off && future,
   };
 }

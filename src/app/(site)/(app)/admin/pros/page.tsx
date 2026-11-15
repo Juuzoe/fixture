@@ -89,7 +89,7 @@ export default async function AdminPros({ searchParams }: PageProps<"/admin/pros
         caption="Pros"
         empty={
           totalUnfiltered ? (
-            <NoMatches what="cleaners" filters={filters} total={totalUnfiltered} clearHref="/admin/pros" />
+            <NoMatches what="pros" filters={filters} total={totalUnfiltered} clearHref="/admin/pros" />
           ) : (
             <EmptyState title="No pros have signed up yet.">They appear here the moment they create an account, with pending status until you vet them.</EmptyState>
           )

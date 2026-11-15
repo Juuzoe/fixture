@@ -1,5 +1,6 @@
 import { revalidateTag } from "next/cache";
 import type { GlobalConfig } from "payload";
+import { safeNext } from "../../features/auth/schema";
 
 /** Settings for the public site that change without a release. */
 export const SiteSettings: GlobalConfig = {
@@ -16,7 +17,14 @@ export const SiteSettings: GlobalConfig = {
       fields: [
         { name: "show", type: "checkbox", defaultValue: false },
         { name: "text", type: "text", maxLength: 140, admin: { condition: (_, s) => Boolean(s?.show) } },
-        { name: "link", type: "text", admin: { condition: (_, s) => Boolean(s?.show), description: "Optional. A path on the site, like /for-pros, or a full address." } },
+        {
+          name: "link",
+          type: "text",
+          admin: { condition: (_, s) => Boolean(s?.show), description: "Optional. A path on the site, like /for-pros, or a full https:// address." },
+          // A path on this site or an https address, nothing else: the bar is on every public page.
+          validate: (value: string | null | undefined) =>
+            !value || (value.startsWith("/") ? safeNext(value, "") !== "" : /^https:\/\/[^\s\\]+$/i.test(value)) || "Use a path such as /for-pros, or an address starting https://",
+        },
         { name: "linkLabel", label: "Link text", type: "text", maxLength: 40, admin: { condition: (_, s) => Boolean(s?.show) } },
       ],
     },

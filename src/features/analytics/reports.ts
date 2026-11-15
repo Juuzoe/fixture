@@ -40,22 +40,37 @@ export type Visits = {
   pages: Array<{ path: string; views: number; visitors: number }>;
 };
 
+/**
+ * pageGroup (classify.ts) as SQL, so the database adds up the pages and only the top twelve come back. Reading every
+ * row of the window into JavaScript held the one process that serves everyone, and anyone can send page views.
+ */
+const PAGE_GROUP = `CASE
+  WHEN path LIKE '/pros/%' THEN '${pageGroup("/pros/x")}'
+  WHEN path LIKE '/introductions/%' THEN '${pageGroup("/introductions/x")}'
+  WHEN path LIKE '/blog/%' THEN '${pageGroup("/blog/x")}'
+  ELSE path END`;
+
 export function visits(days = 30): Visits {
   const from = since(days);
-  const pageRows = all<{ path: string; visitor_id: string }>(`SELECT path, visitor_id FROM events WHERE at >= ?`, from);
-  const pages = new Map<string, { views: number; visitors: Set<string> }>();
-  for (const r of pageRows) {
-    const k = pageGroup(r.path);
-    const p = pages.get(k) ?? { views: 0, visitors: new Set() };
-    p.views++;
-    p.visitors.add(r.visitor_id);
-    pages.set(k, p);
-  }
+  const pages = all<{ path: string; views: number; visitors: number }>(
+    `SELECT ${PAGE_GROUP} AS path, COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS visitors
+       FROM events WHERE at >= ? GROUP BY 1 ORDER BY views DESC, path LIMIT 12`,
+    from,
+  ).map((r) => ({ ...r }));
+  // One pass over the window, on events_by_at. As four queries, SQLite with no statistics read three of them through
+  // events_by_visitor, which is the whole thirteen months.
+  const totals = one<{ visitors: number; pageViews: number; searchers: number; converted: number }>(
+    `SELECT COUNT(DISTINCT visitor_id) AS visitors, COUNT(*) AS pageViews,
+            COUNT(DISTINCT CASE WHEN path = '/find' AND district != '' THEN visitor_id END) AS searchers,
+            COUNT(DISTINCT CASE WHEN user_id IS NOT NULL THEN visitor_id END) AS converted
+       FROM events WHERE at >= ?`,
+    from,
+  );
   return {
-    visitors: count(`SELECT COUNT(DISTINCT visitor_id) AS n FROM events WHERE at >= ?`, from),
-    pageViews: pageRows.length,
-    searchers: count(`SELECT COUNT(DISTINCT visitor_id) AS n FROM events WHERE at >= ? AND path = '/find' AND district != ''`, from),
-    converted: count(`SELECT COUNT(DISTINCT visitor_id) AS n FROM events WHERE at >= ? AND user_id IS NOT NULL`, from),
+    visitors: totals?.visitors ?? 0,
+    pageViews: totals?.pageViews ?? 0,
+    searchers: totals?.searchers ?? 0,
+    converted: totals?.converted ?? 0,
     byDay: all<{ day: string; visitors: number }>(
       `SELECT substr(at, 1, 10) AS day, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE at >= ? GROUP BY day ORDER BY day`,
       from,
@@ -64,10 +79,7 @@ export function visits(days = 30): Visits {
       `SELECT device AS key, COUNT(DISTINCT visitor_id) AS n FROM events WHERE at >= ? GROUP BY device ORDER BY n DESC`,
       from,
     ).map((r) => ({ ...r })),
-    pages: [...pages.entries()]
-      .map(([path, p]) => ({ path, views: p.views, visitors: p.visitors.size }))
-      .sort((a, b) => b.views - a.views)
-      .slice(0, 12),
+    pages,
   };
 }
 

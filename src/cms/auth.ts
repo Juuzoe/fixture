@@ -3,8 +3,14 @@ import { adminForSessionToken } from "../server/auth/session-token.ts";
 
 import { SESSION_COOKIE } from "../server/auth/session-cookie.ts";
 
-/** True when the request names no origin (a navigation, or a tool) or names this host. */
+/**
+ * True when the request comes from this host's own pages, or from no page at all (a navigation the person typed, or a
+ * tool). A browser marks every request with Sec-Fetch-Site, so one it says came from another site, a sibling subdomain
+ * included, is refused even when it carries no Origin; then a named Origin must be this host.
+ */
 function sameOrigin(headers: Headers): boolean {
+  const site = headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return false;
   const origin = headers.get("origin");
   if (!origin) return true;
   const host = headers.get("x-forwarded-host") ?? headers.get("host");
