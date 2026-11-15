@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Breadcrumbs, type Trail } from "@/components/breadcrumbs";
 import { LinkButton } from "@/components/button";
-import { IconChevronRight } from "@/components/icons";
 import { ServiceIcon } from "@/components/service-icon";
-import { Tick } from "@/components/tick";
+import { VettingChecks } from "@/components/vetting-checks";
 import { getPublishedPosts } from "@/features/blog/queries";
 import { getFromPrices } from "@/features/cleaners/from-prices";
+import { FromPriceBox, IncludesList } from "@/features/households/service-facts";
 import { BRAND } from "@/lib/brand";
 import { DISTRICT_GROUPS, LAUNCH_DISTRICTS } from "@/lib/districts";
 import { JsonLd } from "@/lib/json-ld";
@@ -15,7 +16,6 @@ import { pageMeta, snippet } from "@/lib/seo";
 import { SERVICES, isServiceId, serviceById, type ServiceId } from "@/lib/services";
 import { frequencyChoice, hoursLabel } from "@/lib/slots";
 import { breadcrumbs, graph, organization, serviceNode } from "@/lib/structured-data";
-import { VETTING_CHECKS } from "@/lib/vetting";
 
 /**
  * One page per service: what it is, what is included, what it costs today, who does it and where. Every word comes
@@ -45,12 +45,11 @@ export async function generateMetadata({ params }: PageProps<"/services/[service
   const { service } = await params;
   if (!isServiceId(service)) return { title: "Service not found" };
   const s = serviceById(service);
+  const lead = `${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we have met in person.`;
   return pageMeta({
     title: `${s.name} in Birmingham`,
     // The blurb when it fits in what a results page shows, else a shorter second sentence.
-    description: [s.blurb, "See who is free and the price before you ask."]
-      .map((tail) => `${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we have met in person. ${tail}`)
-      .find((d) => snippet(d) === d) ?? snippet(`${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we have met in person.`),
+    description: [s.blurb, "See who is free and the price before you ask."].map((tail) => `${lead} ${tail}`).find((d) => d.length <= 160) ?? snippet(lead),
     path: `/services/${s.id}`,
   });
 }
@@ -64,21 +63,12 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
   const guides = posts.filter((p) => p.service === s.id).slice(0, 3);
   const others = SERVICES.filter((x) => x.id !== s.id);
   const onceOnly = s.frequencies.length === 1 && s.frequencies[0] === "once";
+  const trail: Trail = [["Home", "/"], [s.name, `/services/${s.id}`]];
 
   return (
     <main id="main" className="gutter mx-auto flex w-full max-w-4xl flex-col gap-12 py-12">
-      <JsonLd data={graph(organization(), serviceNode(s, f), breadcrumbs([["Home", "/"], [s.name, `/services/${s.id}`]]))} />
-      <nav aria-label="Breadcrumb" className="text-xs text-text-2">
-        <ol className="flex flex-wrap items-center gap-1">
-          <li>
-            <Link href="/">Home</Link>
-          </li>
-          <li aria-hidden>
-            <IconChevronRight size={14} />
-          </li>
-          <li>{s.name}</li>
-        </ol>
-      </nav>
+      <JsonLd data={graph(organization(), serviceNode(s, f), breadcrumbs(trail))} />
+      <Breadcrumbs trail={trail} />
 
       <header className="flex flex-col gap-4">
         <ServiceIcon id={s.id} size={40} className="text-text-2" />
@@ -94,14 +84,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
       <section className="grid gap-8 md:grid-cols-2">
         <div className="flex flex-col gap-4">
           <h2 className="text-2xl">What is included</h2>
-          <ul className="flex flex-col gap-2">
-            {s.includes.map((i) => (
-              <li key={i} className="flex items-start gap-2">
-                <Tick size={18} className="mt-0.5 shrink-0 text-accent-ink" />
-                {i}
-              </li>
-            ))}
-          </ul>
+          <IncludesList service={s} />
           {NOT_INCLUDED[s.id] ? <p className="text-text-2">{NOT_INCLUDED[s.id]}</p> : null}
           <div className="flex flex-col gap-2">
             <h3 className="text-base">Often asked for</h3>
@@ -117,24 +100,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
 
         <div className="flex flex-col gap-4">
           <h2 className="text-2xl">What it costs</h2>
-          <div className="rounded bg-surface-2 p-5 tnum">
-            {f ? (
-              <>
-                <p className="text-xs text-text-2">From</p>
-                <p className="text-3xl font-bold leading-tight">
-                  {formatPence(f.pricePerHourPence)} <span className="text-base font-normal text-text-2">an hour, all in</span>
-                </p>
-                <p className="pt-1 text-xs text-text-2">
-                  A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(f.totalPence)}, fee included.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-xl font-bold">Pros joining now</p>
-                <p className="pt-1 text-xs text-text-2">No pro is approved for this service yet.</p>
-              </>
-            )}
-          </div>
+          <FromPriceBox service={s} from={f} className="bg-surface-2" none="No pro is approved for this service yet." />
           <p className="text-text-2">
             Each {s.pro} sets their own rate, usually {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour, and keeps all of it. Our fee goes on top, by <Link href="/pricing">a public formula</Link>.
           </p>
@@ -152,14 +118,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
         <p className="measure text-text-2">
           Before a {s.pro} appears on {BRAND.name}, we have met them and seen four things. Not right after the first visit? We find you someone else.
         </p>
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {VETTING_CHECKS.map((t) => (
-            <li key={t} className="flex items-start gap-3 rounded border border-border p-4">
-              <Tick size={20} className="mt-0.5 shrink-0 text-accent-ink" />
-              <span>{t}</span>
-            </li>
-          ))}
-        </ul>
+        <VettingChecks />
       </section>
 
       <section className="flex flex-col gap-4">

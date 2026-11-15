@@ -13,7 +13,16 @@ export function personName(raw: string, email = ""): string {
       .replace(/^[^\p{L}]+/u, "")
       .slice(0, 80)
       .trim();
-  return clean(raw).length >= 2 ? clean(raw) : clean(email.split("@")[0] ?? "").length >= 2 ? clean(email.split("@")[0] ?? "") : "Friend";
+  for (const s of [raw, email.split("@")[0] ?? ""]) {
+    const c = clean(s);
+    if (c.length >= 2) return c;
+  }
+  return "Friend";
+}
+
+/** "Deborah Instone" as "Deborah": how emails and notices greet and name people. A full name reads as a mail merge. */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || name;
 }
 
 /** "Deborah Instone" as "Deborah I.": how a pro is named to someone who is not signed in. */

@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
 import { Avatar } from "@/components/avatar";
 import { IconChevronDown, IconLogout } from "@/components/icons";
+import { Menu } from "@/components/menu";
 import { openCookieChoice } from "@/features/analytics/cookie-choice";
+import { firstName } from "@/lib/names";
 import { signOut } from "./actions";
 
 export type AccountLink = { href: string; label: string; hint?: string };
 
 /**
- * The account's own places, opened from the name at the top right. A native disclosure, so it opens without JavaScript;
- * with it, it also closes on a click outside, on Escape (focus back on the name) and when a link changes the page.
+ * The account's own places, opened from the name at the top right: a Menu, so it opens without JavaScript and closes
+ * on a link, on Escape and on a click outside.
  */
 export function AccountMenuClient({
   name,
@@ -27,42 +27,14 @@ export function AccountMenuClient({
   photo?: string;
   groups: AccountLink[][];
 }) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  const pathname = usePathname();
-
-  useEffect(() => {
-    ref.current?.removeAttribute("open");
-  }, [pathname]);
-
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      const el = ref.current;
-      if (el?.open && !el.contains(e.target as Node)) el.removeAttribute("open");
-    };
-    const onKey = (e: KeyboardEvent) => {
-      const el = ref.current;
-      if (e.key === "Escape" && el?.open) {
-        el.removeAttribute("open");
-        el.querySelector("summary")?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
-
-  const first = name.split(" ")[0] ?? name;
   return (
-    <details ref={ref} className="group relative">
+    <Menu className="group relative">
       <summary
         className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-full pl-1 pr-3 hover:bg-surface-2 [&::-webkit-details-marker]:hidden"
         aria-label={`Account menu for ${name}`}
       >
         <Avatar name={name} src={photo} size="sm" />
-        <span className="hidden font-bold sm:inline">{first}</span>
+        <span className="hidden font-bold sm:inline">{firstName(name)}</span>
         <IconChevronDown size={16} className="text-text-2 transition-transform dur-fast group-open:rotate-180" aria-hidden />
       </summary>
       <div className="menu-in absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col rounded border border-border bg-surface p-2 shadow-raised">
@@ -92,6 +64,6 @@ export function AccountMenuClient({
           </form>
         </div>
       </div>
-    </details>
+    </Menu>
   );
 }

@@ -30,8 +30,8 @@ export async function POST(req: Request) {
   // Per address, and a ceiling for the whole site: anyone can send page views, and each is a row kept 13 months.
   if (!visitor || !allow("events", await clientKey(), 600, 60 * 60 * 1000) || !underDailyCeiling()) return new Response(null, { status: 204 });
   // Read with a ceiling: an oversized body is dropped as it streams in, never held whole.
-  const text = await readTextCapped(req, 4096);
-  if (text === null || text.length > 4000) return new Response(null, { status: 204 });
+  const text = await readTextCapped(req, 4000);
+  if (text === null) return new Response(null, { status: 204 });
   let parsed;
   try {
     parsed = Body.safeParse(JSON.parse(text));

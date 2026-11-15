@@ -15,8 +15,10 @@ import { londonDate } from "@/lib/visits";
 import { quoteFee } from "@/lib/pricing";
 import { getHouseholdBilling } from "@/features/payments/queries";
 import { readCardForm, saveCard } from "@/features/payments/service";
-import { startVisits, stopVisits } from "@/features/visits/engine";
-import { emailBookingConfirmation, emailDeclined, emailEnded, emailNewRequest, emailWithdrawn } from "./emails";
+import { startVisits } from "@/features/visits/engine";
+import { firstName } from "@/lib/names";
+import { emailBookingConfirmation, emailDeclined, emailNewRequest, emailWithdrawn } from "./emails";
+import { endArrangement } from "./end";
 import { countAsksBetween, countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
 
 /** How many requests one household may send one pro in ASK_WINDOW_DAYS, whatever came of them. */
@@ -92,10 +94,10 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   // A few requests a week to the same pro is all any household needs. Counted from the introductions themselves, so a
   // restart does not reset it, and per pro, because the emails land in that pro's inbox. Withdrawn ones count too.
   if (countAsksBetween(user.id, cleaner.user_id, new Date(Date.now() - ASK_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()) >= ASKS_PER_PRO) {
-    return { error: `You have asked ${cleaner.name.split(" ")[0]} ${ASKS_PER_PRO} times this week. Ask someone else, or try again in a few days.`, values: raw };
+    return { error: `You have asked ${firstName(cleaner.name)} ${ASKS_PER_PRO} times this week. Ask someone else, or try again in a few days.`, values: raw };
   }
   const away = awayUntil(cleaner, londonDate(new Date()));
-  if (away) return { error: `${cleaner.name.split(" ")[0]} is on a break until ${formatDate(away)}. Ask again after that, or ask someone else.`, values: raw };
+  if (away) return { error: `${firstName(cleaner.name)} is on a break until ${formatDate(away)}. Ask again after that, or ask someone else.`, values: raw };
   const ratePence = rateFor(cleaner.services, service.id);
   if (ratePence === undefined) return { error: `${cleaner.name} does not do ${service.name.toLowerCase()}.`, values: raw };
   if (!cleaner.districts.includes(profile.district) && cleaner.home_district !== profile.district) {
@@ -177,11 +179,7 @@ export async function endIntroduction(formData: FormData): Promise<void> {
   const party = user.role === "admin" || intro.household_id === user.id || intro.cleaner_id === user.id;
   if (!party) throw new Error("Not yours");
   if (intro.status !== "accepted") redirect(`/introductions/${id}?stale=1`);
-  // Every visit still to come is cancelled by the side that ended it, under the same rules as cancelling one.
-  const by = user.role === "admin" ? "fixture" : user.role === "household" ? "household" : "pro";
-  await stopVisits(id, by);
-  setIntroductionStatus(id, "ended");
-  await emailEnded(intro, by);
+  await endArrangement(intro, user.role === "admin" ? "fixture" : user.role === "household" ? "household" : "pro");
   redirect(user.role === "admin" ? `/admin/introductions?ended=${id}` : `/introductions/${id}?ended=1`);
 }
 

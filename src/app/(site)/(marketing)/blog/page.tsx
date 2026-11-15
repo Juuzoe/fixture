@@ -4,6 +4,7 @@ import { IconInfoCircle } from "@/components/icons";
 import { ServiceIcon } from "@/components/service-icon";
 import { getPublishedPosts, readingMinutes } from "@/features/blog/queries";
 import { BRAND } from "@/lib/brand";
+import { formatLongDate } from "@/lib/dates";
 import { pageMeta } from "@/lib/seo";
 import { serviceById } from "@/lib/services";
 
@@ -12,8 +13,6 @@ export const metadata: Metadata = pageMeta({
   description: `Straight answers about home cleaning, repairs and gardening in Birmingham, Sutton Coldfield and Solihull: prices, checks and what to expect, from ${BRAND.name}.`,
   path: "/blog",
 });
-
-const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
 
 export default async function BlogIndex() {
   const posts = await getPublishedPosts();
@@ -35,7 +34,7 @@ export default async function BlogIndex() {
                   <span className="text-xl font-bold leading-tight hover:underline">{p.title}</span>
                   <span className="text-text-2">{p.excerpt}</span>
                   <span className="text-xs text-muted">
-                    {p.published_at ? dateFmt.format(new Date(p.published_at)) : ""} · {readingMinutes(p.body)} min read{p.service ? ` · ${serviceById(p.service).name}` : ""}
+                    {p.published_at ? formatLongDate(p.published_at) : ""} · {readingMinutes(p.body)} min read{p.service ? ` · ${serviceById(p.service).name}` : ""}
                   </span>
                 </span>
               </Link>

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/features/auth/schema";
 import { requireAuth } from "@/server/auth/session";
 import { allow, clientKey } from "@/server/rate-limit";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { isServiceId } from "@/lib/services";
 import { parseSlotsParam, slotKey } from "@/lib/slots";
 import { HouseholdProfileSchema, HouseholdSlotsSchema, WaitlistSchema } from "./schema";
@@ -51,7 +51,7 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return failed(issuesToFields(parsed.error.issues));
   const postcode = normalisePostcode(parsed.data.postcode);
   const district = postcode ? districtOf(postcode) : null;
-  if (!postcode || !district) return failed({ postcode: "That does not look like a UK postcode. A full one looks like B15 2TT." });
+  if (!postcode || !district) return failed({ postcode: POSTCODE_INVALID });
   saveHouseholdProfile(user.id, { ...parsed.data, postcode, district });
   const next = formData.get("next");
   const back = typeof next === "string" ? safeNext(next, "") : "";
@@ -71,7 +71,7 @@ export async function saveSlots(_prev: FormState, formData: FormData): Promise<F
   if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw };
   const postcode = normalisePostcode(parsed.data.postcode);
   const district = postcode ? districtOf(postcode) : null;
-  if (!postcode || !district) return { fieldErrors: { postcode: "That does not look like a UK postcode. A full one looks like B15 2TT." }, values: raw };
+  if (!postcode || !district) return { fieldErrors: { postcode: POSTCODE_INVALID }, values: raw };
   saveHouseholdSlots(user.id, { postcode, district, slots: parsed.data.slots });
   const service = formData.get("service");
   redirect(isServiceId(service) ? `/find?service=${service}` : "/find");

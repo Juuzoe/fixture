@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./support";
+import { db, row, signIn } from "./support";
 
 /**
  * The holes the November 2026 security review found, each kept shut by a test that fails if it reopens.
@@ -65,7 +65,6 @@ test("a confirmation link opened signed out asks for a sign-in, and confirms not
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/account\?welcome=1/);
 
-  const { row } = await import("./support");
   const { body } = row<{ body: string }>("SELECT body FROM email_outbox WHERE to_email = ? AND kind = 'email-verify' ORDER BY created_at DESC LIMIT 1", email);
   const link = body.match(/https?:\/\/\S+?(\/verify-email\?token=\S+)/)?.[1];
   expect(link).toBeTruthy();
@@ -104,7 +103,6 @@ test("a webhook body far larger than any Stripe event is refused without being r
 });
 
 test("an account whose address is unconfirmed gets no mail or waiting-list rows kept for that address", async ({ browser }) => {
-  const { row } = await import("./support");
   const email = `e2e.sec.export.${Date.now()}@fixture.local`;
   // Someone on the waiting list, with their full postcode.
   row("INSERT INTO waitlist (id, email, postcode, district, created_at) VALUES (?, ?, 'B1 1AA', 'B1', ?) RETURNING id", `w${Date.now()}`, email, new Date().toISOString());
@@ -143,16 +141,11 @@ function supportAddress(): string {
 
 test("a pro the admin has paused can decline a waiting request but not accept it", async ({ page }) => {
   // A windows pro no other spec uses, so pausing them for a moment disturbs nothing else in the run.
-  const { db, row } = await import("./support");
   const pro = row<{ id: string }>("SELECT id FROM users WHERE email = 'sanjay.patel@fixture.local'");
   const stamp = Date.now().toString(36);
-  const householdId = `e2ehh${stamp}`;
+  const householdId = householdRow(stamp, "B31", "1 Paused Road");
   const id = `e2eintro${stamp}`;
   const now = new Date().toISOString();
-  db()
-    .prepare("INSERT INTO users (id, email, password_hash, role, name, phone, heard_from, created_at, updated_at) VALUES (?, ?, 'google', 'household', 'Pause Testwood', '07700 900657', '', ?, ?)")
-    .run(householdId, `e2e.sec.pause.${stamp}@fixture.local`, now, now);
-  db().prepare("INSERT INTO household_profiles (user_id, postcode, district, address_line, slots, updated_at) VALUES (?, 'B31 2AA', 'B31', '1 Paused Road', '[]', ?)").run(householdId, now);
   db()
     .prepare(
       "INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, fee_pence, fee_visit_pence, created_by, created_at, updated_at) VALUES (?, ?, ?, 'windows', 2, 'am', 1.5, 'once', 1600, 400, 0, 'household', ?, ?)",
@@ -175,8 +168,7 @@ test("a pro the admin has paused can decline a waiting request but not accept it
 // From the security audit of 15 November 2026, run 2. Each uses a seeded pro no other spec signs in as or picks.
 
 /** A household made in the database, signed in by nobody: the other side of an arrangement under test. */
-async function householdRow(stamp: string, district: string, addressLine: string): Promise<string> {
-  const { db } = await import("./support");
+function householdRow(stamp: string, district: string, addressLine: string): string {
   const id = `e2ehh${stamp}`;
   const now = new Date().toISOString();
   db()
@@ -187,7 +179,6 @@ async function householdRow(stamp: string, district: string, addressLine: string
 }
 
 test("an approved pro who changes a document date goes back to the admin, and off the list until it is checked", async ({ page, request }) => {
-  const { db, row } = await import("./support");
   const email = "winston.campbell@fixture.local";
   const before = row<{ id: string; status_reason: string; insurance_expires_on: string | null }>(
     "SELECT u.id, cp.status_reason, cp.insurance_expires_on FROM users u JOIN cleaner_profiles cp ON cp.user_id = u.id WHERE u.email = ? AND cp.status = 'approved'",
@@ -214,12 +205,11 @@ test("an approved pro who changes a document date goes back to the admin, and of
 });
 
 test("rejecting a pro ends their regular arrangements: the visits to come are cancelled at no cost, and the household is told", async ({ page }) => {
-  const { db, row } = await import("./support");
   // A handyman with no arrangement of his own in the seed, so the only one rejecting him ends is the test's.
   const pro = row<{ id: string; status_reason: string }>("SELECT u.id, cp.status_reason FROM users u JOIN cleaner_profiles cp ON cp.user_id = u.id WHERE u.email = 'mihai.popescu@fixture.local' AND cp.status = 'approved'");
   expect(row<{ n: number }>("SELECT COUNT(*) AS n FROM introductions WHERE cleaner_id = ? AND status IN ('requested', 'accepted')", pro.id).n).toBe(0);
   const stamp = Date.now().toString(36);
-  const householdId = await householdRow(stamp, "B16", "1 Rejected Road");
+  const householdId = householdRow(stamp, "B16", "1 Rejected Road");
   const introId = `e2eintro${stamp}`;
   const visitId = `e2evisit${stamp}`;
   const now = new Date().toISOString();
@@ -251,7 +241,6 @@ test("rejecting a pro ends their regular arrangements: the visits to come are ca
 });
 
 test("a household that has asked the same pro three times this week cannot ask a fourth time", async ({ page }) => {
-  const { db, row } = await import("./support");
   const pro = row<{ id: string }>("SELECT id FROM users WHERE email = 'gareth.bowen@fixture.local'");
   const email = `e2e.sec.asks.${Date.now()}@fixture.local`;
   await page.goto("/sign-up?role=household");

@@ -443,10 +443,9 @@ export async function assignCover(visitId: string, coverProId: string, now: Date
   // they covered is uncovered again and is the one to give. One slot never gets two live visits, or two charges.
   if (v.cover_for) return { ok: false, error: "That is a cover visit. Give cover to the visit it covered." };
   if (v.intro_status !== "accepted") return { ok: false, error: "That arrangement has ended." };
-  if (hasLiveVisitAt(v.introduction_id, v.starts_at)) return { ok: false, error: "Someone already covers that visit." };
-  if (v.covered_by) return { ok: false, error: "Someone already covers that visit." };
   if (v.cover_called_off) return { ok: false, error: "The household called off the cover for that visit, so nobody is wanted for it." };
   if (new Date(v.starts_at).getTime() <= now.getTime()) return { ok: false, error: "That visit's window has opened." };
+  if (v.covered_by || hasLiveVisitAt(v.introduction_id, v.starts_at)) return { ok: false, error: "Someone already covers that visit." };
   if (coverProId === v.cleaner_id) return { ok: false, error: "The pro who cancelled cannot cover their own visit." };
   const pro = getPublicCleaner(coverProId);
   if (!pro || rateFor(pro.services, v.service) === undefined) return { ok: false, error: "That pro is not approved for this service." };

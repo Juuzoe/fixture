@@ -1,23 +1,26 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 /**
- * A native disclosure that also closes itself: on a press on any link inside it, on Escape, and on a press outside.
- * The header stays on the page while the page under it changes, so a plain <details> stayed open over the page its
- * own link had just opened. Without JavaScript it is still a working <details>.
+ * A native disclosure that also closes itself: on a press on any link inside it, on Escape (focus back on its
+ * summary), and on a press outside. The header stays on the page while the page under it changes, so a plain
+ * <details> stayed open over the page its own link had just opened. Without JavaScript it is still a working
+ * <details>. The page-wide listeners are there only while it is open.
  */
 export function Menu({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!open) return;
     const onDown = (e: PointerEvent) => {
       const el = ref.current;
-      if (el?.open && !el.contains(e.target as Node)) el.removeAttribute("open");
+      if (el && !el.contains(e.target as Node)) el.removeAttribute("open");
     };
     const onKey = (e: KeyboardEvent) => {
       const el = ref.current;
-      if (e.key === "Escape" && el?.open) {
+      if (e.key === "Escape" && el) {
         el.removeAttribute("open");
         el.querySelector("summary")?.focus();
       }
@@ -28,14 +31,14 @@ export function Menu({ className, children }: { className?: string; children: Re
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [open]);
 
   function onClick(e: MouseEvent<HTMLDetailsElement>) {
     if ((e.target as HTMLElement).closest("a")) ref.current?.removeAttribute("open");
   }
 
   return (
-    <details ref={ref} className={className} onClick={onClick}>
+    <details ref={ref} className={className} onClick={onClick} onToggle={(e) => setOpen(e.currentTarget.open)}>
       {children}
     </details>
   );

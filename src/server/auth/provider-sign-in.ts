@@ -5,7 +5,7 @@ import { personName } from "@/lib/names";
 import { parseSlotsParam } from "@/lib/slots";
 import type { ProviderProfile } from "./google-claims";
 import { findUserByIdentity, linkIdentity, type Provider } from "./identities";
-import { createSession, destroySession, getSession } from "./session";
+import { replaceSession } from "./session";
 import { claimByProvider, createUser, findUserByEmail, markEmailVerified, NO_PASSWORD } from "./users";
 
 /** What the browser carries from the start of a provider sign-in to its callback. `slots` are the windows a new household searched, as "2am,4am". */
@@ -70,10 +70,4 @@ export async function finishProviderSignIn(provider: Provider, profile: Provider
 
   await replaceSession(user.id);
   return safeNext(attempt.next, "/home");
-}
-
-/** As with a password sign-in, whatever session this browser carried is ended first, not kept. */
-async function replaceSession(userId: string): Promise<void> {
-  if (await getSession()) await destroySession();
-  await createSession(userId);
 }

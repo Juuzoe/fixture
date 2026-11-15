@@ -1,15 +1,17 @@
 // Pure text builders, no "server-only", so node:test can import them.
 import { BRAND, OPERATOR } from "../../lib/brand.ts";
 import { formatPence } from "../../lib/money.ts";
+import { firstName } from "../../lib/names.ts";
 import { frequencyLabel, hoursLabel, slotLabel, type Day, type Frequency, type Window } from "../../lib/slots.ts";
 import { VISIT_RULES } from "../../lib/visits.ts";
 
 export type Email = { subject: string; text: string };
 
+/** Line feed, vertical tab, form feed, carriage return, next line, line and paragraph separators. */
+const BREAKS = new Set([0x0a, 0x0b, 0x0c, 0x0d, 0x85, 0x2028, 0x2029]);
+
 /** One line of an email, however it was built: any line break inside it comes from something a person typed. */
 function flat(line: string): string {
-  // Carriage return, line feed, vertical tab, form feed, next line, line and paragraph separators.
-  const BREAKS = new Set([0x0a, 0x0b, 0x0c, 0x0d, 0x85, 0x2028, 0x2029]);
   return Array.from(line, (ch) => (BREAKS.has(ch.codePointAt(0) ?? 0) ? " " : ch)).join("");
 }
 
@@ -21,10 +23,8 @@ export function compose(subject: string, lines: ReadonlyArray<string | null>): E
   return { subject: flat(subject), text: lines.filter((l): l is string => l !== null).map(flat).join("\n") };
 }
 
-/** Emails greet by first name, as the notices do: a full name reads as a mail merge. */
-export function first(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
-}
+/** Emails greet by first name, as the notices do. */
+export const first = firstName;
 
 export type BookingFacts = {
   householdName: string;

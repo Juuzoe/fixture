@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pageMeta, longDateOf, HOME_TITLE, HOME_DESCRIPTION } from "./seo.ts";
+import { formatLongDate } from "./dates.ts";
+import { pageMeta, HOME_TITLE, HOME_DESCRIPTION } from "./seo.ts";
 import { SERVICES } from "./services.ts";
 import { breadcrumbs, graph, guide, offerCatalog, organization, serviceNode, serviceOffers, website, ORGANIZATION_ID } from "./structured-data.ts";
 
@@ -73,5 +74,6 @@ test("every public page states its own link preview, and the home title keeps th
   assert.deepEqual(pageMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true }).title, { absolute: HOME_TITLE });
   assert.ok(HOME_TITLE.indexOf("Birmingham") < 40, "the town is cut off in a results page");
   assert.ok(HOME_DESCRIPTION.length <= 160, `the description is ${HOME_DESCRIPTION.length} characters`);
-  assert.equal(longDateOf("2026-11-13"), "13 November 2026");
+  assert.equal(formatLongDate("2026-11-13"), "13 November 2026");
+  assert.equal(formatLongDate("2026-06-30"), "30 June 2026", "a summer day stays that day on London time");
 });
