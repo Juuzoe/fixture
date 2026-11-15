@@ -51,7 +51,7 @@ export function SearchStep({
         <SlotGrid
           selected={slots}
           legend={district ? `When could someone come, in ${district}?` : "When could someone come?"}
-          hint={`Tick every window you could do. The more you tick, the more ${pros} you see. Each booking is for one of them.`}
+          hint={`Tick every window you could do: the more you tick, the more ${pros} you see. A booking takes one.`}
         />
         {errors.slots ? (
           <p role="alert" className="text-xs font-bold text-danger">

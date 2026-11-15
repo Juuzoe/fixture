@@ -20,12 +20,12 @@ export function CardPanel({ card, config }: { card: SavedCard | null; config: Ca
               <strong className="text-text">{cardLabel(card)}</strong>, saved {formatDate(card.savedAt)}.
             </>
           ) : (
-            "No card saved yet. Visits are confirmed only once their price is held on a card, so save one before your first visit."
+            "No card saved yet. A visit is confirmed once its price is held on a card."
           )}
         </p>
         {/* What saving a card agrees to, said beside the button that agrees to it: the amount is each visit's own price, shown on the visit. */}
         <p className="measure text-xs text-muted">
-          With a card saved, each visit you book is held on it up to six days before and charged after the visit. That repeats for every visit of an introduction until you end it, which you can do on its page at any time. Skipping a visit 24 hours or more ahead costs nothing; closer than that, half its price is charged and goes to your pro.
+          Each visit is held on your card up to six days before and charged after it. Skipping 24 hours or more ahead is free; closer than that, half the price goes to your pro.
         </p>
       </div>
       <CardForm config={config} replacing={Boolean(card)} />
@@ -41,7 +41,7 @@ const PAYOUTS_COPY: Record<ProPayouts["status"], { title: string; body: string; 
   },
   onboarding: { title: "Stripe still needs a few details.", body: "Finish where you left off. Visits are only confirmed once Stripe can pay you.", button: "Continue with Stripe" },
   restricted: { title: "Stripe needs more from you before it can pay you.", body: "This is usually a document or a check on your bank details. Visits stay unconfirmed until it is done.", button: "Update your details with Stripe" },
-  enabled: { title: "Stripe pays your share after each visit.", body: "Fixture's fee is added on top for the household and never taken from your side. Stripe's own costs are Fixture's.", button: null },
+  enabled: { title: "Stripe pays your share after each visit.", body: "Neither Fixture's fee nor Stripe's costs come out of your share.", button: null },
 };
 
 /** The pro's payouts on Your profile: Stripe Connect Express onboarding, and their Stripe dashboard once it is done. */

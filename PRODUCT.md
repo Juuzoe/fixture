@@ -112,13 +112,27 @@ payment round = the job that plans visits, places holds, captures and closes; ev
 
 ## Security, sign-in and privacy, as built (13 November 2026)
 - A security review of the whole app (research/security-audit-2026-11-13.md) found that any signed-in account could read the data of every admin page: the role was checked in the admin layout, and a layout does not stop its pages rendering into the response. Every admin page now calls requireAdmin before its first query, and tests/e2e/security.spec.ts keeps it shut. The other sixteen findings are fixed in the same change or listed there as accepted.
-- Sign-in providers are a list (src/server/auth/providers.ts): Google, and Sign in with Apple, each hidden until its keys are set. An account is matched on the provider's own id for the person, kept in user_identities, not on the email address; a provider sign-in joins an existing password account only when the provider runs that mailbox (gmail.com, a Workspace domain, icloud.com, an Apple relay address).
+- Sign-in providers are a list (src/server/auth/providers.ts): Google, and Sign in with Apple, each hidden until its keys are set. An account is matched on the provider's own id for the person, kept in user_identities, not on the email address; a provider sign-in joins an existing account, with a password or without, only when the provider runs that mailbox (gmail.com, a Workspace domain matching the address, icloud.com, an Apple relay address). Since 15 November 2026; before, an account with no password joined any provider sign-in to its address.
 - A confirmation link confirms an address only from inside the account it was sent for. Signed out, the page asks for a sign-in first.
 - The session cookie is __Host-fixture_session on the live site, so no other host can set it. Everyone is signed out once when this ships.
 - A live server will not start with no Stripe key unless PAYMENTS=test-double says the stand-in is meant.
 - Your details has Your data: a download of everything the account holds as one JSON file (/api/account/export), and a button that asks for the account to be deleted. Deletion is done by hand within a month; the request emails the support address and the account.
 - The retention the privacy notice promises now happens (src/server/retention.ts, hourly): analytics 13 months, the waitlist 12, copies of emails 12, and the text of an email with a sign-in or confirmation link as soon as it is sent or has run out.
 - Every page carries a Content-Security-Policy and, on the live site, Strict-Transport-Security for this host only (next.config.ts).
+
+## Shorter pages, 15 November 2026
+A pass to cut what the reader does not need, under the ux-laws, seo-audit and launch-check skills. The home page went from about 1,830 words to 1,220: "Why households use Fixture" and "Typical jobs and what they cost" are gone (the facts strip, How it works and the service tabs say the same), and the "often asked for" chips are only on each service's page now. For pros went from 650 words to 470, pricing from 600 to 510, and each service page lost about a tenth. Hints on the account, find and sign-up forms say one thing each. Search descriptions are cut at the last whole sentence under 160 characters (src/lib/seo.ts, snippet()), and a guide whose title already names Fixture does not get it twice. The terms and the privacy notice were left whole.
+
+## The security audit, 15 November 2026
+Six reviewers read the code independently, each from one side (sign-in, access, money, rendering and the admin, uploads and limits, configuration), and a seventh checked each lead against the source before anything changed. The record is research/security-audit-2026-11-15.md. What it changed for people:
+- A pro the admin has paused or turned down can still decline a request that was waiting, but not accept it: accepting shows the household's address and phone.
+- A Google or Apple sign-in on an address the provider does not run makes an account that confirms its address by link, like the form. A password reset, or the owner's own sign-in on an account nobody confirmed, unlinks every provider sign-in made before.
+- Your data includes the emails sent to an address, and a waiting-list entry made with it, only once the account has confirmed the address; and the emails only from the day the account was made.
+- Email is limited per inbox, not per account: plus-tags and Gmail's dots count as one. Nobody can make an account on the support address. The copy of a deletion request goes only to a confirmed address.
+- Every line of an email stays one line, so a name or an address typed with line breaks cannot add a paragraph that reads as Fixture's.
+- Cover goes to the visit the arrangement planned, never to a cover visit, and one slot never has two live visits.
+- Bodies are read with a ceiling: page views 4 KB, Stripe 1 MB, Apple's post 16 KB, the admin's API 2 MB (25 MB for an upload). At most 50,000 page views are kept a day, and the dashboard adds them up in the database.
+- The sign-in attempt cookies carry the __Host- prefix on the live site, like the session.
 
 ## Site health and the launch check, as built (14 November 2026)
 A pre-launch check of the code and the live server (the launch-check skill) found nothing that leaks or charges wrongly, and four gaps that this section closes. What is left is the owner's: the settings /admin/health lists, and the tests only a person can do (a real card from sign-up to refund, an email arriving in a real inbox).

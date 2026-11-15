@@ -81,7 +81,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl">Your details</h1>
-        <p className="text-text-2">What we match on, and what your pro sees once they accept.</p>
+        <p className="text-text-2">What your pro sees once they accept.</p>
       </header>
       {!user.emailVerified && !welcome ? <ConfirmEmailNotice email={user.email} /> : null}
       {welcome ? (

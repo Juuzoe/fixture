@@ -8,7 +8,7 @@ import { Markdown } from "@/features/blog/markdown";
 import { getPublishedPost, getPublishedPosts, readingMinutes } from "@/features/blog/queries";
 import { BRAND } from "@/lib/brand";
 import { JsonLd } from "@/lib/json-ld";
-import { OG_IMAGE } from "@/lib/seo";
+import { OG_IMAGE, snippet } from "@/lib/seo";
 import { breadcrumbs, graph, guide } from "@/lib/structured-data";
 import { serviceById } from "@/lib/services";
 
@@ -28,8 +28,9 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const post = await getPublishedPost(slug);
   if (!post) return { title: "Guide not found" };
   return {
-    title: post.title,
-    description: post.excerpt,
+    // A title that already names Fixture does not need the site's name after it as well.
+    title: post.title.includes(BRAND.name) ? { absolute: post.title } : post.title,
+    description: snippet(post.excerpt),
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
       type: "article",

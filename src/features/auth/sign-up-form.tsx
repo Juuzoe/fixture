@@ -69,7 +69,7 @@ export function SignUpForm({
       <Field label="Password" hint="8 characters minimum." error={state.fieldErrors?.password}>
         {(aria) => <Input {...aria} type="password" name="password" autoComplete="new-password" required minLength={8} />}
       </Field>
-      <Field label="How did you hear about Fixture?" optional hint="It tells us where to find more people like you.">
+      <Field label="How did you hear about Fixture?" optional>
         {(aria) => (
           <Select key={v.heard_from ?? ""} {...aria} name="heard_from" defaultValue={v.heard_from ?? ""} className="w-full max-w-sm">
             <option value="">Choose one</option>

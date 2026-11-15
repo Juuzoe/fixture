@@ -11,7 +11,7 @@ import { BRAND } from "@/lib/brand";
 import { DISTRICT_GROUPS, LAUNCH_DISTRICTS } from "@/lib/districts";
 import { JsonLd } from "@/lib/json-ld";
 import { formatPence } from "@/lib/money";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, snippet } from "@/lib/seo";
 import { SERVICES, isServiceId, serviceById, type ServiceId } from "@/lib/services";
 import { frequencyChoice, hoursLabel } from "@/lib/slots";
 import { breadcrumbs, graph, organization, serviceNode } from "@/lib/structured-data";
@@ -47,7 +47,10 @@ export async function generateMetadata({ params }: PageProps<"/services/[service
   const s = serviceById(service);
   return pageMeta({
     title: `${s.name} in Birmingham`,
-    description: `${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we have met in person. ${s.blurb}`,
+    // The blurb when it fits in what a results page shows, else a shorter second sentence.
+    description: [s.blurb, "See who is free and the price before you ask."]
+      .map((tail) => `${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we have met in person. ${tail}`)
+      .find((d) => snippet(d) === d) ?? snippet(`${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we have met in person.`),
     path: `/services/${s.id}`,
   });
 }
@@ -81,7 +84,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
         <ServiceIcon id={s.id} size={40} className="text-text-2" />
         <h1 className="text-4xl">{s.name} in Birmingham, Sutton Coldfield and Solihull</h1>
         <p className="measure text-xl text-text-2">
-          {s.blurb} You see which {s.pros} cover your district and are free when you are, with the price and their share of it, before you ask anyone.
+          {s.blurb} See which {s.pros} cover your district and are free when you are, with the price, before you ask anyone.
         </p>
         <div>
           <LinkButton href={`/find?service=${s.id}`}>See {s.pros} near you</LinkButton>
@@ -122,25 +125,24 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
                   {formatPence(f.pricePerHourPence)} <span className="text-base font-normal text-text-2">an hour, all in</span>
                 </p>
                 <p className="pt-1 text-xs text-text-2">
-                  A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(f.totalPence)}. That is the lowest price someone could book today, {BRAND.name}’s fee included.
+                  A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(f.totalPence)}, fee included.
                 </p>
               </>
             ) : (
               <>
                 <p className="text-xl font-bold">Pros joining now</p>
-                <p className="pt-1 text-xs text-text-2">No pro is approved for this service yet, so there is no price to show.</p>
+                <p className="pt-1 text-xs text-text-2">No pro is approved for this service yet.</p>
               </>
             )}
           </div>
           <p className="text-text-2">
-            Each {s.pro} sets their own rate, usually {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour, and keeps all of it. Our fee goes on top, worked out by{" "}
-            <Link href="/pricing">a formula anyone can read</Link>.
+            Each {s.pro} sets their own rate, usually {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour, and keeps all of it. Our fee goes on top, by <Link href="/pricing">a public formula</Link>.
           </p>
           <p className="text-text-2">
             {onceOnly
               ? `Each job is one visit of ${s.hours.min} to ${hoursLabel(s.hours.max)}.`
               : `Visits are ${s.hours.min} to ${hoursLabel(s.hours.max)} long, booked ${orList(s.frequencies.map((x) => frequencyChoice(x).toLowerCase()))}.`}{" "}
-            No contract: stop any time, with no notice period and no fee for ending.
+            No contract: stop any time, at no cost.
           </p>
         </div>
       </section>
@@ -148,7 +150,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl">Who does the work</h2>
         <p className="measure text-text-2">
-          Before a {s.pro} appears on {BRAND.name}, the person running it has met them and seen four things. Not right after the first visit? Say so and we find you someone else.
+          Before a {s.pro} appears on {BRAND.name}, we have met them and seen four things. Not right after the first visit? We find you someone else.
         </p>
         <ul className="grid gap-4 sm:grid-cols-2">
           {VETTING_CHECKS.map((t) => (
@@ -162,7 +164,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[serv
 
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl">Areas we cover</h2>
-        <p className="measure text-text-2">Twenty districts to start. A district opens for a service when at least three vetted pros cover it.</p>
+        <p className="measure text-text-2">A district opens for a service once three vetted pros cover it.</p>
         <dl className="grid gap-6 md:grid-cols-3">
           {DISTRICT_GROUPS.map((g) => (
             <div key={g} className="flex flex-col gap-1">
