@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { RATE_LIMITS, RATE_STEP_PENCE } from "@/lib/brand";
-import { formatPence } from "@/lib/money";
-import { isServiceId, serviceById, type ServiceId } from "@/lib/services";
-import { SlotSchema } from "@/lib/slots";
-import { isDistrict } from "@/lib/postcode";
+// Relative, with extensions, so node:test can load this file (schema.test.ts).
+import { RATE_LIMITS, RATE_STEP_PENCE } from "../../lib/brand.ts";
+import { formatPence } from "../../lib/money.ts";
+import { isServiceId, serviceById, type ServiceId } from "../../lib/services.ts";
+import { SlotSchema } from "../../lib/slots.ts";
+import { isDistrict } from "../../lib/postcode.ts";
 
 /** One service a pro offers, at the pro's own rate. The bounds only catch typing mistakes. */
 export const OfferSchema = z
@@ -19,6 +20,15 @@ export const OfferSchema = z
 
 const DistrictCode = z.string().trim().toUpperCase().refine(isDistrict, "Districts look like B15 or WS9");
 
+/** A date as the date picker sends it, and one that exists: 2026-02-30 and free text are refused. */
+export function isCalendarDate(s: string): boolean {
+  if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+const DocumentDate = z.string().trim().refine(isCalendarDate, "Pick the date, or type it as 2026-11-15").optional();
+
 export const CleanerProfileSchema = z.object({
   headline: z.string().trim().min(10, "A line households will read first, 10 characters or more").max(80, "80 characters at most"),
   bio: z.string().trim().max(600, "600 characters at most").default(""),
@@ -28,12 +38,28 @@ export const CleanerProfileSchema = z.object({
   districts: z.array(DistrictCode).min(1, "Tick at least one district").max(25, "25 districts at most"),
   availability: z.array(SlotSchema).min(1, "Tick at least one window you are free"),
   dbs_status: z.enum(["none", "applied", "held"]),
-  dbs_issued_on: z.string().trim().optional(),
+  dbs_issued_on: DocumentDate,
   insurance_status: z.enum(["none", "held"]),
-  insurance_expires_on: z.string().trim().optional(),
+  insurance_expires_on: DocumentDate,
 });
 
 export type CleanerProfileInput = z.infer<typeof CleanerProfileSchema>;
+
+/** What the pro says about the two documents the admin sees in person before approving. */
+export type DocumentFacts = { dbs_status: string; dbs_issued_on: string | null; insurance_status: string; insurance_expires_on: string | null };
+
+/**
+ * Whether a save changes what the admin last saw: either document's status or date. A decision rests on these, so a
+ * pro who changes them after one goes back to the admin's queue (src/features/cleaners/actions.ts).
+ */
+export function documentsChanged(before: DocumentFacts, after: DocumentFacts): boolean {
+  return (
+    before.dbs_status !== after.dbs_status ||
+    before.insurance_status !== after.insurance_status ||
+    (before.dbs_issued_on ?? null) !== (after.dbs_issued_on ?? null) ||
+    (before.insurance_expires_on ?? null) !== (after.insurance_expires_on ?? null)
+  );
+}
 
 export const DecisionSchema = z.object({
   cleanerId: z.string().min(1),

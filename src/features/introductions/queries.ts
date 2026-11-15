@@ -65,6 +65,14 @@ export function findOpenBetween(householdId: string, cleanerId: string, service:
   );
 }
 
+/** How many times this household has asked this pro since `since`, whatever came of each request. */
+export function countAsksBetween(householdId: string, cleanerId: string, since: string): number {
+  return (
+    one<{ n: number }>("SELECT COUNT(*) AS n FROM introductions WHERE household_id = ? AND cleaner_id = ? AND created_by = 'household' AND created_at > ?", householdId, cleanerId, since)
+      ?.n ?? 0
+  );
+}
+
 export function createIntroduction(input: {
   householdId: string;
   cleanerId: string;

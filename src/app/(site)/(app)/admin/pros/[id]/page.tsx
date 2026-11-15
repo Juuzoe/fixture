@@ -29,6 +29,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
   if (!c) notFound();
   const sp = await searchParams;
   const intros = listForCleaner(id);
+  const regulars = intros.filter((i) => i.status === "accepted").length;
   const reviews = listAllForCleaner(id);
   const score = summaryForCleaner(id);
   const hiddenCount = reviews.filter((r) => r.hidden).length;
@@ -57,7 +58,16 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
           </div>
         </header>
 
-        {sp.decided ? <Notice tone="ok" title={`Marked ${sp.decided}.`}>{sp.decided === "approved" ? "Households in their districts can see them now." : "Households cannot see them until this changes."}</Notice> : null}
+        {sp.decided ? (
+          <Notice tone="ok" title={`Marked ${sp.decided}.`}>
+            {sp.decided === "approved" ? "Households in their districts can see them now." : "Households cannot see them until this changes."}
+            {sp.decided === "rejected" && Number(sp.ended) > 0
+              ? ` Their ${Number(sp.ended) === 1 ? "regular arrangement has" : `${Number(sp.ended)} regular arrangements have`} ended: visits still to come are cancelled at no cost, and each household has been emailed.`
+              : sp.decided === "paused"
+                ? " Households they already visit carry on, as on a break."
+                : null}
+          </Notice>
+        ) : null}
         {sp.blocked ? <Notice tone="danger" title="Not approved: documents missing.">Approval needs both a Basic DBS and liability insurance marked as held, after you have seen the originals.</Notice> : null}
         {sp.review === "hidden" ? <Notice tone="ok" title="Review hidden.">It is off the profile and the tile, and out of the score. The household still sees it on their introduction, marked hidden.</Notice> : null}
         {sp.review === "shown" ? <Notice tone="ok" title="Review shown again.">It counts in the score again.</Notice> : null}
@@ -225,6 +235,11 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
             )}
           </div>
           {!docsHeld && c.status !== "approved" ? <p className="text-xs text-muted">Both documents must be marked as held before approval.</p> : null}
+          {c.status !== "rejected" && regulars > 0 ? (
+            <p className="text-xs text-muted">
+              Rejecting ends their {regulars === 1 ? "regular arrangement" : `${regulars} regular arrangements`} and emails the {regulars === 1 ? "household" : "households"}. Pausing does not.
+            </p>
+          ) : null}
         </form>
       </aside>
     </div>
