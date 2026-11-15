@@ -171,3 +171,111 @@ test("a pro the admin has paused can decline a waiting request but not accept it
     db().prepare("DELETE FROM users WHERE id = ?").run(householdId);
   }
 });
+
+// From the security audit of 15 November 2026, run 2. Each uses a seeded pro no other spec signs in as or picks.
+
+/** A household made in the database, signed in by nobody: the other side of an arrangement under test. */
+async function householdRow(stamp: string, district: string, addressLine: string): Promise<string> {
+  const { db } = await import("./support");
+  const id = `e2ehh${stamp}`;
+  const now = new Date().toISOString();
+  db()
+    .prepare("INSERT INTO users (id, email, password_hash, role, name, phone, heard_from, created_at, updated_at) VALUES (?, ?, 'google', 'household', 'Audit Testwood', '07700 900658', '', ?, ?)")
+    .run(id, `e2e.sec.${stamp}@fixture.local`, now, now);
+  db().prepare("INSERT INTO household_profiles (user_id, postcode, district, address_line, slots, updated_at) VALUES (?, ?, ?, ?, '[]', ?)").run(id, `${district} 2AA`, district, addressLine, now);
+  return id;
+}
+
+test("an approved pro who changes a document date goes back to the admin, and off the list until it is checked", async ({ page, request }) => {
+  const { db, row } = await import("./support");
+  const email = "winston.campbell@fixture.local";
+  const before = row<{ id: string; status_reason: string; insurance_expires_on: string | null }>(
+    "SELECT u.id, cp.status_reason, cp.insurance_expires_on FROM users u JOIN cleaner_profiles cp ON cp.user_id = u.id WHERE u.email = ? AND cp.status = 'approved'",
+    email,
+  );
+  // The profile page streams, so a pro who is not listed gets "Pro not found" with a 200: read the page, not the status.
+  const profile = async () => (await request.get(`/pros/${before.id}`)).text();
+  try {
+    expect(await profile()).toContain("Vetted in person");
+    await signIn(page, email, "fixture-seed-2026");
+    await page.goto("/account");
+    // Moving the expiry later is how an expiring policy used to drop off the admin's "Documents to renew".
+    await page.getByLabel("Insurance expiry").fill("2031-01-31");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(/\/home\?profile=review/);
+    await expect(page.getByText("Your documents changed, so we look again.")).toBeVisible();
+    expect(row<{ status: string }>("SELECT status FROM cleaner_profiles WHERE user_id = ?", before.id).status).toBe("pending");
+    const after = await profile();
+    expect(after).toContain("Pro not found");
+    expect(after).not.toContain("Vetted in person");
+  } finally {
+    db().prepare("UPDATE cleaner_profiles SET status = 'approved', status_reason = ?, insurance_expires_on = ? WHERE user_id = ?").run(before.status_reason, before.insurance_expires_on, before.id);
+  }
+});
+
+test("rejecting a pro ends their regular arrangements: the visits to come are cancelled at no cost, and the household is told", async ({ page }) => {
+  const { db, row } = await import("./support");
+  // A handyman with no arrangement of his own in the seed, so the only one rejecting him ends is the test's.
+  const pro = row<{ id: string; status_reason: string }>("SELECT u.id, cp.status_reason FROM users u JOIN cleaner_profiles cp ON cp.user_id = u.id WHERE u.email = 'mihai.popescu@fixture.local' AND cp.status = 'approved'");
+  expect(row<{ n: number }>("SELECT COUNT(*) AS n FROM introductions WHERE cleaner_id = ? AND status IN ('requested', 'accepted')", pro.id).n).toBe(0);
+  const stamp = Date.now().toString(36);
+  const householdId = await householdRow(stamp, "B16", "1 Rejected Road");
+  const introId = `e2eintro${stamp}`;
+  const visitId = `e2evisit${stamp}`;
+  const now = new Date().toISOString();
+  // Ten days out: outside the hold window, so no payment round touches it while the test runs.
+  const start = new Date(Date.now() + 10 * 24 * 3_600_000);
+  db()
+    .prepare(
+      "INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, fee_pence, fee_visit_pence, status, created_by, created_at, updated_at, decided_at) VALUES (?, ?, ?, 'handyman', 4, 'am', 2, 'weekly', 1800, 300, 0, 'accepted', 'household', ?, ?, ?)",
+    )
+    .run(introId, householdId, pro.id, now, now, now);
+  db()
+    .prepare("INSERT INTO visits (id, introduction_id, cleaner_id, starts_at, ends_at, hours, pro_share_pence, fee_pence, price_pence, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 2, 3600, 600, 4200, 'scheduled', ?, ?)")
+    .run(visitId, introId, pro.id, start.toISOString(), new Date(start.getTime() + 4 * 3_600_000).toISOString(), now, now);
+  try {
+    await signIn(page, "admin@fixture.local", "fixture-admin-2026");
+    await page.goto(`/admin/pros/${pro.id}`);
+    await expect(page.getByText("Rejecting ends their regular arrangement")).toBeVisible();
+    await page.getByRole("button", { name: "Reject" }).click();
+    await expect(page).toHaveURL(/decided=rejected&ended=1/);
+    await expect(page.getByText("regular arrangement has ended")).toBeVisible();
+    expect(row<{ status: string }>("SELECT status FROM introductions WHERE id = ?", introId).status).toBe("ended");
+    const visit = row<{ status: string; cancelled_by: string; captured_pence: number }>("SELECT status, cancelled_by, captured_pence FROM visits WHERE id = ?", visitId);
+    expect(visit).toMatchObject({ status: "cancelled", cancelled_by: "fixture", captured_pence: 0 });
+    expect(row<{ n: number }>("SELECT COUNT(*) AS n FROM email_outbox WHERE kind = 'introduction-ended' AND ref = ?", `${introId}:household`).n).toBe(1);
+  } finally {
+    db().prepare("UPDATE cleaner_profiles SET status = 'approved', status_reason = ? WHERE user_id = ?").run(pro.status_reason, pro.id);
+    db().prepare("DELETE FROM users WHERE id = ?").run(householdId);
+  }
+});
+
+test("a household that has asked the same pro three times this week cannot ask a fourth time", async ({ page }) => {
+  const { db, row } = await import("./support");
+  const pro = row<{ id: string }>("SELECT id FROM users WHERE email = 'gareth.bowen@fixture.local'");
+  const email = `e2e.sec.asks.${Date.now()}@fixture.local`;
+  await page.goto("/sign-up?role=household");
+  await page.getByLabel("Your name").fill("Asks Testwood");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mobile number").fill("07700 900659");
+  await page.getByLabel("Postcode").fill("B15 2TT");
+  await page.getByLabel("Password").fill("fixture-e2e-2026");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/find/);
+  const household = row<{ id: string }>("SELECT id FROM users WHERE email = ?", email);
+  // Tuesday afternoons, which the pro is free for; and three requests already sent and withdrawn this week.
+  db().prepare("UPDATE household_profiles SET slots = ? WHERE user_id = ?").run('[{"day":2,"window":"pm"}]', household.id);
+  const now = new Date().toISOString();
+  const ask = db().prepare(
+    "INSERT INTO introductions (id, household_id, cleaner_id, service, day, window, hours, frequency, rate_pence, fee_pence, fee_visit_pence, status, created_by, created_at, updated_at) VALUES (?, ?, ?, 'gardening', 2, 'pm', 2, 'once', 1800, 300, 0, 'withdrawn', 'household', ?, ?)",
+  );
+  for (let i = 0; i < 3; i++) ask.run(`e2eask${Date.now().toString(36)}${i}`, household.id, pro.id, now, now);
+  try {
+    await page.goto(`/pros/${pro.id}?service=gardening`);
+    await page.getByRole("button", { name: "Book with obligation to pay" }).click();
+    await expect(page.getByText("You have asked Gareth 3 times this week.", { exact: false })).toBeVisible();
+    expect(row<{ n: number }>("SELECT COUNT(*) AS n FROM introductions WHERE household_id = ?", household.id).n).toBe(3);
+  } finally {
+    db().prepare("DELETE FROM users WHERE id = ?").run(household.id);
+  }
+});
