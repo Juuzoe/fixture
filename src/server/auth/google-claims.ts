@@ -26,6 +26,7 @@ export function parseGoogleClaims(idToken: string, expect: { clientId: string; n
   const name = typeof c.name === "string" && c.name.trim() ? c.name.trim() : email.split("@")[0]!;
   // Google runs the mailbox for gmail.com, and for a Workspace domain (the hd claim). For any other address a Google
   // account only shows that someone confirmed it once, which may have been before the address changed hands.
-  const ownsAddress = /@(gmail|googlemail)\.com$/.test(email) || (typeof c.hd === "string" && c.hd.length > 0);
+  // The hd claim vouches only for addresses on that domain.
+  const ownsAddress = /@(gmail|googlemail)\.com$/.test(email) || (typeof c.hd === "string" && c.hd.length > 0 && email.endsWith(`@${c.hd.toLowerCase()}`));
   return { email, name, sub: c.sub, ownsAddress };
 }

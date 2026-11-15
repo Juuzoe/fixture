@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAuth } from "@/server/auth/session";
+import { allow } from "@/server/rate-limit";
 import { isServiceId, rateFor, serviceById, type Service, type ServiceId } from "@/lib/services";
 import { FrequencySchema, HoursSchema, slotKey, type Frequency, type Slot } from "@/lib/slots";
 import { getHouseholdProfile, isHouseholdReady } from "@/features/households/queries";
@@ -74,6 +75,8 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
     for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= i.message;
     return { fieldErrors, values: raw };
   }
+  // Each request emails a pro, and so does withdrawing it: asking and withdrawing in a loop would fill a pro's inbox.
+  if (!allow("intro-ask", user.id, 10, 60 * 60 * 1000)) return { error: "That is a lot of requests in an hour. Try again later.", values: raw };
   const profile = getHouseholdProfile(user.id);
   if (!isHouseholdReady(profile)) return { error: "Tell us your postcode and a slot first, on Your details.", values: raw };
   const service = serviceById(parsed.data.service);
@@ -127,6 +130,11 @@ export async function respondToIntroduction(_prev: RespondState, formData: FormD
   if (!intro || intro.cleaner_id !== user.id) return { error: "That request is not yours to answer." };
   if (intro.status !== "requested") return { error: "This request has already been answered." };
   if (decision !== "accept" && decision !== "decline") return { error: "Choose accept or decline." };
+  // Taking work is for approved pros only, as asking and cover are. A request made before the admin paused or turned
+  // down this pro can still be declined, never accepted: accepting shows the household's address and phone.
+  if (decision === "accept" && !getPublicCleaner(user.id)) {
+    return { error: "Your profile is not approved right now, so you cannot take new work. You can still decline." };
+  }
   setIntroductionStatus(id, decision === "accept" ? "accepted" : "declined", note);
   if (decision === "accept") {
     // Plans the visits and holds the first if it is already inside the hold window. A Stripe outage here leaves

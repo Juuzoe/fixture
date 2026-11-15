@@ -46,9 +46,12 @@ export function redeemResetToken(token: string, passwordHash: string): boolean {
     if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) return false;
     run("UPDATE password_resets SET used_at = ? WHERE token_hash = ?", nowIso(), hashToken(token));
     setPasswordHash(row.user_id, passwordHash);
-    // The link reached them, so the address is theirs.
+    // The link reached them, so the address is theirs. Every other way in ends: sessions, and provider sign-ins linked
+    // before, which may be someone who held the address earlier. The owner's own Google or Apple sign-in links again
+    // the next time they use it, when the provider vouches for the mailbox.
     markEmailVerified(row.user_id);
     run("DELETE FROM sessions WHERE user_id = ?", row.user_id);
+    run("DELETE FROM user_identities WHERE user_id = ?", row.user_id);
     return true;
   });
 }

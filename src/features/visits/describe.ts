@@ -261,6 +261,7 @@ export function describeVisit(v: Visit, viewer: Viewer, now: Date, facts: MoneyF
     answerMove: viewer === "pro" && pending && v.move_id ? { to: pending.to, moveId: v.move_id } : null,
     noShow: noShowFor(v, viewer, now),
     confirmHold: viewer === "household" && v.status === "unconfirmed" && v.problem === "authentication" && Boolean(v.payment_intent_id) && future,
-    findCover: viewer === "admin" && v.status === "cancelled" && v.cancelled_by === "pro" && !v.no_show_reported_at && !v.covered_by && !v.cover_called_off && future,
+    // A cover visit its pro cancelled is not offered itself: the visit it covered is uncovered again and offered instead.
+    findCover: viewer === "admin" && v.status === "cancelled" && v.cancelled_by === "pro" && !v.cover_for && v.intro_status === "accepted" && !v.no_show_reported_at && !v.covered_by && !v.cover_called_off && future,
   };
 }

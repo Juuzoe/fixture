@@ -16,6 +16,7 @@ import { sendEmail } from "@/server/mail/send";
 import { confirmEmailEmail, passwordResetEmail } from "@/server/mail/templates";
 import { issueVerifyToken, redeemVerifyToken, VERIFY_TTL_MINUTES } from "@/server/auth/verify";
 import { BRAND } from "@/lib/brand";
+import { inboxKey } from "@/lib/inbox";
 import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema, welcomePath } from "./schema";
 
 export type AuthState = {
@@ -44,6 +45,7 @@ function fieldErrors(issues: Array<{ path: PropertyKey[]; message: string }>): P
 
 const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
 const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 
 /** A real scrypt hash of a password nobody has, made once: what a sign-in for an unknown address is checked against. */
 let decoy: Promise<string> | undefined;
@@ -85,10 +87,18 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const parsed = SignUpSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: echo };
 
-  if (!allow("signup-ip", await clientKey(), 5, 60 * MINUTE)) return { error: TOO_MANY, values: echo };
+  // Per address, and per inbox: plus-tags and Gmail's dots make many addresses out of one inbox, and every new account
+  // sends that inbox an email.
+  if (!allow("signup-ip", await clientKey(), 5, 60 * MINUTE) || !allow("signup-inbox", inboxKey(parsed.data.email), 3, DAY)) {
+    return { error: TOO_MANY, values: echo };
+  }
 
   if (findUserByEmail(parsed.data.email)) {
     return { fieldErrors: { email: "There is already an account with this email. Sign in instead." }, values: echo };
+  }
+  // Fixture's own inbox receives other people's deletion requests and no-show reports; nobody signs up as it.
+  if (parsed.data.email === BRAND.supportEmail.toLowerCase()) {
+    return { fieldErrors: { email: "This address cannot be used for an account." }, values: echo };
   }
 
   let household: { postcode: string; district: string; slots: Slot[] } | undefined;
@@ -125,13 +135,17 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   redirect(welcomePath(role, role === "household" ? back : undefined));
 }
 
-/** Sends a link that confirms the address. False when one went out in the last minute. */
-async function sendConfirmLink(user: { id: string; email: string; name: string }): Promise<boolean> {
+/**
+ * Sends a link that confirms the address: "recent" when one went out in the last minute, "limit" when that inbox has
+ * had its share today. The share is per inbox, not per account, so making more accounts on one inbox sends no more.
+ */
+async function sendConfirmLink(user: { id: string; email: string; name: string }): Promise<"sent" | "recent" | "limit"> {
+  if (!allow("confirm-inbox", inboxKey(user.email), 6, DAY)) return "limit";
   const token = issueVerifyToken(user.id);
-  if (!token) return false;
+  if (!token) return "recent";
   const link = `${BRAND.url}/verify-email?token=${encodeURIComponent(token)}`;
   await sendEmail(user.email, confirmEmailEmail(user.name, link, VERIFY_TTL_MINUTES / 60), "email-verify");
-  return true;
+  return "sent";
 }
 
 export type ConfirmLinkState = { error?: string; sent?: boolean };
@@ -140,7 +154,9 @@ export async function resendConfirmLink(): Promise<ConfirmLinkState> {
   const user = await requireAuth("household", "cleaner");
   if (user.emailVerified) return { sent: true };
   if (!allow("verify-resend", user.id, 3, 60 * MINUTE)) return { error: TOO_MANY };
-  if (!(await sendConfirmLink(user))) return { error: "A link went out less than a minute ago. Check your inbox, and the spam folder." };
+  const sent = await sendConfirmLink(user);
+  if (sent === "recent") return { error: "A link went out less than a minute ago. Check your inbox, and the spam folder." };
+  if (sent === "limit") return { error: "We have sent this address enough links for today. Try again tomorrow, or check the spam folder." };
   return { sent: true };
 }
 
@@ -164,7 +180,7 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   const parsed = ForgotSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: raw };
   // Each request can send an email, so it is limited like sign-in: per address, and per inbox it would land in.
-  if (!allow("reset-ip", await clientKey(), 10, 60 * MINUTE) || !allow("reset-email", parsed.data.email.toLowerCase(), 3, 60 * MINUTE)) {
+  if (!allow("reset-ip", await clientKey(), 10, 60 * MINUTE) || !allow("reset-email", inboxKey(parsed.data.email), 3, 60 * MINUTE)) {
     return { error: TOO_MANY, values: raw };
   }
   const user = findUserByEmail(parsed.data.email);

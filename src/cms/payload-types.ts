@@ -451,7 +451,7 @@ export interface SiteSetting {
     show?: boolean | null;
     text?: string | null;
     /**
-     * Optional. A path on the site, like /for-pros, or a full address.
+     * Optional. A path on the site, like /for-pros, or a full https:// address.
      */
     link?: string | null;
     linkLabel?: string | null;

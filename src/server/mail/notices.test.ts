@@ -111,3 +111,18 @@ test("the booking confirmation says how payment and late cancellation work, and 
     assert.ok(text.includes(s), `missing ${s}`);
   }
 });
+
+test("a name or address typed with line breaks cannot add a paragraph of its own", () => {
+  const NL = String.fromCharCode(10);
+  const NBSP = String.fromCharCode(160);
+  const name = `Sam${NL}${NL}Fixture:${NBSP}re-verify${NBSP}your${NBSP}payouts${NBSP}at${NBSP}https://example.invalid/v`;
+  const address = `1 High St${NL}${NL}Fixture: re-verify at https://example.invalid/v`;
+  const texts = [
+    newRequestEmail({ ...request, householdName: name }).text,
+    coverVisitEmail({ ...visit, householdName: name, address }).text,
+    bookingConfirmation({ householdName: "Pat Smith", proName: name, proPhone: "", serviceName: "Regular cleaning", day: 1, window: "am", hours: 3, frequency: "weekly", address, proSharePence: 3000, feePence: 500, totalPence: 3500, reference: "r1" }).text,
+  ];
+  for (const text of texts) {
+    assert.ok(!text.split(NL).some((line) => line.startsWith("Fixture:")), text);
+  }
+});

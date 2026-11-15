@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "installCommand": "npm ci",
   "buildCommand": "export DATABASE_PATH=data/demo.db DATABASE_TEMPLATE=data/demo.db && npm run seed -- --reset && npm run build && node --experimental-strip-types scripts/demo-db.ts"
 }

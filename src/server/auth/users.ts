@@ -82,7 +82,8 @@ export function markEmailVerified(userId: string): void {
 
 /**
  * Google has shown that the person signing in owns this address. If the account was never confirmed, whoever made it
- * may not be them, so its password stops working and its sessions end: only the owner of the address keeps a way in.
+ * may not be them, so its password stops working, its sessions end and any provider sign-in linked to it is unlinked:
+ * only the owner of the address keeps a way in.
  */
 export function claimByProvider(userId: string): void {
   transaction(() => {
@@ -90,6 +91,7 @@ export function claimByProvider(userId: string): void {
     if (row && !row.email_verified_at) {
       run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", NO_PASSWORD, nowIso(), userId);
       run("DELETE FROM sessions WHERE user_id = ?", userId);
+      run("DELETE FROM user_identities WHERE user_id = ?", userId);
     }
     markEmailVerified(userId);
   });
