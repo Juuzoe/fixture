@@ -101,13 +101,17 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
         <nav aria-label="Breadcrumb" className="text-xs text-text-2">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link href={user ? "/home" : "/"}>Home</Link>
+              <Link href={user ? "/home" : "/"} className="inline-block py-1">
+                Home
+              </Link>
             </li>
             <li aria-hidden>
               <IconChevronRight size={14} />
             </li>
             <li>
-              <Link href={findHref}>{district && (isHouseholdReady(profile) || !user) ? `${prosTitle(service)} free for ${district}` : "Find a pro"}</Link>
+              <Link href={findHref} className="inline-block py-1">
+                {district && (isHouseholdReady(profile) || !user) ? `${prosTitle(service)} free for ${district}` : "Find a pro"}
+              </Link>
             </li>
             <li aria-hidden>
               <IconChevronRight size={14} />
@@ -168,7 +172,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
                     {on ? (
                       <span className="text-xs font-bold">Asking for this</span>
                     ) : (
-                      <Link href={`/pros/${cleaner.user_id}?service=${s.id}${slotsParam}${keep}`} className="text-xs">
+                      <Link href={`/pros/${cleaner.user_id}?service=${s.id}${slotsParam}${keep}`} className="inline-flex min-h-11 items-center text-xs">
                         Ask for this instead
                       </Link>
                     )}
@@ -194,7 +198,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
           </section>
 
           {reviewsArePublic ? (
-            <section id="reviews" className="flex scroll-mt-24 flex-col gap-3">
+            <section id="reviews" className="flex flex-col gap-3">
               <h2 className="text-xl">Reviews</h2>
               {score && reviews.length ? (
                 <>
@@ -249,7 +253,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
           </section>
         </article>
 
-        <aside id="book" className="flex h-fit scroll-mt-24 flex-col gap-6 rounded border border-border bg-surface p-6 lg:sticky lg:top-24">
+        <aside id="book" className="flex h-fit flex-col gap-6 rounded border border-border bg-surface p-6 lg:sticky lg:top-24">
           {!user || user.role === "admin" || open || away || !isHouseholdReady(profile) || !coversYou ? <PriceSplit quote={quote} frequency={frequency} who={first} /> : null}
           {away && user?.role !== "admin" && !open ? (
             <Notice tone="info" title={`${first} is on a break until ${formatDate(away)}.`}>
@@ -322,13 +326,19 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
           <div aria-hidden className="h-20 lg:hidden" />
           <StickyBar watch="book">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-              <p className="tnum leading-tight">
-                <strong className="text-lg">{formatPence(quote.totalPence)}</strong> a visit
-                <span className="block text-xs text-text-2">
+              <p className="tnum min-w-0 leading-tight">
+                <span className="whitespace-nowrap">
+                  <strong className="text-lg">{formatPence(quote.totalPence)}</strong> <span className="max-[359px]:text-xs">a visit</span>
+                </span>
+                {/* Left out on the narrowest phones, where it wrapped to three lines; the form the bar leads to says it. */}
+                <span className="block text-xs text-text-2 max-[359px]:hidden">
                   {hoursLabel(hours)}, {frequencyLabel(frequency)}
                 </span>
               </p>
-              <LinkButton href={barHref}>{user ? `Book ${first}` : "Create an account to book"}</LinkButton>
+              {/* Short, so it fits beside the price on a 320px phone; the button it leads to says the rest. */}
+              <LinkButton href={barHref} className="shrink-0 max-[359px]:px-4">
+                {user ? `Book ${first}` : "Sign up to book"}
+              </LinkButton>
             </div>
           </StickyBar>
         </>

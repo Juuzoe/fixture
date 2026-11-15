@@ -172,7 +172,7 @@ export default function PrivacyPage() {
           <strong className="text-text">{SESSION_COOKIE}</strong>, strictly necessary: set when you sign in, removed when you sign out or after 30 days. <strong className="text-text">fixture_consent</strong>, strictly necessary: remembers your answer to the cookie question, for a year.{" "}
           <strong className="text-text">fixture_vid</strong>, analytics, only if you say yes: the random id described in section 2, for a year. Saying no removes it.
         </p>
-        <p id="cookies" className="scroll-mt-24">
+        <p id="cookies">
           You can change your answer at any time: <CookieSettingsButton className="text-text">change your cookie choice</CookieSettingsButton>.
         </p>
       </section>

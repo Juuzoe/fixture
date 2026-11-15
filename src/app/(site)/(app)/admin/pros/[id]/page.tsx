@@ -138,7 +138,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
           </Table>
         </section>
 
-        <section id="reviews" className="flex scroll-mt-24 flex-col gap-3">
+        <section id="reviews" className="flex flex-col gap-3">
           <h2 className="text-xl">Reviews</h2>
           <p className="measure text-text-2">
             {score ? (

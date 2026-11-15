@@ -121,6 +121,7 @@ export function LinkButton({
   icon,
   iconPosition = "start",
   prefetch,
+  "aria-label": ariaLabel,
 }: {
   href: string;
   variant?: Variant;
@@ -130,9 +131,11 @@ export function LinkButton({
   icon?: ReactNode;
   iconPosition?: "start" | "end";
   prefetch?: boolean;
+  /** For a link whose words repeat down a table ("Open", "Vet"): its words first, then whose row it is. */
+  "aria-label"?: string;
 }) {
   return (
-    <Link href={href} prefetch={prefetch} className={buttonClass(variant, size, className)}>
+    <Link href={href} prefetch={prefetch} aria-label={ariaLabel} className={buttonClass(variant, size, className)}>
       {icon && iconPosition === "start" ? icon : null}
       {children}
       {icon && iconPosition === "end" ? icon : null}

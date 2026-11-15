@@ -105,7 +105,8 @@ export default async function LandingPage() {
       <section className="gutter py-16 md:py-24">
         <div className="mx-auto flex max-w-6xl flex-col gap-6">
           <h2 className="text-2xl">Regular cleaning in Birmingham, compared</h2>
-          <div className="overflow-x-auto rounded border border-border">
+          {/* Scrolls sideways on a phone, so the keyboard has to be able to reach it to scroll it. */}
+          <div tabIndex={0} role="region" aria-label="Comparison table" className="overflow-x-auto rounded border border-border">
             <table className="w-full min-w-xl border-collapse text-left">
               <caption className="px-4 py-3 text-left text-text-2">An hour of regular cleaning at an Edgbaston postcode, as checked on 13 November 2026.</caption>
               <thead className="bg-surface-2">

@@ -142,7 +142,9 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
       <nav aria-label="Breadcrumb" className="text-xs text-text-2">
         <ol className="flex flex-wrap items-center gap-1">
           <li>
-            <Link href={user ? "/home" : "/"}>Home</Link>
+            <Link href={user ? "/home" : "/"} className="inline-block py-1">
+              Home
+            </Link>
           </li>
           <li aria-hidden>
             <IconChevronRight size={14} />
@@ -170,7 +172,9 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[22rem_1fr] lg:items-start">
-        <aside aria-label="Your slot and filters" className="hidden rounded border border-border p-5 lg:sticky lg:top-24 lg:block">
+        {/* No taller than the window under the header, and scrolls inside: on a short or zoomed screen its last
+            fields were below the fold of a rail that does not move, so the keyboard reached them unseen. */}
+        <aside aria-label="Your slot and filters" className="hidden rounded border border-border p-5 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem-var(--cookie-bar,0px))] lg:overflow-y-auto">
           {filters()}
         </aside>
         <details open={matches.length === 0 || undefined} className="group rounded border border-border lg:hidden">

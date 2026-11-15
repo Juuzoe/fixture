@@ -50,7 +50,7 @@ export function ReviewPanel({
     if (!mayReview) return null;
     const hidden = Boolean(review?.hidden);
     return (
-      <section id="review" aria-labelledby="review-heading" className="flex scroll-mt-24 flex-col gap-5 rounded border border-border p-6">
+      <section id="review" aria-labelledby="review-heading" className="flex flex-col gap-5 rounded border border-border p-6">
         {saved}
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
@@ -86,7 +86,7 @@ export function ReviewPanel({
   if (!review) return null;
   if (viewer === "pro" && (review.hidden || !shown)) return null;
   return (
-    <section id="review" aria-labelledby="review-heading" className="flex scroll-mt-24 flex-col gap-3 rounded border border-border p-6">
+    <section id="review" aria-labelledby="review-heading" className="flex flex-col gap-3 rounded border border-border p-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="review-heading" className="text-xl">
           {first(householdName)}'s review

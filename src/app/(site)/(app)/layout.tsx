@@ -50,7 +50,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   return (
     <>
-      <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95 backdrop-blur-sm">
+      <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             {/* The logo is the way back to the main site, for every account: its own pages are in the nav and the name menu. */}
@@ -60,7 +60,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
           {user ? (
             <AccountMenu user={user} />
           ) : (
-            <Link href="/sign-in" className="no-underline hover:underline">
+            <Link href="/sign-in" className="inline-flex min-h-11 items-center px-2 no-underline hover:underline">
               Sign in
             </Link>
           )}
@@ -82,7 +82,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 function ShellFallback() {
   return (
     <>
-      <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg/95">
+      <header className="gutter sticky top-0 z-sticky border-b border-border bg-bg">
         <div className="mx-auto flex h-16 max-w-6xl items-center">
           <Logo capHeight={20} />
         </div>

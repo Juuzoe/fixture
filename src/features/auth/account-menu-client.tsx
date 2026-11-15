@@ -37,7 +37,9 @@ export function AccountMenuClient({
         <span className="hidden font-bold sm:inline">{firstName(name)}</span>
         <IconChevronDown size={16} className="text-text-2 transition-transform dur-fast group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="menu-in absolute right-0 top-full z-dropdown mt-2 flex w-72 flex-col rounded border border-border bg-surface p-2 shadow-raised">
+      {/* On a phone it spans the screen under the header: hung from the name, which is not at the edge, it ran off the
+          left of a narrow one. No taller than the screen, and scrolls inside, so Sign out is always reachable. */}
+      <div className="menu-in absolute right-0 top-full z-dropdown mt-2 flex max-h-[calc(100dvh-5rem)] w-72 flex-col overflow-y-auto overscroll-contain rounded border border-border bg-surface p-2 shadow-raised max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:mt-1 max-sm:w-auto">
         <div className="flex flex-col gap-0.5 px-3 py-2">
           <span className="font-bold">{name}</span>
           <span className="truncate text-xs text-muted">{email}</span>

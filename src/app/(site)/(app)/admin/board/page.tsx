@@ -102,7 +102,13 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
                       )}
                     </Td>
                     <Td>
-                      <LinkButton href={`/admin/visits/${v.id}`} size="sm" variant={view.findCover || v.no_show_reported_at ? "primary" : "secondary"}>
+                      {/* Named with its row: read out of the table, ten links that all say "Open" say nothing. */}
+                      <LinkButton
+                        href={`/admin/visits/${v.id}`}
+                        size="sm"
+                        variant={view.findCover || v.no_show_reported_at ? "primary" : "secondary"}
+                        aria-label={`${view.findCover ? "Find cover" : v.no_show_reported_at ? "Deal with it" : "Open"}: ${v.household_name}, ${view.when}`}
+                      >
                         {view.findCover ? "Find cover" : v.no_show_reported_at ? "Deal with it" : "Open"}
                       </LinkButton>
                     </Td>
@@ -157,7 +163,7 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
                     <span title={formatDateTime(c.updated_at)}>{relativeTime(c.updated_at)}</span>
                   </Td>
                   <Td>
-                    <LinkButton href={`/admin/pros/${c.user_id}`} size="sm" variant="secondary">
+                    <LinkButton href={`/admin/pros/${c.user_id}`} size="sm" variant="secondary" aria-label={`Vet ${c.name}`}>
                       Vet
                     </LinkButton>
                   </Td>
@@ -198,7 +204,7 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
                   <Td>{slotShort({ day: i.day, window: i.window })}</Td>
                   <Td numeric>{daysSince(i.created_at)}</Td>
                   <Td>
-                    <LinkButton href={`/admin/match/${i.household_id}`} size="sm" variant="secondary">
+                    <LinkButton href={`/admin/match/${i.household_id}`} size="sm" variant="secondary" aria-label={`Rematch ${i.household_name}`}>
                       Rematch
                     </LinkButton>
                   </Td>
@@ -238,7 +244,7 @@ export default async function AdminBoard({ searchParams }: PageProps<"/admin/boa
                     <span title={formatDateTime(h.created_at)}>{relativeTime(h.created_at)}</span>
                   </Td>
                   <Td>
-                    <LinkButton href={`/admin/match/${h.id}`} size="sm">
+                    <LinkButton href={`/admin/match/${h.id}`} size="sm" aria-label={`Match ${h.name}`}>
                       Match
                     </LinkButton>
                   </Td>
