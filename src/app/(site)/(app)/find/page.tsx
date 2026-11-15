@@ -16,7 +16,7 @@ import { quoteFee } from "@/lib/pricing";
 import { districtLabel } from "@/lib/districts";
 import { formatPence } from "@/lib/money";
 import { shortName } from "@/lib/names";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { hoursOptions, parseServiceParam, prosTitle, type ServiceId } from "@/lib/services";
 import { frequencyLabel, hoursLabel, parseSlotsParam, slotKey, slotLabel, slotShort, type Frequency } from "@/lib/slots";
 import { countRecentCovers } from "@/features/visits";
@@ -72,7 +72,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
     // Errors only once the step itself was sent: arriving from the landing page with no windows is not a mistake.
     const errors = sp.asked
       ? {
-          postcode: !typed.trim() ? "Type your postcode to see who covers it." : !searchDistrict ? "That does not look like a UK postcode. A full one looks like B15 2TT." : undefined,
+          postcode: !typed.trim() ? "Type your postcode to see who covers it." : !searchDistrict ? POSTCODE_INVALID : undefined,
           slots: windows.success ? undefined : windows.error.issues[0]?.message,
         }
       : {};

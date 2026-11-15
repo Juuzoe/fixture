@@ -3,6 +3,7 @@
 // publish, so none is stated, and a search engine is never told more than a visitor can read.
 import { BRAND } from "./brand.ts";
 import { LAUNCH_DISTRICTS } from "./districts.ts";
+import { penceToInput } from "./money.ts";
 import { SERVICES, type Service, type ServiceId } from "./services.ts";
 
 const base = BRAND.url.replace(/\/$/, "");
@@ -15,6 +16,11 @@ export const WHAT_FIXTURE_IS =
   "Fixture introduces households in south-west Birmingham, Sutton Coldfield and Solihull to self-employed cleaners, handymen, gardeners, flat-pack fitters and window cleaners it has met in person, at a published hourly price that shows the pro's share.";
 
 type Node = Record<string, unknown>;
+
+/** An hourly "From" price, as the pages show it. */
+function hourlyFrom(pence: number): Node {
+  return { "@type": "UnitPriceSpecification", minPrice: penceToInput(pence), priceCurrency: "GBP", unitCode: "HUR", unitText: "hour" };
+}
 
 /** The three towns, then each launch district by its first name and its code: "Moseley (B13)". */
 export function areaServed(): Node[] {
@@ -39,7 +45,7 @@ export function serviceOffers(from: Partial<Record<ServiceId, { pricePerHourPenc
       {
         "@type": "Offer",
         itemOffered: { "@type": "Service", name: s.name, serviceType: s.name, description: s.blurb, broker: { "@id": ORGANIZATION_ID } },
-        priceSpecification: { "@type": "UnitPriceSpecification", minPrice: (f.pricePerHourPence / 100).toFixed(2), priceCurrency: "GBP", unitCode: "HUR", unitText: "hour" },
+        priceSpecification: hourlyFrom(f.pricePerHourPence),
       },
     ];
   });
@@ -77,9 +83,7 @@ export function serviceNode(s: Service, from?: { pricePerHourPence: number }): N
     url,
     broker: { "@id": ORGANIZATION_ID },
     areaServed: areaServed(),
-    ...(from
-      ? { offers: { "@type": "Offer", priceSpecification: { "@type": "UnitPriceSpecification", minPrice: (from.pricePerHourPence / 100).toFixed(2), priceCurrency: "GBP", unitCode: "HUR", unitText: "hour" } } }
-      : {}),
+    ...(from ? { offers: { "@type": "Offer", priceSpecification: hourlyFrom(from.pricePerHourPence) } } : {}),
   };
 }
 

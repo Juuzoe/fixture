@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { one, run, transaction } from "../db/connection";
 import { nowIso } from "../../lib/ids";
 import { LINK_TTL_MINUTES } from "../mail/policy";
-import { markEmailVerified, setPasswordHash } from "./users";
+import { markEmailVerified, revokeAccess, setPasswordHash } from "./users";
 
 export const RESET_TTL_MINUTES = LINK_TTL_MINUTES["password-reset"];
 /** One link per account per this long, so the form cannot be used to flood an inbox. */
@@ -50,8 +50,7 @@ export function redeemResetToken(token: string, passwordHash: string): boolean {
     // before, which may be someone who held the address earlier. The owner's own Google or Apple sign-in links again
     // the next time they use it, when the provider vouches for the mailbox.
     markEmailVerified(row.user_id);
-    run("DELETE FROM sessions WHERE user_id = ?", row.user_id);
-    run("DELETE FROM user_identities WHERE user_id = ?", row.user_id);
+    revokeAccess(row.user_id);
     return true;
   });
 }

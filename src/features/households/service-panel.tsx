@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { LinkButton } from "@/components/button";
 import { ServiceIcon } from "@/components/service-icon";
-import { Tick } from "@/components/tick";
 import { cn } from "@/lib/cn";
 import type { FromPrice } from "@/features/cleaners/from-prices";
 import { formatPence } from "@/lib/money";
 import { SERVICES, type ServiceId } from "@/lib/services";
-import { hoursLabel } from "@/lib/slots";
+import { FromPriceBox, IncludesList } from "./service-facts";
 
 /** One icon tab per trade; each tab's panel says what is included and the price it starts at. */
 export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPrice>> }) {
@@ -63,39 +62,18 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
         <div className="flex flex-col gap-4">
           <h3 className="text-2xl">{s.name}</h3>
           <p className="text-text-2">{s.blurb}</p>
-          <ul className="flex flex-col gap-2">
-            {s.includes.map((i) => (
-              <li key={i} className="flex items-start gap-2">
-                <Tick size={18} className="mt-0.5 shrink-0 text-accent-ink" />
-                {i}
-              </li>
-            ))}
-          </ul>
+          <IncludesList service={s} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <LinkButton href={`/find?service=${s.id}`}>See {s.pros} near you</LinkButton>
             <Link href={`/services/${s.id}`}>About {s.name.toLowerCase()}</Link>
           </div>
         </div>
-        <div className="flex flex-col gap-4">
-          <div className="rounded bg-surface p-5 tnum">
-            {from[s.id] ? (
-              <>
-                <p className="text-xs text-text-2">From</p>
-                <p className="text-3xl font-bold leading-tight">
-                  {formatPence(from[s.id]!.pricePerHourPence)} <span className="text-base font-normal text-text-2">an hour, all in</span>
-                </p>
-                <p className="text-xs text-text-2">
-                  A typical visit is {hoursLabel(s.hours.default)}: from {formatPence(from[s.id]!.totalPence)}, fee included.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-xl font-bold">Pros joining now</p>
-                <p className="text-xs text-text-2">Most charge {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour before Fixture’s fee.</p>
-              </>
-            )}
-          </div>
-        </div>
+        <FromPriceBox
+          service={s}
+          from={from[s.id]}
+          className="self-start bg-surface"
+          none={`Most charge ${formatPence(s.rate.min)} to ${formatPence(s.rate.max)} an hour before Fixture’s fee.`}
+        />
       </div>
       ))}
     </div>

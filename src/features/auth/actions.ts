@@ -5,10 +5,10 @@ import { parseHeardFrom } from "@/lib/heard-from";
 import { redirect } from "next/navigation";
 import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, destroySession, getSession, requireAuth } from "@/server/auth/session";
+import { createSession, destroySession, getSession, replaceSession, requireAuth } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
 import { allow, clientKey } from "@/server/rate-limit";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { parseSlotsParam, type Slot } from "@/lib/slots";
 import { randomBytes } from "node:crypto";
 import { isResetTokenValid, issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
@@ -72,10 +72,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (!user || !matches || stored !== user.password_hash) {
     return { error: "That email and password do not match.", why: "Check both and try again. Passwords are case-sensitive.", values: { email: raw.email, next: raw.next } };
   }
-  // Whatever session this browser carried is ended, not kept: if someone else planted it, signing in here must
-  // leave the person in their own account.
-  if (await getSession()) await destroySession();
-  await createSession(user.id);
+  await replaceSession(user.id);
   redirect(safeNext(parsed.data.next, user.role === "admin" ? "/admin" : "/home"));
 }
 
@@ -96,8 +93,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (findUserByEmail(parsed.data.email)) {
     return { fieldErrors: { email: "There is already an account with this email. Sign in instead." }, values: echo };
   }
-  // Fixture's own inbox receives other people's deletion requests and no-show reports; nobody signs up as it.
-  if (parsed.data.email === BRAND.supportEmail.toLowerCase()) {
+  // Fixture's own inbox receives other people's deletion requests and no-show reports; nobody signs up as it, plus-tag or not.
+  if (inboxKey(parsed.data.email) === inboxKey(BRAND.supportEmail)) {
     return { fieldErrors: { email: "This address cannot be used for an account." }, values: echo };
   }
 
@@ -106,7 +103,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     const postcode = normalisePostcode(parsed.data.postcode ?? "");
     const district = postcode ? districtOf(postcode) : null;
     if (!postcode || !district) {
-      return { fieldErrors: { postcode: "That does not look like a UK postcode. A full one looks like B15 2TT." }, values: echo };
+      return { fieldErrors: { postcode: POSTCODE_INVALID }, values: echo };
     }
     // The windows searched before signing up become the household's, so the booking it came for can go ahead.
     // Six at most, as Your details allows.

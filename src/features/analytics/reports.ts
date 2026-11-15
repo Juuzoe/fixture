@@ -57,11 +57,20 @@ export function visits(days = 30): Visits {
        FROM events WHERE at >= ? GROUP BY 1 ORDER BY views DESC, path LIMIT 12`,
     from,
   ).map((r) => ({ ...r }));
+  // One pass over the window, on events_by_at. As four queries, SQLite with no statistics read three of them through
+  // events_by_visitor, which is the whole thirteen months.
+  const totals = one<{ visitors: number; pageViews: number; searchers: number; converted: number }>(
+    `SELECT COUNT(DISTINCT visitor_id) AS visitors, COUNT(*) AS pageViews,
+            COUNT(DISTINCT CASE WHEN path = '/find' AND district != '' THEN visitor_id END) AS searchers,
+            COUNT(DISTINCT CASE WHEN user_id IS NOT NULL THEN visitor_id END) AS converted
+       FROM events WHERE at >= ?`,
+    from,
+  );
   return {
-    visitors: count(`SELECT COUNT(DISTINCT visitor_id) AS n FROM events WHERE at >= ?`, from),
-    pageViews: count(`SELECT COUNT(*) AS n FROM events WHERE at >= ?`, from),
-    searchers: count(`SELECT COUNT(DISTINCT visitor_id) AS n FROM events WHERE at >= ? AND path = '/find' AND district != ''`, from),
-    converted: count(`SELECT COUNT(DISTINCT visitor_id) AS n FROM events WHERE at >= ? AND user_id IS NOT NULL`, from),
+    visitors: totals?.visitors ?? 0,
+    pageViews: totals?.pageViews ?? 0,
+    searchers: totals?.searchers ?? 0,
+    converted: totals?.converted ?? 0,
     byDay: all<{ day: string; visitors: number }>(
       `SELECT substr(at, 1, 10) AS day, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE at >= ? GROUP BY day ORDER BY day`,
       from,

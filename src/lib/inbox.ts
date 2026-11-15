@@ -8,9 +8,9 @@ const DOTLESS = new Set(["gmail.com", "googlemail.com"]);
  * only as a key for limits, never to send to.
  */
 export function inboxKey(email: string): string {
-  const at = email.trim().toLowerCase().lastIndexOf("@");
-  if (at < 1) return email.trim().toLowerCase();
   const address = email.trim().toLowerCase();
+  const at = address.lastIndexOf("@");
+  if (at < 1) return address;
   let local = address.slice(0, at).split("+")[0];
   let domain = address.slice(at + 1);
   if (DOTLESS.has(domain)) {

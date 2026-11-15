@@ -5,10 +5,10 @@ import { BRAND } from "../../lib/brand";
 import { appleClientSecret, parseAppleClaims } from "./apple-claims";
 import type { ProviderProfile } from "./google-claims";
 import type { ProviderAttempt } from "./provider-sign-in";
+import { hostCookie } from "./session-cookie";
 
 /** As GOOGLE_COOKIE in google.ts: __Host- prefixed on the live site, so no other host can plant an attempt. */
-export const APPLE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-fixture_apple" : "fixture_apple";
-export const APPLE_COOKIE_PATH = process.env.NODE_ENV === "production" ? "/" : "/api/auth/apple";
+export const { name: APPLE_COOKIE, path: APPLE_COOKIE_PATH } = hostCookie("fixture_apple", "/api/auth/apple");
 export const APPLE_STATE_TTL_SECONDS = 600;
 
 const AUTH_URL = "https://appleid.apple.com/auth/authorize";

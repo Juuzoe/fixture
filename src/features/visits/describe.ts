@@ -2,6 +2,7 @@
 import type { StatusKind } from "@/components/status";
 import { BRAND } from "@/lib/brand";
 import { formatPence } from "@/lib/money";
+import { firstName as first } from "@/lib/names";
 import { canChangeFreely, isLateCancellation, momentLabel, moveAnswerBy, noShowWindow, VISIT_RULES, visitLabel } from "@/lib/visits";
 import type { Visit } from "./queries";
 
@@ -50,10 +51,6 @@ export type VisitView = {
 const KIND: Record<Visit["status"], StatusKind> = { scheduled: "scheduled", confirmed: "confirmed", unconfirmed: "unconfirmed", completed: "paid", cancelled: "cancelled" };
 
 const shortDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
-
-function first(name: string): string {
-  return name.split(" ")[0] ?? name;
-}
 
 function isOpen(v: Visit): boolean {
   return v.status === "scheduled" || v.status === "confirmed" || v.status === "unconfirmed";

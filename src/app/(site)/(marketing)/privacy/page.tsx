@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ToConfirm } from "@/components/to-confirm";
 import { CookieSettingsButton } from "@/features/analytics/cookie-settings-button";
-import { LEGAL_UPDATED, longDateOf, pageMeta } from "@/lib/seo";
+import { formatLongDate } from "@/lib/dates";
+import { LEGAL_UPDATED, pageMeta } from "@/lib/seo";
 import { BRAND, OPERATOR } from "@/lib/brand";
 import { SESSION_COOKIE } from "@/server/auth/session-cookie";
 
 export const metadata: Metadata = pageMeta({ title: "Privacy", description: `What ${BRAND.name} collects, why, who sees it and how long it is kept.`, path: "/privacy" });
 
-const UPDATED = longDateOf(LEGAL_UPDATED.privacy);
+const UPDATED = formatLongDate(LEGAL_UPDATED.privacy);
 
 /**
  * Drafted to the legal-privacy skill’s structure from what this codebase actually does: a session cookie, first-party

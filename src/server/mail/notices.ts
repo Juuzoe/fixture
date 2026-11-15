@@ -6,7 +6,7 @@ import { frequencyLabel, hoursLabel, slotLabel, type Day, type Frequency, type W
 import type { Canceller, HoldProblem } from "../../lib/visits.ts";
 import { compose, first, type Email } from "./templates.ts";
 
-/** A note someone typed, on one line: line breaks in it would let it read as a paragraph of the email itself. */
+/** A note someone typed, quoted tidily: runs of spaces and blank lines closed up. (compose() already keeps every line one line.) */
 function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }

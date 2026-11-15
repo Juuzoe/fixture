@@ -9,10 +9,16 @@ const withTime = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   timeZone: TZ,
 });
+const longMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });
 const rtf = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
 
 export function formatDate(iso: string): string {
   return long.format(new Date(iso));
+}
+
+/** "13 November 2026", for guides and the legal pages. A bare day ("2026-11-13") reads as that day. */
+export function formatLongDate(iso: string): string {
+  return longMonth.format(new Date(iso));
 }
 
 export function formatDateTime(iso: string): string {

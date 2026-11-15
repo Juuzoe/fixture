@@ -4,7 +4,7 @@ import { LinkButton } from "@/components/button";
 import { IconReceipt2, IconShieldCheck, IconUserCheck } from "@/components/icons";
 import { PriceSplit } from "@/components/price";
 import { Stamp } from "@/components/stamp";
-import { Tick } from "@/components/tick";
+import { VettingChecks } from "@/components/vetting-checks";
 import { EXAMPLE_QUOTE, ExampleIntroduction } from "@/features/cleaners/example-introduction";
 import { getFromPrices } from "@/features/cleaners/from-prices";
 import { getPublishedPosts } from "@/features/blog/queries";
@@ -17,7 +17,6 @@ import { HOME_DESCRIPTION, HOME_TITLE, pageMeta } from "@/lib/seo";
 import { graph, organization, serviceOffers, website } from "@/lib/structured-data";
 import { formatPence } from "@/lib/money";
 import { serviceById } from "@/lib/services";
-import { VETTING_CHECKS } from "@/lib/vetting";
 
 export const metadata: Metadata = pageMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true, preview: BRAND.tagline });
 
@@ -187,14 +186,7 @@ export default async function LandingPage() {
               Birmingham has stamped what it checked since the Assay Office opened in 1773. Ours is smaller: before a pro appears here, we have met them and seen four things.
             </p>
           </div>
-          <ul className="on-view grid gap-4 sm:grid-cols-2">
-            {VETTING_CHECKS.map((t) => (
-              <li key={t} className="flex items-start gap-3 rounded border border-border p-4">
-                <Tick size={20} className="mt-0.5 shrink-0 text-accent-ink" />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
+          <VettingChecks className="on-view" />
         </div>
       </section>
 

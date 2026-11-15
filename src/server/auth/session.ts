@@ -38,6 +38,15 @@ export async function destroySession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
+/**
+ * Signs this browser in. Whatever session it carried is ended, not kept: if someone else planted it, signing in must
+ * leave the person in their own account. Every sign-in goes through here, by password or by a provider.
+ */
+export async function replaceSession(userId: string): Promise<void> {
+  await destroySession();
+  await createSession(userId);
+}
+
 /** Resolved once per request. Reading the cookie is what makes everything after it request-time. */
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
   // connection() keeps everything after it out of every prerender, including the per-session prefetch render,

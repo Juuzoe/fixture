@@ -24,13 +24,6 @@ export function snippet(text: string, max = 160): string {
 /** The day each legal page last changed, for the page itself and for the sitemap. */
 export const LEGAL_UPDATED = { terms: "2026-11-13", privacy: "2026-11-05" } as const;
 
-const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-
-/** "2026-11-13" as "13 November 2026". */
-export function longDateOf(isoDay: string): string {
-  return longDate.format(new Date(`${isoDay}T00:00:00Z`));
-}
-
 export type PageMeta = {
   title: string | { absolute: string };
   description: string;

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ToConfirm } from "@/components/to-confirm";
-import { LEGAL_UPDATED, longDateOf, pageMeta } from "@/lib/seo";
+import { formatLongDate } from "@/lib/dates";
+import { LEGAL_UPDATED, pageMeta } from "@/lib/seo";
 import { BRAND, OPERATOR } from "@/lib/brand";
 
 export const metadata: Metadata = pageMeta({ title: "Terms", description: `The terms for households and cleaners using ${BRAND.name}, in plain words.`, path: "/terms" });
 
-const UPDATED = longDateOf(LEGAL_UPDATED.terms);
+const UPDATED = formatLongDate(LEGAL_UPDATED.terms);
 
 function Summary({ children }: { children: React.ReactNode }) {
   return (

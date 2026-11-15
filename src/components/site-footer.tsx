@@ -30,7 +30,6 @@ export function SiteFooter() {
         <nav aria-label="Households" className="flex flex-col text-text-2 md:gap-2 [&>a]:py-2 md:[&>a]:py-0">
           <h2 className="text-base">Households</h2>
           <Link href="/#how-it-works">How it works</Link>
-          <Link href="/#prices">Prices</Link>
           <Link href="/pricing">How the fee works</Link>
           <Link href="/blog">Guides</Link>
           <Link href="/#areas">Areas we cover</Link>

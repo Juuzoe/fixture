@@ -6,10 +6,9 @@ import { requireAuth } from "@/server/auth/session";
 import { isDistrict } from "@/lib/postcode";
 import { isServiceId } from "@/lib/services";
 import { parseSlotsParam } from "@/lib/slots";
-import { emailEnded } from "@/features/introductions/emails";
-import { listForCleaner, setIntroductionStatus } from "@/features/introductions/queries";
-import { stopVisits } from "@/features/visits/engine";
-import { CleanerProfileSchema, DecisionSchema, documentsChanged } from "./schema";
+import { endArrangement } from "@/features/introductions/end";
+import { listForCleaner } from "@/features/introductions/queries";
+import { CleanerProfileSchema, DecisionSchema, documentsChanged, isCalendarDate } from "./schema";
 import { getCleanerProfile, isCleanerComplete, saveCleanerProfile, setCleanerAway, setCleanerPhoto, setCleanerStatus } from "./queries";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/photos";
 import { addDays, londonDate } from "@/lib/visits";
@@ -113,15 +112,12 @@ export async function decideCleaner(formData: FormData): Promise<void> {
     redirect(`/admin/pros/${cleanerId}?blocked=documents`);
   }
   setCleanerStatus(cleanerId, decision, reason);
-  // A rejected pro is no longer vetted by Fixture, so their regular arrangements end as if the admin ended each one:
-  // marked ended first, so no round plans or holds another visit, then the visits still to come are cancelled at no
-  // cost and both sides are emailed. A pause only takes a pro off the list, as the terms say; regulars carry on.
+  // A rejected pro is no longer vetted by Fixture, so their regular arrangements end as if the admin ended each one,
+  // at no cost to either side. A pause only takes a pro off the list, as the terms say; regulars carry on.
   let ended = 0;
   if (decision === "rejected") {
     for (const intro of listForCleaner(cleanerId).filter((i) => i.status === "accepted")) {
-      setIntroductionStatus(intro.id, "ended");
-      await stopVisits(intro.id, "fixture");
-      await emailEnded(intro, "fixture");
+      await endArrangement(intro, "fixture");
       ended++;
     }
   }
@@ -161,7 +157,7 @@ export async function takeBreak(_prev: SmallFormState, formData: FormData): Prom
   const user = await requireAuth("cleaner");
   const until = String(formData.get("away_until") ?? "");
   const today = londonDate(new Date());
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) return { error: "Pick the last day of your break." };
+  if (!isCalendarDate(until)) return { error: "Pick the last day of your break." };
   if (until < today) return { error: "That day has passed. Pick today or a day after it." };
   if (until > addDays(today, 90)) return { error: "Breaks go up to 90 days. For longer, email us and we pause your profile." };
   setCleanerAway(user.id, until);
