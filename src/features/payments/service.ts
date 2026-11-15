@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { env, isProduction } from "@/server/env";
 import { payments, paymentsDouble } from "@/server/payments";
+import { allow } from "@/server/rate-limit";
 import type { SessionUser } from "@/server/auth/session";
 import { retryForPro } from "@/features/visits/engine";
 import type { CardSummary } from "./gateway";
@@ -43,7 +44,7 @@ export function readCardForm(formData: FormData): CardFormInput {
  * With Stripe, the browser has confirmed the SetupIntent (and any 3D Secure step); the server reads it back and checks
  * it is this household's. With the double, the server plays the browser's part with the picked test card.
  */
-export async function saveCard(user: SessionUser, input: CardFormInput): Promise<{ ok: true; card: CardSummary } | { ok: false; message: string }> {
+export async function saveCard(user: SessionUser, input: CardFormInput): Promise<{ ok: true; card: CardSummary; isNew: boolean } | { ok: false; message: string }> {
   const customerId = await ensureCustomer(user);
   const double = await paymentsDouble();
   let setupIntentId = input.setupIntentId;
@@ -55,8 +56,16 @@ export async function saveCard(user: SessionUser, input: CardFormInput): Promise
   if (!setupIntentId) return { ok: false, message: "Enter your card details." };
   const result = await (await payments()).completeSetup(setupIntentId, customerId);
   if (!result.ok) return result;
-  saveHouseholdCard(user.id, result.card);
-  return result;
+  const { isNew } = saveHouseholdCard(user.id, result.card);
+  return { ...result, isNew };
+}
+
+/**
+ * Onboarding and dashboard links are a Stripe request each, on the platform's account, which the payment round also
+ * needs. One pro asking twenty times in an hour is already more than finishing onboarding takes.
+ */
+export function payoutsLinkAllowed(proId: string): boolean {
+  return allow("payouts-link", proId, 20, 60 * 60 * 1000);
 }
 
 /** The pro's Express account, made the first time they set up payouts. */

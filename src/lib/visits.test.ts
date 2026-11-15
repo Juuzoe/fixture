@@ -7,8 +7,10 @@ import {
   datesToPlan,
   firstVisitDate,
   holdIsDue,
+  holdMayBeTried,
   holdNeedsRenewing,
   isLateCancellation,
+  isSameCard,
   isTaken,
   londonDate,
   londonTime,
@@ -114,6 +116,31 @@ test("a declined card is tried again daily, a bank's confirm waits for the house
   assert.equal(shouldRetryHold("declined", tried, null, later(24)), true);
   assert.equal(shouldRetryHold("authentication", tried, null, later(72)), false);
   assert.equal(shouldRetryHold("authentication", tried, "2026-10-26T09:00:00.000Z", later(2)), true);
+});
+
+// From the security audit of 15 November 2026, run 3: saving the card already on the account, again and again, tried
+// every declined hold again on each save, outside the round's once-a-day pacing.
+test("a hold is tried outside the round only as the round would try it, and saving the same card again is no new card", () => {
+  const tried = "2026-10-26T08:00:00.000Z";
+  const later = (h: number) => new Date(new Date(tried).getTime() + h * HOUR);
+  const savedBefore = "2026-10-20T08:00:00.000Z";
+  // Never tried yet: any path may try it.
+  assert.equal(holdMayBeTried("scheduled", null, null, savedBefore, later(0)), true);
+  // Declined a minute ago on the card still saved: not again until a day has passed.
+  assert.equal(holdMayBeTried("unconfirmed", "declined", tried, savedBefore, later(0.02)), false);
+  assert.equal(holdMayBeTried("unconfirmed", "declined", tried, savedBefore, later(24)), true);
+  assert.equal(holdMayBeTried("unconfirmed", "authentication", tried, savedBefore, later(1)), false);
+  // A different card saved since: at once.
+  assert.equal(holdMayBeTried("unconfirmed", "declined", tried, "2026-10-26T08:05:00.000Z", later(0.1)), true);
+  // Nothing to pay with, or nobody to pay: checking again costs nothing.
+  assert.equal(holdMayBeTried("unconfirmed", "no_card", tried, null, later(0.01)), true);
+  assert.equal(holdMayBeTried("unconfirmed", "pro_payouts", tried, savedBefore, later(0.01)), true);
+
+  const visa = { brand: "visa", last4: "0341" };
+  assert.equal(isSameCard(null, visa), false);
+  assert.equal(isSameCard({ ...visa }, visa), true);
+  assert.equal(isSameCard({ brand: "visa", last4: "4242" }, visa), false);
+  assert.equal(isSameCard({ brand: "mastercard", last4: "0341" }, visa), false);
 });
 
 test("visit labels name the day and the window in London time", () => {

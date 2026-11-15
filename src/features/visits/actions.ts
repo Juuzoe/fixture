@@ -132,6 +132,9 @@ export async function clearNoShowAction(formData: FormData): Promise<void> {
 /** Stripe only: what the page needs to ask the household's bank to confirm a stopped hold. */
 export async function holdConfirmation(visitId: string): Promise<{ clientSecret: string; paymentMethodId: string } | { error: string }> {
   const user = await requireAuth("household");
+  // A Stripe request each time, on the platform's account: paced like every other change to a visit.
+  const limited = tooMany(user);
+  if (limited?.error) return { error: limited.error };
   const v = getVisit(visitId);
   if (!v || v.household_id !== user.id || !v.payment_intent_id) return { error: "That visit has no hold waiting for you." };
   const pm = getHouseholdBilling(user.id).paymentMethodId;
@@ -142,6 +145,8 @@ export async function holdConfirmation(visitId: string): Promise<{ clientSecret:
 /** After the household confirmed with their bank: read the hold back. With the double, this is the bank's confirm too. */
 export async function confirmHoldAction(_prev: VisitActionState, formData: FormData): Promise<VisitActionState> {
   const user = await requireAuth("household");
+  const limited = tooMany(user);
+  if (limited) return limited;
   const v = getVisit(String(formData.get("visitId") ?? ""));
   if (!v || v.household_id !== user.id || !v.payment_intent_id) return { error: "That visit has no hold waiting for you." };
   const double = await paymentsDouble();

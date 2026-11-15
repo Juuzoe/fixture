@@ -1,6 +1,7 @@
 import "server-only";
 import { one, run } from "@/server/db/connection";
 import { nowIso } from "@/lib/ids";
+import { isSameCard } from "@/lib/visits";
 import type { CardSummary, PayoutsStatus } from "./gateway";
 
 export type SavedCard = { brand: string; last4: string; savedAt: string };
@@ -28,15 +29,20 @@ export function setHouseholdCustomer(householdId: string, customerId: string): v
 }
 
 /** The card replaces any earlier one: every future hold uses it. */
-export function saveHouseholdCard(householdId: string, card: CardSummary): void {
+export function saveHouseholdCard(householdId: string, card: CardSummary): { isNew: boolean } {
+  const saved = getHouseholdBilling(householdId).card;
+  // The same card saved again keeps the moment it was first saved: that moment is what lets a declined hold be tried
+  // again at once (shouldRetryHold), and only a different card should.
+  const isNew = !isSameCard(saved, card);
   run(
     "UPDATE household_profiles SET card_payment_method_id = ?, card_brand = ?, card_last4 = ?, card_saved_at = ? WHERE user_id = ?",
     card.paymentMethodId,
     card.brand,
     card.last4,
-    nowIso(),
+    isNew || !saved ? nowIso() : saved.savedAt,
     householdId,
   );
+  return { isNew };
 }
 
 export function findHouseholdByCustomer(customerId: string): string | null {

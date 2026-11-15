@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CleanerProfileSchema, documentsChanged, isCalendarDate, type DocumentFacts } from "./schema.ts";
+import { CleanerProfileSchema, documentsChanged, isCalendarDate, offersFromForm, type DocumentFacts } from "./schema.ts";
 
 // From the security audit of 15 November 2026, run 2: an approved pro could clear or retype these and stay approved.
 
@@ -41,4 +41,49 @@ test("any change to either document's status or date counts as a change the admi
   assert.equal(documentsChanged(held, { ...held, insurance_expires_on: null }), true);
   assert.equal(documentsChanged(held, { ...held, dbs_issued_on: null }), true);
   assert.equal(documentsChanged({ ...held, dbs_issued_on: null }, { ...held, dbs_issued_on: null }), false);
+});
+
+// From the security audit of 15 November 2026, run 3: a pro could save one service thousands of times. Every copy was a
+// rate lookup on the save, and then another pro in the market's supply, the From prices and every /find search.
+
+test("the profile form takes each service once, however many copies of it the request carries", () => {
+  // Each get() scans every field for the first match, so one get() per copy was quadratic: 80,000 copies of one
+  // service kept the server's only thread busy for about 20 seconds.
+  let reads = 0;
+  class CountingForm extends FormData {
+    override get(name: string) {
+      reads++;
+      return super.get(name);
+    }
+  }
+  const form = new CountingForm();
+  form.append("rate_ironing", "1500");
+  for (let i = 0; i < 50_000; i++) form.append("services", i % 2 ? "ironing" : "cleaning");
+  form.append("services", "gas");
+  form.append("rate_cleaning", "1450");
+  const offers = offersFromForm(form);
+  assert.ok(reads <= 7, `one rate read per service at most, not per copy (read ${reads} times)`);
+  assert.deepEqual(offers, [
+    { id: "cleaning", rate_pence: "1450" },
+    { id: "ironing", rate_pence: "1500" },
+  ]);
+});
+
+test("a saved profile offers each service once, and no more than there are services", () => {
+  const base = {
+    headline: "Careful, thorough cleaner",
+    years_experience: "3",
+    home_district: "B15",
+    districts: ["B15"],
+    availability: [{ day: 2, window: "am" }],
+    dbs_status: "held",
+    insurance_status: "held",
+  };
+  const once = CleanerProfileSchema.safeParse({ ...base, services: [{ id: "cleaning", rate_pence: "1500" }, { id: "ironing", rate_pence: "1500" }] });
+  assert.equal(once.success, true);
+  const twice = CleanerProfileSchema.safeParse({ ...base, services: Array.from({ length: 50 }, () => ({ id: "cleaning", rate_pence: "1500" })) });
+  assert.equal(twice.success, false);
+  assert.equal(twice.error?.issues[0]?.path[0], "services");
+  const dup = CleanerProfileSchema.safeParse({ ...base, services: [{ id: "cleaning", rate_pence: "1500" }, { id: "cleaning", rate_pence: "1450" }] });
+  assert.equal(dup.success, false);
 });
