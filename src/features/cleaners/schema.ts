@@ -2,7 +2,7 @@ import { z } from "zod";
 // Relative, with extensions, so node:test can load this file (schema.test.ts).
 import { RATE_LIMITS, RATE_STEP_PENCE } from "../../lib/brand.ts";
 import { formatPence } from "../../lib/money.ts";
-import { isServiceId, serviceById, type ServiceId } from "../../lib/services.ts";
+import { isServiceId, serviceById, SERVICE_IDS, type ServiceId } from "../../lib/services.ts";
 import { SlotSchema } from "../../lib/slots.ts";
 import { isDistrict } from "../../lib/postcode.ts";
 
@@ -17,6 +17,16 @@ export const OfferSchema = z
       ctx.addIssue({ code: "custom", message: "Rates go up in 50p steps" });
     }
   });
+
+/**
+ * The services ticked on the profile form, each with its rate select (rate_<service>), read once per service. A request
+ * can repeat a field as often as its size allows; the form has one tile per service, so copies are dropped here, before
+ * any lookup, and the list can never grow past the seven services.
+ */
+export function offersFromForm(form: FormData): { id: ServiceId; rate_pence: string }[] {
+  const ids = new Set(form.getAll("services").map(String));
+  return SERVICE_IDS.filter((id) => ids.has(id)).map((id) => ({ id, rate_pence: String(form.get(`rate_${id}`) ?? "") }));
+}
 
 const DistrictCode = z.string().trim().toUpperCase().refine(isDistrict, "Districts look like B15 or WS9");
 
@@ -33,7 +43,11 @@ export const CleanerProfileSchema = z.object({
   headline: z.string().trim().min(10, "A line households will read first, 10 characters or more").max(80, "80 characters at most"),
   bio: z.string().trim().max(600, "600 characters at most").default(""),
   years_experience: z.coerce.number().int().min(0).max(40),
-  services: z.array(OfferSchema).min(1, "Tick at least one service you offer"),
+  services: z
+    .array(OfferSchema)
+    .min(1, "Tick at least one service you offer")
+    .max(SERVICE_IDS.length, "Each service once")
+    .refine((offers) => new Set(offers.map((o) => o.id)).size === offers.length, "Each service once"),
   home_district: z.string().trim().min(1, "Choose the district you live in").pipe(DistrictCode),
   districts: z.array(DistrictCode).min(1, "Tick at least one district").max(25, "25 districts at most"),
   availability: z.array(SlotSchema).min(1, "Tick at least one window you are free"),

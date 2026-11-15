@@ -156,6 +156,24 @@ export function shouldRetryHold(problem: HoldProblem | null, attemptedAt: string
   return problem === "declined" && now.getTime() - new Date(attemptedAt).getTime() >= DAY;
 }
 
+/**
+ * Whether a visit's hold may be tried now, whoever asks: the payment round, a household saving a card, a pro whose
+ * payouts were just switched on. A visit not yet tried may be; an unconfirmed one only as shouldRetryHold allows, so no
+ * path tries a declining card faster than the round would.
+ */
+export function holdMayBeTried(status: string, problem: HoldProblem | null, attemptedAt: string | null, cardSavedAt: string | null, now: Date): boolean {
+  return status !== "unconfirmed" || shouldRetryHold(problem, attemptedAt, cardSavedAt, now);
+}
+
+/**
+ * Whether a card being saved is the one already on the account: the same card form sent twice, or the same card set up
+ * again, which Stripe gives a new payment method id. It is not a new card, so it does not count as a reason to try a
+ * declined hold again at once (shouldRetryHold's cardSavedAt).
+ */
+export function isSameCard(saved: { brand: string; last4: string } | null, card: { brand: string; last4: string }): boolean {
+  return saved !== null && saved.brand === card.brand && saved.last4 === card.last4;
+}
+
 /** A visit is captured once its window has closed. */
 export function captureIsDue(endsAt: string, now: Date): boolean {
   return now.getTime() >= new Date(endsAt).getTime();

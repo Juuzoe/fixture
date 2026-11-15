@@ -4,11 +4,10 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/server/auth/session";
 import { isDistrict } from "@/lib/postcode";
-import { isServiceId } from "@/lib/services";
 import { parseSlotsParam } from "@/lib/slots";
 import { endArrangement } from "@/features/introductions/end";
 import { listForCleaner } from "@/features/introductions/queries";
-import { CleanerProfileSchema, DecisionSchema, documentsChanged, isCalendarDate } from "./schema";
+import { CleanerProfileSchema, DecisionSchema, documentsChanged, isCalendarDate, offersFromForm } from "./schema";
 import { getCleanerProfile, isCleanerComplete, saveCleanerProfile, setCleanerAway, setCleanerPhoto, setCleanerStatus } from "./queries";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/photos";
 import { addDays, londonDate } from "@/lib/visits";
@@ -58,9 +57,9 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
   if (raw.home_district === "OTHER") raw.home_district = other[0] ?? "";
   if (raw.home_district && !districts.includes(raw.home_district)) districts.unshift(raw.home_district);
   const availability = parseSlotsParam(formData.getAll("slots").map(String));
-  // Each ticked service carries its own rate select, named rate_<service>.
-  const offered = formData.getAll("services").map(String).filter(isServiceId);
-  const services = offered.map((id) => ({ id, rate_pence: String(formData.get(`rate_${id}`) ?? "") }));
+  // Each ticked service carries its own rate select, named rate_<service>: one each, however many copies were sent.
+  const services = offersFromForm(formData);
+  const offered = services.map((o) => o.id);
   // Everything ticked goes back on a failed save, so the tiles and the grid keep what was picked.
   const echo: Record<string, string> = {
     ...raw,

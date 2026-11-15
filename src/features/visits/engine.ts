@@ -9,6 +9,7 @@ import {
   cancellationCharge,
   datesToPlan,
   holdIsDue,
+  holdMayBeTried,
   holdNeedsRenewing,
   londonDate,
   moveAnswerBy,
@@ -142,6 +143,9 @@ async function holdLocked(visitId: string, now: Date): Promise<Visit | null> {
     const v = getVisit(visitId);
     if (!v || (v.status !== "scheduled" && v.status !== "unconfirmed") || !holdIsDue(v.starts_at, now)) return v;
     const billing = getHouseholdBilling(v.household_id);
+    // One pace for every caller, read under the lock: a card the bank declined is not tried again sooner than the round
+    // would try it, however often a household saves the same card or anything else asks.
+    if (!holdMayBeTried(v.status, v.problem, v.hold_attempted_at, billing.card?.savedAt ?? null, now)) return v;
     if (!billing.customerId || !billing.paymentMethodId) {
       markUnconfirmed(v.id, "no_card", "", null);
       return getVisit(v.id);
