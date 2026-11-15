@@ -30,3 +30,8 @@ test("Google vouches for the mailbox only at gmail.com or a Workspace domain", (
   assert.equal(parseGoogleClaims(token({ ...good, hd: "b.co" }), expect)?.ownsAddress, true);
   assert.equal(parseGoogleClaims(token(good), expect)?.ownsAddress, false);
 });
+
+test("a Workspace domain vouches only for addresses on that domain", () => {
+  assert.equal(parseGoogleClaims(token({ ...good, hd: "other.co" }), expect)?.ownsAddress, false);
+  assert.equal(parseGoogleClaims(token({ ...good, email: "a@B.co", hd: "B.CO" }), expect)?.ownsAddress, true);
+});

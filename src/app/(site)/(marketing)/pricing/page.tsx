@@ -4,15 +4,18 @@ import { ServiceIcon } from "@/components/service-icon";
 import { getFromPrices, getMarketSummary } from "@/features/cleaners/from-prices";
 import { BRAND } from "@/lib/brand";
 import { formatPence } from "@/lib/money";
+import { JsonLd } from "@/lib/json-ld";
 import { FEE_RULES, quoteFee, type FeeInput } from "@/lib/pricing";
+import { pageMeta } from "@/lib/seo";
 import { SERVICES } from "@/lib/services";
 import { frequencyChoice, frequencyLabel, hoursLabel, type Frequency } from "@/lib/slots";
+import { graph, offerCatalog, serviceOffers } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-  title: "How the fee is worked out",
-  description: `Every ${BRAND.name} price is the pro's own rate plus a fee from one public formula: the job, the pro and local demand, never who you are.`,
-  alternates: { canonical: "/pricing" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Prices and how the fee is worked out",
+  description: `What a cleaner, handyman or gardener costs on ${BRAND.name} today, and the public formula behind the fee: the job, the pro and local demand, never who you are.`,
+  path: "/pricing",
+});
 
 const times = (n: number) => `×${n.toFixed(2)}`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -38,15 +41,18 @@ function Rule({ n, title, children }: { n: number; title: string; children: Reac
 /** The fee formula, rendered from FEE_RULES so this page cannot drift from what the service charges. */
 export default async function PricingPage() {
   const [from, summary] = await Promise.all([getFromPrices(), getMarketSummary()]);
+  const offers = serviceOffers(from);
   const r = FEE_RULES;
   const freqs: Frequency[] = ["weekly", "fortnightly", "monthly", "once"];
 
   return (
     <main id="main" className="gutter mx-auto flex w-full max-w-4xl flex-col gap-12 py-16">
+      {/* The "Prices today" table below, for search engines: the same figures, and only for services someone can book. */}
+      {offers.length ? <JsonLd data={graph(offerCatalog(offers))} /> : null}
       <header className="flex flex-col gap-3">
         <h1 className="text-4xl">How the fee is worked out</h1>
         <p className="measure text-lg text-text-2">
-          Every price on {BRAND.name} is the pro’s own rate plus our fee. The fee comes from one formula, the same for everyone, and this page is that formula. It looks at the job, the pro and how busy the district is. It never looks at who you are.
+          Every price on {BRAND.name} is the pro’s own rate plus our fee. This is the formula for the fee, the same for everyone: it looks at the job, the pro and how busy the district is, never at who you are.
         </p>
       </header>
 
@@ -54,10 +60,10 @@ export default async function PricingPage() {
         <h2 className="text-2xl">The formula</h2>
         <ol>
           <Rule n={1} title={`Start at ${r.basePercent}% of the pro’s rate`}>
-            <p>Pros set their own hourly rate. The fee starts as a share of it, so a pro who charges more does not pay more: the household does, and sees it.</p>
+            <p>A pro who charges more does not pay more: the household does, and sees it.</p>
           </Rule>
           <Rule n={2} title="Adjust for how often">
-            <p>Regular work costs less to arrange per visit than a one-off, which needs a fresh match and more support.</p>
+            <p>Regular work costs less to arrange per visit than a one-off.</p>
             <ul className="flex flex-wrap gap-2">
               {freqs.map((f) => (
                 <li key={f} className="rounded-full bg-surface-3 px-3 py-1 text-xs tnum">
@@ -68,18 +74,17 @@ export default async function PricingPage() {
           </Rule>
           <Rule n={3} title="Adjust for long visits">
             <p>
-              Visits of {r.longVisit.fromHours} hours or more: <strong className="tnum">{times(r.longVisit.multiplier)}</strong>. The matching work is the same, spread over more hours.
+              Visits of {r.longVisit.fromHours} hours or more: <strong className="tnum">{times(r.longVisit.multiplier)}</strong>.
             </p>
           </Rule>
           <Rule n={4} title="Help new pros start">
             <p>
-              A pro with no regular households yet: <strong className="tnum">{times(r.newPro)}</strong>. Their first bookings cost households a little less, so good new pros get going faster.
+              A pro with no regular households yet: <strong className="tnum">{times(r.newPro)}</strong>, so good new pros get going faster.
             </p>
           </Rule>
           <Rule n={5} title="Adjust for local demand">
             <p>
-              For the service and the household’s district, we divide the requests in the last {r.marketWindowDays} days by the approved pros who cover it, adding one to each side so a district with no history reads as balanced. Plenty of pros lowers the fee to{" "}
-              <strong className="tnum">{times(r.market.min)}</strong>; pros fully booked raises it, never above <strong className="tnum">{times(r.market.max)}</strong>.
+              Requests for the service in the household’s district over the last {r.marketWindowDays} days, divided by the approved pros who cover it (plus one on each side, so a new district reads as balanced).
             </p>
             <table className="w-full max-w-md text-left text-xs tnum">
               <thead>
@@ -120,7 +125,7 @@ export default async function PricingPage() {
       <section className="flex flex-col gap-4 rounded bg-surface-2 p-6 md:p-8">
         <h2 className="text-2xl">What the formula never uses</h2>
         <p className="text-text-2">
-          Your name, address beyond its district, device, browser, past spending, how often you have looked, or anything else about you. Two households asking the same pro for the same job in the same district see the same fee. The price is locked when you ask, so it cannot change between asking and paying.
+          Your name, your address beyond its district, your device, past spending, or how often you have looked. Two households asking the same pro for the same job in the same district see the same fee, and the price is locked when you ask.
         </p>
       </section>
 
@@ -153,8 +158,8 @@ export default async function PricingPage() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-2xl">Right now</h2>
-        <p className="text-text-2">Updated every hour. “From” is the lowest all-in price someone could book today for a typical visit, with the cheapest rhythm the service allows.</p>
+        <h2 className="text-2xl">Prices today, by service</h2>
+        <p className="text-text-2">Updated every hour. “From” is the lowest all-in price bookable today for a typical visit.</p>
         <div className="overflow-x-auto rounded border border-border">
           <table className="w-full min-w-xl text-left tnum">
             <thead className="bg-surface-2 text-xs text-text-2">
@@ -183,7 +188,7 @@ export default async function PricingPage() {
           </table>
         </div>
         <p className="text-xs text-muted">
-          If we change the formula, this page changes first, with what changed and when. Questions about a price: <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>. <Link href="/terms">The terms</Link> say the same in legal words.
+          If we change the formula, this page changes first, saying what changed and when. Questions: <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>. <Link href="/terms">The terms</Link> say the same in legal words.
         </p>
       </section>
     </main>

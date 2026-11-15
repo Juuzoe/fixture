@@ -8,7 +8,7 @@ export default function ProLoading() {
       <div className="grid gap-10 lg:grid-cols-[1fr_24rem]">
         <div className="flex flex-col gap-8">
           <div className="flex items-start gap-4">
-            <Bone shape="circle" className="size-16 shrink-0" />
+            <Bone shape="circle" className="size-24 shrink-0" />
             <div className="flex flex-1 flex-col gap-2">
               <Bone className="h-9 w-48" />
               <Bone className="h-6 w-36" />

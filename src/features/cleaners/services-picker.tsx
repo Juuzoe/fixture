@@ -46,7 +46,7 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
               <span className="flex flex-col">
                 <span className="font-bold">{s.name}</span>
                 <span className="text-xs text-text-2">
-                  Most pros charge {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour; you set your own. {s.blurb}
+                  Most pros charge {formatPence(s.rate.min)} to {formatPence(s.rate.max)} an hour.
                 </span>
               </span>
             </label>
@@ -86,7 +86,7 @@ export function ServicesPicker({ offers, values, error }: { offers: ServiceOffer
         </p>
       ) : null}
       <p className="text-xs text-muted">
-        Fixture’s fee goes on top of your rate, worked out in public on the pricing page; it never comes out of what you charge. Your regulars stay yours: if a household leaves Fixture with you, nothing is owed.
+        Fixture’s fee goes on top of your rate, never out of it.
       </p>
     </fieldset>
   );

@@ -12,6 +12,15 @@ import { saveCleaner, type FormState } from "./actions";
 import { ServicesPicker } from "./services-picker";
 import type { CleanerProfile } from "./queries";
 
+/** The form's five parts, in order: the links above the form jump to each. */
+const PARTS = [
+  { id: "about", label: "About you" },
+  { id: "services", label: "Services and rates" },
+  { id: "where", label: "Where you work" },
+  { id: "when", label: "When you are free" },
+  { id: "documents", label: "Documents" },
+] as const;
+
 export function CleanerForm({ profile }: { profile: CleanerProfile }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveCleaner, {});
   useFocusFirstError(state.fieldErrors);
@@ -26,7 +35,16 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
     <form key={state.attempt ?? 0} action={action} className="flex max-w-3xl flex-col gap-10" noValidate>
       <p className="text-xs text-muted">Every field is needed unless it says optional.</p>
 
-      <section className="flex flex-col gap-6">
+      {/* Five parts on one long page: these jump to each. One Save at the foot still saves them all. */}
+      <nav aria-label="Parts of your profile" className="flex flex-wrap gap-2">
+        {PARTS.map((p) => (
+          <a key={p.id} href={`#${p.id}`} className="inline-flex min-h-11 items-center rounded-full bg-surface-3 px-4 text-xs font-bold text-text no-underline hover:bg-border hover:no-underline">
+            {p.label}
+          </a>
+        ))}
+      </nav>
+
+      <section id="about" className="flex flex-col gap-6">
         <h2 className="text-xl">About you</h2>
         <Field label="One line households read first" hint="What you are like to have in the house. 80 characters." error={state.fieldErrors?.headline}>
           {(a) => <Input {...a} name="headline" maxLength={80} defaultValue={v.headline ?? profile.headline} placeholder="Careful, on time, and I leave the place tidier than I found it." />}
@@ -39,15 +57,15 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
         </Field>
       </section>
 
-      <section className="flex flex-col gap-4">
+      <section id="services" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-xl">What you do and what you charge</h2>
-          <p className="measure text-text-2">Tick every service you offer and set a rate for each, inside its band. Households only see you for the services you tick.</p>
+          <p className="measure text-text-2">Tick every service you offer and set a rate for each.</p>
         </div>
         <ServicesPicker offers={profile.services} values={state.values} error={state.fieldErrors?.services} />
       </section>
 
-      <section className="flex flex-col gap-6">
+      <section id="where" className="flex flex-col gap-6">
         <h2 className="text-xl">Where you work</h2>
         <Field label="Your own district" hint="Where you live. Households there see you first." error={state.fieldErrors?.home_district}>
           {(a) => (
@@ -67,16 +85,16 @@ export function CleanerForm({ profile }: { profile: CleanerProfile }) {
         <DistrictPicker selected={districts} otherDefault={otherDefault} error={state.fieldErrors?.districts ?? state.fieldErrors?.districts_other} />
       </section>
 
-      <section className="flex flex-col gap-4">
+      <section id="when" className="flex flex-col gap-4">
         <h2 className="text-xl">When you are free</h2>
-        <SlotGrid selected={slots} legend="Windows you could take work in" hint="Tick what is genuinely free now. You can decline any request without penalty, but a clean grid saves everyone’s time." />
+        <SlotGrid selected={slots} legend="Windows you could take work in" hint="Tick only the windows you are free now." />
         {state.fieldErrors?.availability ? <p role="alert" className="text-xs font-bold text-danger">{state.fieldErrors.availability}</p> : null}
       </section>
 
-      <section className="flex flex-col gap-6">
+      <section id="documents" className="flex flex-col gap-6">
         <h2 className="text-xl">Documents</h2>
         <p className="measure text-text-2">
-          We look at the originals in person before approving you. A Basic DBS is £20 on gov.uk and comes in about two weeks. Public liability cover for a sole trader starts at about £6 a month.
+          We see the originals in person before approving you. A Basic DBS is £20 on gov.uk and takes about two weeks.
         </p>
         <div className="grid gap-6 sm:grid-cols-2">
           <fieldset className="flex flex-col gap-2">

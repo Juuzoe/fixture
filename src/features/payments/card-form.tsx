@@ -6,7 +6,7 @@ import { InlineError } from "@/components/feedback";
 import { saveCardOnAccount, type CardState } from "./actions";
 import { useCardField, type CardFormConfig } from "./card-field";
 
-/** Saves a card, or replaces the saved one, from Your home. Visits the old card could not hold are tried again. */
+/** Saves a card, or replaces the saved one, from Your details. Visits the old card could not hold are tried again. */
 export function CardForm({ config, replacing }: { config: CardFormConfig; replacing: boolean }) {
   const [state, action, pending] = useActionState<CardState, FormData>(saveCardOnAccount, {});
   const [cardError, setCardError] = useState<string | undefined>();

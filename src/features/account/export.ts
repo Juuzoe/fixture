@@ -15,6 +15,11 @@ export function exportAccount(userId: string): Row | null {
   const account = one<Row>("SELECT id, email, role, name, phone, created_at, updated_at, email_verified_at, heard_from, first_source FROM users WHERE id = ?", userId);
   if (!account) return null;
   const email = String(account.email);
+  // The outbox and the waitlist are kept by email address, not by account, and anyone can sign up with an address they
+  // do not own. So they are exported only once this account has confirmed it owns the address, and the outbox only
+  // from the day the account was made: earlier mail to that address (the support inbox's, or a deleted account's)
+  // belongs to whoever it was sent for.
+  const ownsAddress = Boolean(account.email_verified_at);
   const household = one<Row>(
     "SELECT postcode, district, address_line, bedrooms, bathrooms, hours, frequency, slots, notes, updated_at, card_brand, card_last4, card_saved_at FROM household_profiles WHERE user_id = ?",
     userId,
@@ -79,8 +84,11 @@ export function exportAccount(userId: string): Row | null {
     visit_moves: visitMoves,
     reviews_you_wrote: reviewsWritten,
     reviews_of_you: reviewsReceived,
-    emails_sent_to_you: all<Row>("SELECT kind, subject, status, created_at, sent_at FROM email_outbox WHERE to_email = ? ORDER BY created_at", email),
+    emails_sent_to_you: ownsAddress
+      ? all<Row>("SELECT kind, subject, status, created_at, sent_at FROM email_outbox WHERE to_email = ? AND created_at >= ? ORDER BY created_at", email, String(account.created_at))
+      : [],
     analytics_events: all<Row>("SELECT at, name, path, source, medium, campaign, device, district, service FROM events WHERE user_id = ? ORDER BY at", userId),
-    waitlist: all<Row>("SELECT postcode, district, created_at FROM waitlist WHERE email = ?", email),
+    waitlist: ownsAddress ? all<Row>("SELECT postcode, district, created_at FROM waitlist WHERE email = ?", email) : [],
+    ...(ownsAddress ? {} : { note: "Confirm your email address to include the emails we sent it and any waiting-list entry made with it." }),
   };
 }

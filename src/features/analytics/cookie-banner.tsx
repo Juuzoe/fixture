@@ -32,8 +32,9 @@ export function CookieBanner() {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="font-bold">Can we count your visit?</p>
           <p className="text-xs text-text-2">
-            Essential cookies keep you signed in. With your OK we also use analytics cookies to see which pages and searches people use, so we learn who Fixture is for and where to
-            grow. No ads, and nothing is sold. <Link href="/privacy#cookies">How we use them</Link>.
+            Essential cookies keep you signed in. With your OK we also use analytics cookies to see which pages and searches people use
+            {/* The reason is on the privacy page too; on a phone it cost the bar two more lines of the first screen. */}
+            <span className="max-md:hidden">, so we learn who Fixture is for and where to grow</span>. No ads, and nothing is sold. <Link href="/privacy#cookies">How we use them</Link>.
           </p>
           {choice !== "unset" ? <p className="text-xs text-muted">Your choice now: {choice === "yes" ? "analytics allowed" : "essential only"}.</p> : null}
         </div>

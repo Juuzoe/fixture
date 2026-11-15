@@ -101,6 +101,11 @@ export function getVisit(id: string): Visit | null {
   return one<Visit>(`${SELECT} WHERE v.id = ?`, id) ?? null;
 }
 
+/** Whether an arrangement already has a visit going ahead at this start, planned or a cover: one slot, one visit. */
+export function hasLiveVisitAt(introductionId: string, startsAt: string): boolean {
+  return Boolean(one(`SELECT 1 AS x FROM visits WHERE introduction_id = ? AND starts_at = ? AND status IN ${OPEN}`, introductionId, startsAt));
+}
+
 export function findVisitByIntent(paymentIntentId: string): Visit | null {
   return one<Visit>(`${SELECT} WHERE v.payment_intent_id = ?`, paymentIntentId) ?? null;
 }
@@ -151,7 +156,7 @@ export function listNeedingFixture(now: Date, limit = 20): Visit[] {
     `${SELECT} WHERE (v.no_show_reported_at IS NOT NULL AND v.no_show_resolved_at IS NULL)
        OR (v.starts_at > ? AND (
          (v.status = 'unconfirmed' AND v.starts_at <= ?)
-         OR (v.status = 'cancelled' AND v.cancelled_by = 'pro' AND v.no_show_reported_at IS NULL
+         OR (v.status = 'cancelled' AND v.cancelled_by = 'pro' AND v.no_show_reported_at IS NULL AND v.cover_for IS NULL AND i.status = 'accepted'
              AND NOT EXISTS (SELECT 1 FROM visits c WHERE c.cover_for = v.id AND (c.status != 'cancelled' OR (${COVER_CALLED_OFF}))))
        ))
      ORDER BY v.no_show_reported_at IS NULL, v.starts_at LIMIT ?`,

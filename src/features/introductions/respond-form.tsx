@@ -35,6 +35,8 @@ export function RespondForm({ id, householdName }: { id: string; householdName: 
       </form>
       <Dialog open={declining} onClose={() => setDeclining(false)} title={`Decline ${householdName}'s request?`}>
         <p className="text-text-2">{householdName} is told now, with your line if you wrote one, and can ask someone else. It cannot be undone: to work with them after all, they would have to ask you again.</p>
+        {/* Said here too: the form's own copy of it is behind this dialog. */}
+        {state.error ? <InlineError what={state.error} /> : null}
         <div className="flex flex-wrap gap-3">
           {/* Outside the form on the page, so it names it: the note typed there goes with the answer. */}
           <Button type="submit" form={formId} name="decision" value="decline" variant="danger" loading={pending}>

@@ -145,6 +145,7 @@ test("a move can be taken back, and one the pro does not answer in time lapses: 
   await household.getByRole("dialog").getByRole("button", { name: `Ask ${proFirst} to move it` }).click();
   await expect(household).toHaveURL(new RegExp(`moveAsked=${skipped}`));
   await line(household, skipped).getByRole("button", { name: "Take back the request" }).click();
+  await household.getByRole("dialog").getByRole("button", { name: "Take it back" }).click();
   await expect(household).toHaveURL(new RegExp(`moveWithdrawn=${skipped}`));
   const withdrawn = row<{ id: string; status: string }>("SELECT id, status FROM visit_moves WHERE visit_id = ? ORDER BY created_at DESC LIMIT 1", skipped);
   expect(withdrawn.status).toBe("withdrawn");
@@ -360,6 +361,7 @@ test("nobody came: the hold is released, never captured; the pro and the admin a
   await expect(admin.getByText("Waited until eleven.")).toBeVisible();
   await expect(admin.getByText("The hold was released. Nothing was charged.")).toBeVisible();
   await admin.getByRole("button", { name: "Mark as dealt with" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Take it off the board" }).click();
   await expect(admin).toHaveURL(/cleared=1/);
   expect(visit(held).no_show_resolved_at).toBeTruthy();
   await admin.goto("/admin/board");

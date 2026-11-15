@@ -1,10 +1,11 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/features/auth/schema";
 import { requireAuth } from "@/server/auth/session";
 import { allow, clientKey } from "@/server/rate-limit";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { isServiceId } from "@/lib/services";
 import { parseSlotsParam, slotKey } from "@/lib/slots";
 import { HouseholdProfileSchema, HouseholdSlotsSchema, WaitlistSchema } from "./schema";
@@ -15,7 +16,7 @@ export type FormState = {
   fieldErrors?: Partial<Record<string, string>>;
   values?: Record<string, string>;
   saved?: boolean;
-  /** New on every failed save of Your home; its form is keyed on it, so it is built again from what was submitted. */
+  /** New on every save of Your details, good or refused; its form is keyed on it, so it is built again from what was submitted. */
   attempt?: number;
 };
 
@@ -50,12 +51,15 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return failed(issuesToFields(parsed.error.issues));
   const postcode = normalisePostcode(parsed.data.postcode);
   const district = postcode ? districtOf(postcode) : null;
-  if (!postcode || !district) return failed({ postcode: "That does not look like a UK postcode. Try B15 2TT." });
+  if (!postcode || !district) return failed({ postcode: POSTCODE_INVALID });
   saveHouseholdProfile(user.id, { ...parsed.data, postcode, district });
   const next = formData.get("next");
   const back = typeof next === "string" ? safeNext(next, "") : "";
   if (back) redirect(back);
-  return { saved: true };
+  // React puts a form back to what it was drawn with once its action ends, and the page is not drawn again by itself.
+  // Without these, a good save showed the old values again, and a second Save wrote them back over the new ones.
+  refresh();
+  return { saved: true, values: { ...raw, postcode, slots: slots.map(slotKey).join(",") }, attempt: Date.now() };
 }
 
 /** The first step on Find a pro. The postcode comes from the profile unless the form asks for it (a Google sign-up has none). */
@@ -67,7 +71,7 @@ export async function saveSlots(_prev: FormState, formData: FormData): Promise<F
   if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw };
   const postcode = normalisePostcode(parsed.data.postcode);
   const district = postcode ? districtOf(postcode) : null;
-  if (!postcode || !district) return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: raw };
+  if (!postcode || !district) return { fieldErrors: { postcode: POSTCODE_INVALID }, values: raw };
   saveHouseholdSlots(user.id, { postcode, district, slots: parsed.data.slots });
   const service = formData.get("service");
   redirect(isServiceId(service) ? `/find?service=${service}` : "/find");

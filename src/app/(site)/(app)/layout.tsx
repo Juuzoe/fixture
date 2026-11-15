@@ -16,7 +16,7 @@ const NAV: Record<"household" | "cleaner" | "admin", NavItem[]> = {
     { href: "/home", label: "Home" },
     { href: "/find", label: "Find a pro" },
     { href: "/introductions", label: "Introductions" },
-    { href: "/account", label: "Your home" },
+    { href: "/account", label: "Your details" },
   ],
   cleaner: [
     { href: "/home", label: "Home" },

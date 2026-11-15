@@ -29,8 +29,10 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
   if (!c) notFound();
   const sp = await searchParams;
   const intros = listForCleaner(id);
+  const regulars = intros.filter((i) => i.status === "accepted").length;
   const reviews = listAllForCleaner(id);
   const score = summaryForCleaner(id);
+  const hiddenCount = reviews.filter((r) => r.hidden).length;
   const docsHeld = c.dbs_status === "held" && c.insurance_status === "held";
 
   return (
@@ -38,7 +40,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
       <article className="flex flex-col gap-8">
         <header className="flex items-start gap-4">
           <Avatar name={c.name} src={photoUrl(c.user_id, c.photo_version)} size="xl" />
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <p className="text-xs tracking-label text-text-2">
               <Link href="/admin/pros">Pros</Link>
             </p>
@@ -48,11 +50,24 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
               <Status kind={c.status === "pending" ? "vetting" : c.status} />
               {c.status_changed_at ? <span title={formatDateTime(c.status_changed_at)}>since {relativeTime(c.status_changed_at)}</span> : null}
               {c.status_reason ? <span>{c.status_reason}</span> : null}
+              {/* The reviews are at the foot of a long page: this is the way down to them. */}
+              <a href="#reviews" className="tnum">
+                {reviews.length ? `${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}${hiddenCount ? `, ${hiddenCount} hidden` : ""}` : "No reviews yet"}
+              </a>
             </div>
           </div>
         </header>
 
-        {sp.decided ? <Notice tone="ok" title={`Marked ${sp.decided}.`}>{sp.decided === "approved" ? "Households in their districts can see them now." : "Households cannot see them until this changes."}</Notice> : null}
+        {sp.decided ? (
+          <Notice tone="ok" title={`Marked ${sp.decided}.`}>
+            {sp.decided === "approved" ? "Households in their districts can see them now." : "Households cannot see them until this changes."}
+            {sp.decided === "rejected" && Number(sp.ended) > 0
+              ? ` Their ${Number(sp.ended) === 1 ? "regular arrangement has" : `${Number(sp.ended)} regular arrangements have`} ended: visits still to come are cancelled at no cost, and each household has been emailed.`
+              : sp.decided === "paused"
+                ? " Households they already visit carry on, as on a break."
+                : null}
+          </Notice>
+        ) : null}
         {sp.blocked ? <Notice tone="danger" title="Not approved: documents missing.">Approval needs both a Basic DBS and liability insurance marked as held, after you have seen the originals.</Notice> : null}
         {sp.review === "hidden" ? <Notice tone="ok" title="Review hidden.">It is off the profile and the tile, and out of the score. The household still sees it on their introduction, marked hidden.</Notice> : null}
         {sp.review === "shown" ? <Notice tone="ok" title="Review shown again.">It counts in the score again.</Notice> : null}
@@ -220,6 +235,11 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
             )}
           </div>
           {!docsHeld && c.status !== "approved" ? <p className="text-xs text-muted">Both documents must be marked as held before approval.</p> : null}
+          {c.status !== "rejected" && regulars > 0 ? (
+            <p className="text-xs text-muted">
+              Rejecting ends their {regulars === 1 ? "regular arrangement" : `${regulars} regular arrangements`} and emails the {regulars === 1 ? "household" : "households"}. Pausing does not.
+            </p>
+          ) : null}
         </form>
       </aside>
     </div>

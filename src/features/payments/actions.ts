@@ -18,7 +18,7 @@ export async function prepareCardSetup(): Promise<{ clientSecret: string } | { e
   return { clientSecret };
 }
 
-/** Saves or replaces the household's card from Your home, then tries any visit the old card could not hold. */
+/** Saves or replaces the household's card from Your details, then tries any visit the old card could not hold. */
 export async function saveCardOnAccount(_prev: CardState, formData: FormData): Promise<CardState> {
   const user = await requireAuth("household");
   const result = await saveCard(user, readCardForm(formData));

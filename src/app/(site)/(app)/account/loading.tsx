@@ -1,6 +1,6 @@
 import { Bone, SkeletonFrame } from "@/components/skeleton";
 
-/** Laid out as Your home and Your profile: the heading, then labelled fields in two columns from tablet width. */
+/** Laid out as Your details and Your profile: the heading, then labelled fields in two columns from tablet width. */
 export default function AccountLoading() {
   return (
     <SkeletonFrame className="flex flex-col gap-8">

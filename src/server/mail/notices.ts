@@ -4,15 +4,11 @@ import { BRAND } from "../../lib/brand.ts";
 import { formatPence } from "../../lib/money.ts";
 import { frequencyLabel, hoursLabel, slotLabel, type Day, type Frequency, type Window } from "../../lib/slots.ts";
 import type { Canceller, HoldProblem } from "../../lib/visits.ts";
-import type { Email } from "./templates.ts";
+import { compose, first, type Email } from "./templates.ts";
 
-/** A note someone typed, on one line: line breaks in it would let it read as a paragraph of the email itself. */
+/** A note someone typed, quoted tidily: runs of spaces and blank lines closed up. (compose() already keeps every line one line.) */
 function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
-}
-
-function first(name: string): string {
-  return name.split(" ")[0] || name;
 }
 
 function link(path: string): string {
@@ -20,8 +16,7 @@ function link(path: string): string {
 }
 
 function email(subject: string, lines: Array<string | null>): Email {
-  const body = [...lines, "", `${BRAND.name}, ${BRAND.url}`, `Questions: ${BRAND.supportEmail}`];
-  return { subject, text: body.filter((l) => l !== null).join("\n") };
+  return compose(subject, [...lines, "", `${BRAND.name}, ${BRAND.url}`, `Questions: ${BRAND.supportEmail}`]);
 }
 
 export type RequestFacts = {
@@ -252,7 +247,7 @@ export function holdProblemEmail(v: VisitFacts, problem: Extract<HoldProblem, "d
         ...hello,
         `Your card declined the ${price} hold for your visit with ${v.proName}, ${v.when}. ${notYet}`,
         "",
-        "Save another card on Your home, or Fixture tries this one again tomorrow:",
+        "Save another card on Your details, or Fixture tries this one again tomorrow:",
         link("/account#card"),
       ]);
     case "authentication":
@@ -268,7 +263,7 @@ export function holdProblemEmail(v: VisitFacts, problem: Extract<HoldProblem, "d
         ...hello,
         `There is no card on your account to hold ${price} for your visit with ${v.proName}, ${v.when}. ${notYet}`,
         "",
-        "Save one on Your home:",
+        "Save one on Your details:",
         link("/account#card"),
       ]);
   }
@@ -315,7 +310,7 @@ export function reviewAskEmail(r: { introductionId: string; householdName: strin
     r.shown
       ? `Your review shows on ${pro}'s profile with your first name and initial, whatever the score. You can change it at any time.`
       : `We read every review. They are not shown on profiles yet; when they are, yours shows on ${pro}'s profile with your first name and initial, whatever the score. You can change it at any time.`,
-    `Only a household with a paid visit can review ${pro}, which is why yours counts.`,
+    `Only a household with a paid visit can review ${pro}.`,
     "",
     `There is no reward for reviewing, and this is the only time we ask about ${pro}.`,
   ]);

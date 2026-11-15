@@ -39,11 +39,13 @@ The site is closed to search engines until you open it. One setting does it, rea
 ssh vps app-env fixture SEARCH_INDEXING=1
 ```
 
-Open, the home page, For pros, Pricing, the guides, the terms and the privacy notice can be indexed. Find a pro, profiles and every signed-in page stay out of search: each carries `noindex` in a header and on the page, and `robots.txt` asks crawlers not to fetch the signed-in areas.
+Open, the home page, For pros, Pricing, each service's page, the guides, the terms and the privacy notice can be indexed. Find a pro, profiles, the sign-in pages and every signed-in page stay out of search: each carries `noindex` in a header and on the page, and `robots.txt` asks crawlers not to fetch the signed-in areas.
 
 Without `RESEND_API_KEY` no email leaves the server: every email waits as a `pending` row in `email_outbox`, readable on /admin/emails, and the ones still worth sending go out within ten minutes of the key being set. `MAIL_FROM` must be on a domain verified in Resend: add the SPF and DKIM records it gives you to the domain's DNS, and a DMARC record (`v=DMARC1; p=none; rua=mailto:<you>`) so the big inboxes accept it. `NEXT_PUBLIC_APP_URL` is the address every link in an email points at.
 
-Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (`ssh vps app-env fixture GOOGLE_CLIENT_ID`, then the secret). In Google Cloud, create an OAuth client of type Web application, set up the consent screen (scopes `openid`, `email`, `profile`), and add `<NEXT_PUBLIC_APP_URL>/api/auth/google/callback` as an authorised redirect URI. While the consent screen is in Testing, only the test users you list can sign in. A Google address that matches an existing account signs into it and counts as confirmed; admins cannot use it.
+Google sign-in is off until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (`ssh vps app-env fixture GOOGLE_CLIENT_ID`, then the secret). In Google Cloud, create an OAuth client of type Web application, set up the consent screen (scopes `openid`, `email`, `profile`), and add `<NEXT_PUBLIC_APP_URL>/api/auth/google/callback` as an authorised redirect URI. While the consent screen is in Testing, only the test users you list can sign in. A Google sign-in joins an existing account only when Google runs the mailbox (gmail.com, or a Workspace domain matching the address); admins cannot use it.
+
+Two things on the server that the app cannot do for itself, from the security audit of 15 November 2026. Cap request bodies in Caddy, so nothing larger than an upload reaches the app: in `/etc/caddy/sites/fixture.caddy`, inside the site block, `request_body { max_size 30MB }`, then `systemctl reload caddy`. And keep Caddy's default of replacing a client's own `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`: the rate limits and the admin's origin check read them.
 
 Card payments run on Stripe, in test mode with test keys and for real with live keys. Without the three Stripe settings they run on the offline test double, which charges nothing; the card form says so.
 
@@ -93,6 +95,26 @@ Servers set up before this change may still have `ADMIN_EMAILS` in `/etc/fixture
 ```
 ssh vps app-release fixture
 ```
+
+## If the server cannot fetch from GitHub
+
+`app-release` starts with `git fetch origin` as `fixture`, using the read-only deploy key in `/srv/fixture/.ssh`. If GitHub refuses that key the release stops at "Fetching" and nothing on the server changes. It happened on 14 November 2026: GitHub had flagged the account, so the key still signed in (`ssh -T git@github.com` answered "Hi Juuzoe/fixture!") while every fetch answered "Repository not found". To see which it is:
+
+```
+ssh vps "sudo -u fixture git -C /srv/fixture/repo ls-remote origin main"
+```
+
+Until GitHub answers again, a release can go from any checkout that has the commit. A bundle is the branch and its history in one file, and git fetches from it as from a remote:
+
+```
+git bundle create fixture-main.bundle main
+scp fixture-main.bundle vps:/srv/fixture/main.bundle
+ssh vps "chown fixture:fixture /srv/fixture/main.bundle && sudo -u fixture git -C /srv/fixture/repo config remote.origin.url /srv/fixture/main.bundle"
+ssh vps app-release fixture
+ssh vps "sudo -u fixture git -C /srv/fixture/repo config remote.origin.url git@github.com:Juuzoe/fixture.git && rm /srv/fixture/main.bundle"
+```
+
+Run the last line whether or not the release went through: it points the clone back at GitHub. As of 14 November 2026 this has not been used on the server; fetching from a bundle was rehearsed on a copy of the repository only.
 
 ## Backups
 

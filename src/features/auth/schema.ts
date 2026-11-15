@@ -2,13 +2,13 @@ import { z } from "zod";
 
 export const SignInSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter the email you signed up with"),
-  password: z.string().min(1, "Enter your password"),
+  password: z.string().min(1, "Enter your password").max(256, "That password is too long"),
   next: z.string().optional(),
 });
 
 export const SignUpSchema = z
   .object({
-    role: z.enum(["household", "cleaner"], { message: "Choose whether you need a cleaner or you are one" }),
+    role: z.enum(["household", "cleaner"], { message: "Choose whether you need help at home or you are a pro" }),
     // Letters in any script, spaces, apostrophes, hyphens and dots: a name goes into emails to other people as written.
     name: z
       .string()
@@ -20,13 +20,13 @@ export const SignUpSchema = z
     phone: z
       .string()
       .trim()
-      .min(1, "Enter a phone number so your match can call you")
+      .min(1, "Enter a phone number, so your pro or household can ring you")
       .regex(/^(\+44\s?|0)\d[\d\s]{8,12}$/, "Enter a UK mobile or landline number"),
-    password: z.string().min(8, "8 characters minimum"),
+    password: z.string().min(8, "8 characters minimum").max(256, "256 characters at most"),
     postcode: z.string().trim().optional(),
   })
   .refine((v) => v.role !== "household" || (v.postcode && v.postcode.length >= 5), {
-    message: "Enter your postcode so we can check who covers your street",
+    message: "Enter your postcode so we can check who covers your district",
     path: ["postcode"],
   });
 
@@ -36,7 +36,7 @@ export const ForgotSchema = z.object({
 
 export const ResetSchema = z.object({
   token: z.string().min(10),
-  password: z.string().min(8, "8 characters minimum"),
+  password: z.string().min(8, "8 characters minimum").max(256, "256 characters at most"),
 });
 
 export type SignInInput = z.infer<typeof SignInSchema>;
@@ -46,7 +46,8 @@ export type SignUpInput = z.infer<typeof SignUpSchema>;
  * Only paths on this site. A browser drops tabs and newlines from a URL and reads a backslash as a slash, so a path
  * that starts with one slash can still leave the site: slash, tab, slash, host; or slash, backslash, host. The path is
  * refused if it holds a backslash or a control character, then resolved as a browser would and kept only if it is
- * still on this origin.
+ * still on this origin. Resolving can itself make a path that starts with two slashes ("/..//host" becomes "//host",
+ * which a browser reads as another site), so that result is refused too.
  */
 export function safeNext(next: string | undefined, fallback = "/home"): string {
   if (!next || !next.startsWith("/") || /[\\\u0000-\u001f\u007f]/.test(next)) return fallback;
@@ -57,7 +58,8 @@ export function safeNext(next: string | undefined, fallback = "/home"): string {
   } catch {
     return fallback;
   }
-  return url.origin === HERE ? `${url.pathname}${url.search}${url.hash}` : fallback;
+  if (url.origin !== HERE || url.pathname.startsWith("//")) return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /**

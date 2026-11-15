@@ -1,10 +1,30 @@
 // Pure text builders, no "server-only", so node:test can import them.
 import { BRAND, OPERATOR } from "../../lib/brand.ts";
 import { formatPence } from "../../lib/money.ts";
+import { firstName } from "../../lib/names.ts";
 import { frequencyLabel, hoursLabel, slotLabel, type Day, type Frequency, type Window } from "../../lib/slots.ts";
 import { VISIT_RULES } from "../../lib/visits.ts";
 
 export type Email = { subject: string; text: string };
+
+/** Line feed, vertical tab, form feed, carriage return, next line, line and paragraph separators. */
+const BREAKS = new Set([0x0a, 0x0b, 0x0c, 0x0d, 0x85, 0x2028, 0x2029]);
+
+/** One line of an email, however it was built: any line break inside it comes from something a person typed. */
+function flat(line: string): string {
+  return Array.from(line, (ch) => (BREAKS.has(ch.codePointAt(0) ?? 0) ? " " : ch)).join("");
+}
+
+/**
+ * An email's text from its lines. Each line stays one line: a name or an address someone typed with line breaks in it
+ * cannot add a paragraph that reads as Fixture's own. The subject is flattened the same way.
+ */
+export function compose(subject: string, lines: ReadonlyArray<string | null>): Email {
+  return { subject: flat(subject), text: lines.filter((l): l is string => l !== null).map(flat).join("\n") };
+}
+
+/** Emails greet by first name, as the notices do. */
+export const first = firstName;
 
 export type BookingFacts = {
   householdName: string;
@@ -26,7 +46,7 @@ export type BookingFacts = {
 export function bookingConfirmation(b: BookingFacts): Email {
   const regular = b.frequency !== "once";
   const lines: Array<string | null> = [
-    `Hello ${b.householdName},`,
+    `Hello ${first(b.householdName)},`,
     "",
     `${b.proName} has accepted your request. This email is your booking confirmation. Keep it.`,
     "",
@@ -67,74 +87,59 @@ export function bookingConfirmation(b: BookingFacts): Email {
     "Signature (only if sent on paper): ...",
     "Date: ...",
   ];
-  return {
-    subject: `Booking confirmed: ${b.serviceName} with ${b.proName}`,
-    text: lines.filter((l) => l !== null).join("\n"),
-  };
+  return compose(`Booking confirmed: ${b.serviceName} with ${b.proName}`, lines);
 }
 
 /** To the person running Fixture: an account has asked to be deleted, from Your data on its account page. */
 export function deletionRequestEmail(account: { id: string; name: string; email: string; role: string }): Email {
-  return {
-    subject: `Deletion request: ${account.name}`,
-    text: [
-      `${account.name} (${account.email}, ${account.role === "cleaner" ? "pro" : account.role}, account ${account.id}) has asked for their account to be deleted.`,
-      "",
-      "The privacy notice gives one month. Before deleting: end any open introduction, see that no visit is booked and no hold or payout is outstanding, then remove the account and tell them it is done. The record of visits already paid for stays for six years.",
-      "",
-      `${BRAND.name}, ${BRAND.url}`,
-    ].join("\n"),
-  };
+  return compose(`Deletion request: ${account.name}`, [
+    `${account.name} (${account.email}, ${account.role === "cleaner" ? "pro" : account.role}, account ${account.id}) has asked for their account to be deleted.`,
+    "",
+    "The privacy notice gives one month. Before deleting: end any open introduction, see that no visit is booked and no hold or payout is outstanding, then remove the account and tell them it is done. The record of visits already paid for stays for six years.",
+    "",
+    `${BRAND.name}, ${BRAND.url}`,
+  ]);
 }
 
 /** To the account, so it has the date it asked. */
 export function deletionAskedEmail(name: string): Email {
-  return {
-    subject: `We have your request to delete your ${BRAND.name} account`,
-    text: [
-      `Hello ${name},`,
-      "",
-      `You asked us to delete your ${BRAND.name} account. We do it within one month and email you when it is done.`,
-      "",
-      "Any visit still booked is cancelled or paid first. The record of visits already paid for is kept for six years, as tax law requires. Everything else goes.",
-      "",
-      `If you did not ask for this, reply to this email or write to ${BRAND.supportEmail} and we leave the account as it is.`,
-      "",
-      `${BRAND.name}, ${BRAND.url}`,
-    ].join("\n"),
-  };
+  return compose(`We have your request to delete your ${BRAND.name} account`, [
+    `Hello ${first(name)},`,
+    "",
+    `You asked us to delete your ${BRAND.name} account. We do it within one month and email you when it is done.`,
+    "",
+    "Any visit still booked is cancelled or paid first. The record of visits already paid for is kept for six years, as tax law requires. Everything else goes.",
+    "",
+    `If you did not ask for this, reply to this email or write to ${BRAND.supportEmail} and we leave the account as it is.`,
+    "",
+    `${BRAND.name}, ${BRAND.url}`,
+  ]);
 }
 
 export function passwordResetEmail(name: string, link: string, ttlMinutes: number): Email {
-  return {
-    subject: `Reset your ${BRAND.name} password`,
-    text: [
-      `Hello ${name},`,
-      "",
-      `Someone asked to reset the password for your ${BRAND.name} account. To choose a new one, open this link within ${ttlMinutes} minutes. It works once.`,
-      "",
-      link,
-      "",
-      "If that was not you, ignore this email: your password stays as it is.",
-      "",
-      `${BRAND.name}, ${BRAND.url}`,
-    ].join("\n"),
-  };
+  return compose(`Reset your ${BRAND.name} password`, [
+    `Hello ${first(name)},`,
+    "",
+    `Someone asked to reset the password for your ${BRAND.name} account. To choose a new one, open this link within ${ttlMinutes} minutes. It works once.`,
+    "",
+    link,
+    "",
+    "If that was not you, ignore this email: your password stays as it is.",
+    "",
+    `${BRAND.name}, ${BRAND.url}`,
+  ]);
 }
 
 export function confirmEmailEmail(name: string, link: string, ttlHours: number): Email {
-  return {
-    subject: `Confirm your email for ${BRAND.name}`,
-    text: [
-      `Hello ${name},`,
-      "",
-      `To confirm this is your email, open this link within ${ttlHours} hours. Booking confirmations and visit notices come here, so it matters that it is right.`,
-      "",
-      link,
-      "",
-      `If you did not make a ${BRAND.name} account, ignore this email.`,
-      "",
-      `${BRAND.name}, ${BRAND.url}`,
-    ].join("\n"),
-  };
+  return compose(`Confirm your email for ${BRAND.name}`, [
+    `Hello ${first(name)},`,
+    "",
+    `To confirm this is your email, open this link within ${ttlHours} hours. Booking confirmations and visit notices come here, so it matters that it is right.`,
+    "",
+    link,
+    "",
+    `If you did not make a ${BRAND.name} account, ignore this email.`,
+    "",
+    `${BRAND.name}, ${BRAND.url}`,
+  ]);
 }

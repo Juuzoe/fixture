@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Breadcrumbs, type Trail } from "@/components/breadcrumbs";
 import { LinkButton } from "@/components/button";
-import { IconChevronRight } from "@/components/icons";
 import { Markdown } from "@/features/blog/markdown";
 import { getPublishedPost, getPublishedPosts, readingMinutes } from "@/features/blog/queries";
 import { BRAND } from "@/lib/brand";
+import { formatLongDate } from "@/lib/dates";
+import { JsonLd } from "@/lib/json-ld";
+import { OG_IMAGE, snippet } from "@/lib/seo";
+import { breadcrumbs, graph, guide } from "@/lib/structured-data";
 import { serviceById } from "@/lib/services";
-
-const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
 
 /**
  * Every published post is prerendered. Cache Components needs at least one sample, so a fresh database with no
@@ -25,8 +27,9 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const post = await getPublishedPost(slug);
   if (!post) return { title: "Guide not found" };
   return {
-    title: post.title,
-    description: post.excerpt,
+    // A title that already names Fixture does not need the site's name after it as well.
+    title: post.title.includes(BRAND.name) ? { absolute: post.title } : post.title,
+    description: snippet(post.excerpt),
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
       type: "article",
@@ -37,8 +40,10 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
       locale: "en_GB",
       publishedTime: post.published_at ?? undefined,
       modifiedTime: post.updated_at,
-      images: post.cover ? [{ url: post.cover.url, width: post.cover.width, height: post.cover.height, alt: post.cover.alt }] : undefined,
+      // A guide with no picture of its own still shows one when its link is pasted: the site's.
+      images: [post.cover ? { url: post.cover.url, width: post.cover.width, height: post.cover.height, alt: post.cover.alt } : OG_IMAGE],
     },
+    twitter: { card: "summary_large_image", images: [post.cover?.url ?? OG_IMAGE.url] },
   };
 }
 
@@ -48,39 +53,29 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
   if (!post) notFound();
   const service = post.service ? serviceById(post.service) : null;
   const more = (await getPublishedPosts()).filter((p) => p.id !== post.id).slice(0, 3);
+  const trail: Trail = [["Home", "/"], ["Guides", "/blog"], [post.title, `/blog/${post.slug}`]];
 
   return (
     <main id="main" className="gutter mx-auto flex w-full max-w-3xl flex-col gap-10 py-12">
-      <nav aria-label="Breadcrumb" className="text-xs text-text-2">
-        <ol className="flex flex-wrap items-center gap-1">
-          <li>
-            <Link href="/">Home</Link>
-          </li>
-          <li aria-hidden>
-            <IconChevronRight size={14} />
-          </li>
-          <li>
-            <Link href="/blog">Guides</Link>
-          </li>
-        </ol>
-      </nav>
+      <JsonLd data={graph(guide(post, service?.name), breadcrumbs(trail))} />
+      <Breadcrumbs trail={trail} hideCurrent />
 
       <article className="flex flex-col gap-6">
         <header className="flex flex-col gap-3">
           <h1 className="text-4xl">{post.title}</h1>
           <p className="text-xl text-text-2">{post.excerpt}</p>
           <p className="text-xs text-muted">
-            {post.published_at ? <time dateTime={post.published_at}>{dateFmt.format(new Date(post.published_at))}</time> : null}
+            {post.published_at ? <time dateTime={post.published_at}>{formatLongDate(post.published_at)}</time> : null}
             {post.updated_at && post.published_at && post.updated_at.slice(0, 10) !== post.published_at.slice(0, 10) ? (
               <>
-                , updated <time dateTime={post.updated_at}>{dateFmt.format(new Date(post.updated_at))}</time>
+                , updated <time dateTime={post.updated_at}>{formatLongDate(post.updated_at)}</time>
               </>
             ) : null}{" "}
             · {readingMinutes(post.body)} min read
           </p>
         </header>
         {post.cover ? (
-          <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} unoptimized priority className="h-auto w-full rounded bg-surface-2" />
+          <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} unoptimized preload className="h-auto w-full rounded bg-surface-2" />
         ) : null}
         <div className="measure text-lg leading-body">
           <Markdown source={post.body} />

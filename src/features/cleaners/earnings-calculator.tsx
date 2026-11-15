@@ -69,10 +69,10 @@ export function EarningsCalculator() {
       <div className="rounded bg-accent-tint p-4 tnum" aria-live="polite">
         <p className="text-3xl font-bold leading-tight text-accent-ink">{formatPence(weekly)} a week</p>
         <p className="text-text-2">
-          About {formatPence(weekly * 48)} over 48 working weeks, before your own tax and costs. Households typically pay about {formatPence(quoteFee({ ratePence: rate, hours: service.hours.default, frequency: service.defaultFrequency, market: { demand: 0, supply: 0 }, proRegulars: 1 }).pricePerHourPence)} an hour: Fixture’s fee goes on top and never comes out of your rate.
+          About {formatPence(weekly * 48)} over 48 weeks, before tax. Households pay about {formatPence(quoteFee({ ratePence: rate, hours: service.hours.default, frequency: service.defaultFrequency, market: { demand: 0, supply: 0 }, proRegulars: 1 }).pricePerHourPence)} an hour, with our fee on top of your rate.
         </p>
       </div>
-      <p className="text-xs text-muted">Your rate, your hours. We cannot promise how much work comes in a given district; the calculator only does the arithmetic.</p>
+      <p className="text-xs text-muted">Arithmetic only: we cannot promise how much work comes in.</p>
     </div>
   );
 }

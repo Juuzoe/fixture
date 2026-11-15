@@ -4,15 +4,15 @@ import { IconInfoCircle } from "@/components/icons";
 import { ServiceIcon } from "@/components/service-icon";
 import { getPublishedPosts, readingMinutes } from "@/features/blog/queries";
 import { BRAND } from "@/lib/brand";
+import { formatLongDate } from "@/lib/dates";
+import { pageMeta } from "@/lib/seo";
 import { serviceById } from "@/lib/services";
 
-export const metadata: Metadata = {
-  title: "Guides",
+export const metadata: Metadata = pageMeta({
+  title: "Home cleaning and repair guides for Birmingham",
   description: `Straight answers about home cleaning, repairs and gardening in Birmingham, Sutton Coldfield and Solihull: prices, checks and what to expect, from ${BRAND.name}.`,
-  alternates: { canonical: "/blog" },
-};
-
-const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
+  path: "/blog",
+});
 
 export default async function BlogIndex() {
   const posts = await getPublishedPosts();
@@ -20,7 +20,7 @@ export default async function BlogIndex() {
     <main id="main" className="gutter mx-auto flex w-full max-w-4xl flex-col gap-10 py-16">
       <header className="flex flex-col gap-3">
         <h1 className="text-4xl">Guides</h1>
-        <p className="measure text-lg text-text-2">What things cost, what the checks mean and what to expect, for households and for the pros who work for them. Written by the people running {BRAND.name}.</p>
+        <p className="measure text-lg text-text-2">What things cost, what the checks mean and what to expect, for households and for the pros who work for them. Written by the person running {BRAND.name}.</p>
       </header>
       {posts.length ? (
         <ul className="flex flex-col divide-y divide-border border-y border-border">
@@ -34,7 +34,7 @@ export default async function BlogIndex() {
                   <span className="text-xl font-bold leading-tight hover:underline">{p.title}</span>
                   <span className="text-text-2">{p.excerpt}</span>
                   <span className="text-xs text-muted">
-                    {p.published_at ? dateFmt.format(new Date(p.published_at)) : ""} · {readingMinutes(p.body)} min read{p.service ? ` · ${serviceById(p.service).name}` : ""}
+                    {p.published_at ? formatLongDate(p.published_at) : ""} · {readingMinutes(p.body)} min read{p.service ? ` · ${serviceById(p.service).name}` : ""}
                   </span>
                 </span>
               </Link>

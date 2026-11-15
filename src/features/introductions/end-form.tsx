@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/button";
+import { Button, SubmitButton } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { endIntroduction } from "./actions";
 
@@ -18,9 +18,7 @@ export function EndForm({ id, otherName, slot, warning }: { id: string; otherNam
         {warning ? <p className="font-bold">{warning}</p> : null}
         <form action={endIntroduction} className="flex gap-3">
           <input type="hidden" name="id" value={id} />
-          <Button type="submit" variant="danger">
-            End introduction
-          </Button>
+          <SubmitButton variant="danger">End introduction</SubmitButton>
           <Button variant="secondary" onClick={() => setOpen(false)} autoFocus>
             Keep it
           </Button>

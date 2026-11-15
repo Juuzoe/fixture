@@ -5,10 +5,10 @@ import { parseHeardFrom } from "@/lib/heard-from";
 import { redirect } from "next/navigation";
 import { isServiceId } from "@/lib/services";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, destroySession, getSession, requireAuth } from "@/server/auth/session";
+import { createSession, destroySession, getSession, replaceSession, requireAuth } from "@/server/auth/session";
 import { createUser, findUserByEmail } from "@/server/auth/users";
 import { allow, clientKey } from "@/server/rate-limit";
-import { districtOf, normalisePostcode } from "@/lib/postcode";
+import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { parseSlotsParam, type Slot } from "@/lib/slots";
 import { randomBytes } from "node:crypto";
 import { isResetTokenValid, issueResetToken, redeemResetToken, RESET_TTL_MINUTES } from "@/server/auth/reset";
@@ -16,6 +16,7 @@ import { sendEmail } from "@/server/mail/send";
 import { confirmEmailEmail, passwordResetEmail } from "@/server/mail/templates";
 import { issueVerifyToken, redeemVerifyToken, VERIFY_TTL_MINUTES } from "@/server/auth/verify";
 import { BRAND } from "@/lib/brand";
+import { inboxKey } from "@/lib/inbox";
 import { ForgotSchema, ResetSchema, safeNext, SignInSchema, SignUpSchema, welcomePath } from "./schema";
 
 export type AuthState = {
@@ -44,6 +45,7 @@ function fieldErrors(issues: Array<{ path: PropertyKey[]; message: string }>): P
 
 const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
 const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 
 /** A real scrypt hash of a password nobody has, made once: what a sign-in for an unknown address is checked against. */
 let decoy: Promise<string> | undefined;
@@ -70,10 +72,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (!user || !matches || stored !== user.password_hash) {
     return { error: "That email and password do not match.", why: "Check both and try again. Passwords are case-sensitive.", values: { email: raw.email, next: raw.next } };
   }
-  // Whatever session this browser carried is ended, not kept: if someone else planted it, signing in here must
-  // leave the person in their own account.
-  if (await getSession()) await destroySession();
-  await createSession(user.id);
+  await replaceSession(user.id);
   redirect(safeNext(parsed.data.next, user.role === "admin" ? "/admin" : "/home"));
 }
 
@@ -85,10 +84,18 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const parsed = SignUpSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: echo };
 
-  if (!allow("signup-ip", await clientKey(), 5, 60 * MINUTE)) return { error: TOO_MANY, values: echo };
+  // Per address, and per inbox: plus-tags and Gmail's dots make many addresses out of one inbox, and every new account
+  // sends that inbox an email.
+  if (!allow("signup-ip", await clientKey(), 5, 60 * MINUTE) || !allow("signup-inbox", inboxKey(parsed.data.email), 3, DAY)) {
+    return { error: TOO_MANY, values: echo };
+  }
 
   if (findUserByEmail(parsed.data.email)) {
     return { fieldErrors: { email: "There is already an account with this email. Sign in instead." }, values: echo };
+  }
+  // Fixture's own inbox receives other people's deletion requests and no-show reports; nobody signs up as it, plus-tag or not.
+  if (inboxKey(parsed.data.email) === inboxKey(BRAND.supportEmail)) {
+    return { fieldErrors: { email: "This address cannot be used for an account." }, values: echo };
   }
 
   let household: { postcode: string; district: string; slots: Slot[] } | undefined;
@@ -96,10 +103,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     const postcode = normalisePostcode(parsed.data.postcode ?? "");
     const district = postcode ? districtOf(postcode) : null;
     if (!postcode || !district) {
-      return { fieldErrors: { postcode: "That does not look like a UK postcode. Try B15 2TT." }, values: echo };
+      return { fieldErrors: { postcode: POSTCODE_INVALID }, values: echo };
     }
     // The windows searched before signing up become the household's, so the booking it came for can go ahead.
-    // Six at most, as Your home allows.
+    // Six at most, as Your details allows.
     household = { postcode, district, slots: parseSlotsParam(String(formData.get("slots") ?? "")).slice(0, 6) };
   }
 
@@ -125,13 +132,17 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   redirect(welcomePath(role, role === "household" ? back : undefined));
 }
 
-/** Sends a link that confirms the address. False when one went out in the last minute. */
-async function sendConfirmLink(user: { id: string; email: string; name: string }): Promise<boolean> {
+/**
+ * Sends a link that confirms the address: "recent" when one went out in the last minute, "limit" when that inbox has
+ * had its share today. The share is per inbox, not per account, so making more accounts on one inbox sends no more.
+ */
+async function sendConfirmLink(user: { id: string; email: string; name: string }): Promise<"sent" | "recent" | "limit"> {
+  if (!allow("confirm-inbox", inboxKey(user.email), 6, DAY)) return "limit";
   const token = issueVerifyToken(user.id);
-  if (!token) return false;
+  if (!token) return "recent";
   const link = `${BRAND.url}/verify-email?token=${encodeURIComponent(token)}`;
   await sendEmail(user.email, confirmEmailEmail(user.name, link, VERIFY_TTL_MINUTES / 60), "email-verify");
-  return true;
+  return "sent";
 }
 
 export type ConfirmLinkState = { error?: string; sent?: boolean };
@@ -140,7 +151,9 @@ export async function resendConfirmLink(): Promise<ConfirmLinkState> {
   const user = await requireAuth("household", "cleaner");
   if (user.emailVerified) return { sent: true };
   if (!allow("verify-resend", user.id, 3, 60 * MINUTE)) return { error: TOO_MANY };
-  if (!(await sendConfirmLink(user))) return { error: "A link went out less than a minute ago. Check your inbox, and the spam folder." };
+  const sent = await sendConfirmLink(user);
+  if (sent === "recent") return { error: "A link went out less than a minute ago. Check your inbox, and the spam folder." };
+  if (sent === "limit") return { error: "We have sent this address enough links for today. Try again tomorrow, or check the spam folder." };
   return { sent: true };
 }
 
@@ -164,7 +177,7 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   const parsed = ForgotSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: raw };
   // Each request can send an email, so it is limited like sign-in: per address, and per inbox it would land in.
-  if (!allow("reset-ip", await clientKey(), 10, 60 * MINUTE) || !allow("reset-email", parsed.data.email.toLowerCase(), 3, 60 * MINUTE)) {
+  if (!allow("reset-ip", await clientKey(), 10, 60 * MINUTE) || !allow("reset-email", inboxKey(parsed.data.email), 3, 60 * MINUTE)) {
     return { error: TOO_MANY, values: raw };
   }
   const user = findUserByEmail(parsed.data.email);

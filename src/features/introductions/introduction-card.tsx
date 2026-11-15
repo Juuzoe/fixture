@@ -15,7 +15,7 @@ export function IntroductionCard({ intro, who }: { intro: Introduction; who: str
     <Link href={`/introductions/${intro.id}`} className="flex flex-col gap-3 rounded border border-border bg-surface p-4 text-text no-underline hover:border-border-strong hover:no-underline sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-3">
         <Avatar name={who} />
-        <div className="flex flex-col">
+        <div className="flex min-w-0 flex-col">
           <span className="font-bold">{who}</span>
           <span className="text-text-2">
             {serviceById(intro.service).name}, {slotLabel({ day: intro.day, window: intro.window })}. {hoursLabel(intro.hours)}, {frequencyLabel(intro.frequency)}, <span className="tnum">{formatPence(lockedQuote(intro.rate_pence, intro.fee_pence, intro.fee_visit_pence, intro.hours).totalPence)}</span> a visit.

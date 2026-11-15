@@ -127,7 +127,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
         <article className="flex flex-col gap-8">
           <header className="flex items-start gap-4">
             <Avatar name={cleaner.name} src={photoUrl(cleaner.user_id, cleaner.photo_version)} size="xl" />
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-3xl">{name}</h1>
                 <Stamp>Vetted in person</Stamp>
@@ -289,7 +289,7 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
             </Notice>
           ) : !isHouseholdReady(profile) ? (
             <Notice tone="warn" title={needsPostcode ? "Tell us your postcode first." : "Set your slots first."}>
-              <Link href={`/account?next=${encodeURIComponent(`/pros/${cleaner.user_id}?service=${service.id}`)}`}>Two minutes on Your home</Link>, then you can ask {first}.
+              <Link href={`/account?next=${encodeURIComponent(`/pros/${cleaner.user_id}?service=${service.id}`)}`}>Two minutes on Your details</Link>, then you can ask {first}.
             </Notice>
           ) : !coversYou ? (
             <Notice tone="warn" title={`${first} does not cover ${profile.district}.`}>

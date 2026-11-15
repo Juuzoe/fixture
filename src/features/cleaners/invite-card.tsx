@@ -21,7 +21,7 @@ export function InviteCard({ link }: { link: string }) {
         <h2 id="invite-heading" className="text-xl">
           Invite a pro you trust
         </h2>
-        <p className="measure text-text-2">Know someone careful and reliable? Send them your link. We vet them in person like we vetted you, and more pros near you means cover when you are away.</p>
+        <p className="measure text-text-2">Know someone careful and reliable? Send them your link. More pros near you means cover when you are away.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <code className="max-w-full truncate rounded border border-border bg-surface-2 px-3 py-2 text-xs">{link}</code>

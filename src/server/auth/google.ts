@@ -4,8 +4,15 @@ import { env } from "../env";
 import { BRAND } from "../../lib/brand";
 import { parseGoogleClaims, type GoogleProfile } from "./google-claims";
 import type { ProviderAttempt } from "./provider-sign-in";
+import { hostCookie } from "./session-cookie";
 
-export const GOOGLE_COOKIE = "fixture_google";
+/**
+ * The sign-in attempt (state, PKCE verifier, nonce) between the start route and the callback. On the live site the
+ * name carries the __Host- prefix, as the session cookie does: a browser then refuses one set by any other host, a
+ * sibling subdomain or a plain-http answer included, so nobody can plant their own attempt and sign a visitor into
+ * their account. The prefix needs Path=/, so the cookie is no longer scoped to the callback there.
+ */
+export const { name: GOOGLE_COOKIE, path: GOOGLE_COOKIE_PATH } = hostCookie("fixture_google", "/api/auth/google");
 export const GOOGLE_STATE_TTL_SECONDS = 600;
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";

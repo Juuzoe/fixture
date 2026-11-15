@@ -61,7 +61,7 @@ test("a new pro's profile keeps every tick through a failed save, then goes on t
   await expect(page.getByRole("link", { name: "Your week" })).toBeVisible();
 });
 
-test("Your home keeps its windows through a failed save, as the pro profile does", async ({ page }) => {
+test("Your details keeps its windows through a failed save, as the pro profile does", async ({ page }) => {
   await page.goto("/sign-up?role=household");
   await page.getByLabel("Your name").fill("Rue Testwood");
   await page.getByLabel("Email").fill(`e2e.home.${Date.now()}@fixture.local`);

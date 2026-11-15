@@ -2,7 +2,7 @@ import "server-only";
 import { all, one, run } from "../db/connection";
 import { newId, nowIso } from "../../lib/ids";
 import { env, isProduction } from "../env";
-import { isRetryable, MAX_ATTEMPTS, OLDEST_RETRY_MINUTES, SECRET_KINDS, type MailKind } from "./policy";
+import { retryableWhere, SECRET_KINDS, type MailKind } from "./policy";
 import type { Email } from "./templates";
 
 type Outgoing = { id: string; to_email: string; subject: string; body: string };
@@ -73,17 +73,12 @@ async function deliver(row: Outgoing): Promise<boolean> {
  */
 export async function flushOutbox(now: Date = new Date()): Promise<{ sent: number; failed: number }> {
   if (!env.RESEND_API_KEY) return { sent: 0, failed: 0 };
-  const since = new Date(now.getTime() - OLDEST_RETRY_MINUTES * 60_000).toISOString();
-  const rows = all<Outgoing & { status: string; attempts: number; kind: string; created_at: string }>(
-    `SELECT id, to_email, subject, body, status, attempts, kind, created_at FROM email_outbox
-      WHERE status IN ('pending', 'failed') AND attempts < ? AND created_at > ? ORDER BY created_at LIMIT 50`,
-    MAX_ATTEMPTS,
-    since,
-  );
+  // Each kind's own age is part of the WHERE, so the oldest fifty are all still worth sending (policy.ts).
+  const worth = retryableWhere(now);
+  const rows = all<Outgoing>(`SELECT id, to_email, subject, body FROM email_outbox WHERE ${worth.sql} ORDER BY created_at LIMIT 50`, ...worth.params);
   let sent = 0;
   let failed = 0;
   for (const r of rows) {
-    if (!isRetryable(r, now)) continue;
     if (await deliver(r)) sent++;
     else failed++;
   }

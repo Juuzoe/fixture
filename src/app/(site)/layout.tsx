@@ -6,6 +6,7 @@ import { CookieBanner } from "@/features/analytics/cookie-banner";
 import { Tracker } from "@/features/analytics/tracker";
 import { TestNotice } from "@/components/test-notice";
 import { BRAND } from "@/lib/brand";
+import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE } from "@/lib/seo";
 import { env, searchIndexingOn } from "@/server/env";
 import { THEME_COLOR } from "@/styles/theme";
 
@@ -16,9 +17,8 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
-  title: { default: `${BRAND.name}: cleaners and handymen, checked in person, in Birmingham`, template: `%s · ${BRAND.name}` },
-  description:
-    "Regular cleaning, deep cleans, ironing, handyman jobs, flat-pack, gardening and windows in south-west Birmingham, Sutton Coldfield and Solihull. Every pro met in person. The price and their share shown up front.",
+  title: { default: HOME_TITLE, template: `%s · ${BRAND.name}` },
+  description: HOME_DESCRIPTION,
   metadataBase: new URL(BRAND.url),
   // What a link to the site looks like when it is pasted into WhatsApp, a Facebook group or a text: the channels the
   // pilot is spread through. The picture is src/app/opengraph-image.png (scripts/brand/build_og.mjs).
@@ -28,14 +28,15 @@ export const metadata: Metadata = {
     type: "website",
     siteName: BRAND.name,
     locale: "en_GB",
-    title: `${BRAND.name}: cleaners and handymen, checked in person, in Birmingham`,
+    title: HOME_TITLE,
     description: BRAND.tagline,
-    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: `${BRAND.name}. ${BRAND.tagline}` }],
+    images: [OG_IMAGE],
   },
-  twitter: { card: "summary_large_image", images: ["/opengraph-image.png"] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
   // Closed to search engines until SEARCH_INDEXING=1. Open, the signed-in area's layout and the pages that list named
   // people still say no for themselves.
-  robots: searchIndexingOn ? { index: true, follow: true } : { index: false, follow: false },
+  // Open, Google may also show a large picture and a snippet of any length: its defaults are a thumbnail and a short one.
+  robots: searchIndexingOn ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } } : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
