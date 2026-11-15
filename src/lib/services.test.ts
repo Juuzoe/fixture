@@ -31,3 +31,12 @@ test("stored offers drop anything that is not a known service with a whole-pence
   assert.deepEqual(offers, [{ id: "cleaning", rate_pence: 1450 }]);
   assert.deepEqual(parseOffersJson("not json"), []);
 });
+
+// From the security audit of 15 November 2026, run 3: a stored list padded with copies counted each copy as another pro.
+test("a stored list of offers keeps one per service, the first, however many copies it holds", () => {
+  const copies = Array.from({ length: 5000 }, (_, i) => ({ id: i % 2 ? "ironing" : "cleaning", rate_pence: 1400 + (i % 3) * 50 }));
+  assert.deepEqual(parseOffersJson(JSON.stringify(copies)), [
+    { id: "cleaning", rate_pence: 1400 },
+    { id: "ironing", rate_pence: 1450 },
+  ]);
+});

@@ -145,6 +145,10 @@ export function parseServiceParam(v: unknown): Service {
 /** What a pro offers: which services, at what rate each. */
 export type ServiceOffer = { id: ServiceId; rate_pence: number };
 
+/**
+ * One offer per service, the first as rateFor reads it. A row saved before services were capped may hold copies, and
+ * every page that counts pros (the market supply, the From prices, "also does") would count each copy as another pro.
+ */
 export function parseOffersJson(json: string): ServiceOffer[] {
   try {
     const raw: unknown = JSON.parse(json);
@@ -152,7 +156,9 @@ export function parseOffersJson(json: string): ServiceOffer[] {
     const out: ServiceOffer[] = [];
     for (const r of raw) {
       if (r && typeof r === "object" && isServiceId((r as ServiceOffer).id) && Number.isInteger((r as ServiceOffer).rate_pence)) {
+        if (out.some((o) => o.id === (r as ServiceOffer).id)) continue;
         out.push({ id: (r as ServiceOffer).id, rate_pence: (r as ServiceOffer).rate_pence });
+        if (out.length === SERVICE_IDS.length) break;
       }
     }
     return out;

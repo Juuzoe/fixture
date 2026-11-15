@@ -59,7 +59,9 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             Fill this in once. We vet it in person, then households in your districts can ask you for a regular slot. You set your rate; Fixture adds its fee on top and never takes from your side.
           </Notice>
         ) : null}
-        {sp.payouts ? (
+        {sp.payouts === "wait" ? (
+          <Notice tone="warn" title="Try again in an hour.">The link to Stripe was asked for many times in the last hour, so it is paused for now.</Notice>
+        ) : sp.payouts ? (
           payouts.status === "enabled" ? (
             <Notice tone="ok" title="Payouts are on.">Your waiting visits can now be confirmed. Stripe pays your share after each one.</Notice>
           ) : (
@@ -89,7 +91,13 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           Tick the windows the work could happen in and save. Then Find a pro shows only people who cover {profile?.district || "your district"} and are free then.
         </Notice>
       ) : null}
-      {sp.card ? <Notice tone="ok" title="Card saved.">Every visit from now is held on it. Any visit your old card could not hold has been tried again.</Notice> : null}
+      {sp.card === "same" ? (
+        <Notice tone="ok" title="Card saved.">
+          That is the card you already had. A visit it could not hold is tried again once a day; to try one now, save a different card.
+        </Notice>
+      ) : sp.card ? (
+        <Notice tone="ok" title="Card saved.">Every visit from now is held on it. Any visit your old card could not hold has been tried again.</Notice>
+      ) : null}
       <HouseholdForm profile={profile} next={next ?? (welcome ? "/find" : undefined)} />
       {welcome ? null : <CardPanel card={getHouseholdBilling(user.id).card} config={cardFormConfig()} />}
       {welcome ? null : <DataPanel />}
