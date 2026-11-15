@@ -113,3 +113,35 @@ Unauthenticated route handlers call req.text()/json()/formData() on an uncapped 
 
 Fixed in: src/server/body.ts: readTextCapped and refuseLargeBody, used by the events, Stripe webhook and Apple callback routes and by the Payload API route. Tests in body.test.ts and tests/e2e/security.spec.ts.
 
+## Run 2: the six deferred units (15 November 2026)
+
+Commit d60358f, quick profile, scoped to the six units above that run 1 deferred; the full run is at ~/security-audit-skill/fixture/run-2. Six hunters, one final critic and four verifiers (11 agents), source only, run incomplete for the same reason as run 1 (the validators refuse to run here; findings.json and the ledger were checked by hand). No reconnaissance agent ran: run 1's map was refreshed against the diff.
+
+Covered with nothing found: CSRF on the site's own actions and GET handlers (Next 16.4.1 refuses a cross-site action on Origin, the session cookie is `__Host-` and explicitly SameSite=Lax, and no page changes state on load); the admin pages (each calls requireAdmin first, sort and dir are allowlisted, everything else is bound); the secondary actions (reviews, waiting list, photo removal, breaks and household saves bind to the signed-in user). Four leads, all needs_validation, no severity:
+
+### An approved pro can change or clear the documents they were vetted on and stay approved, listed and bookable
+
+saveCleaner wrote the DBS and insurance status and dates for a pro in any status and sent only a rejected pro back to the queue; the dates took any text and were the only input to the admin's "Documents to renew".
+
+Fixed in: src/features/cleaners/actions.ts (any change to either document after a decision sends the pro back to pending, off the list; regulars carry on), schema.ts (real dates only; documentsChanged), home page notice. Tests in src/features/cleaners/schema.test.ts and tests/e2e/security.spec.ts.
+
+### Rejecting an approved pro leaves their accepted arrangements running
+
+decideCleaner changed only the profile row; the payment round kept planning, holding, capturing and paying out the pro's accepted arrangements, and households were not told. A pause is listing-only by the terms and stays so.
+
+Fixed in: src/features/cleaners/actions.ts: Reject marks each accepted arrangement ended, cancels its visits still to come at no cost and emails both sides; the admin's pro page says so before and after. Test in tests/e2e/security.spec.ts.
+
+### Ask-and-withdraw cycles let one household send a chosen pro about 480 emails a day
+
+The only budget was ten asks an hour per account, in memory; withdrawing was unlimited and freed the pair to be asked again.
+
+Fixed in: src/features/introductions/actions.ts and queries.ts: at most three requests a week from one household to one pro, counted from the introductions table, withdrawn ones included. Test in tests/e2e/security.spec.ts.
+
+### Expired sign-in and confirmation emails hold the head of the outbox retry batch
+
+flushOutbox cut its batch to the fifty oldest rows by the widest age and only then skipped link emails past their own lifetime, so fifty of them (written while no mail key was set, or during a long provider refusal) held back everyone else's retries for up to three days.
+
+Fixed in: src/server/mail/policy.ts retryableWhere (each kind's age in the SQL, before the cut), used by send.ts. Tests in src/server/mail/policy.test.ts, which fail against the old filter.
+
+Left for a later run: hold retries and Stripe calls that a signed-in user's actions set off outside the payment round (deferred by the critic); the server error log written from anonymous requests and unbounded fields on a pro's profile (out of scope). The hardening notes are in the run's REPORT.md.
+

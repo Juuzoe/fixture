@@ -20,7 +20,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const user = await requireUser("/home");
   if (user.role === "admin") redirect("/admin");
   const { profile } = await searchParams;
-  const saved = profile === "sent" || profile === "saved" ? profile : undefined;
+  const saved = profile === "sent" || profile === "saved" || profile === "review" ? profile : undefined;
   const home = user.role === "cleaner" ? <CleanerHome userId={user.id} name={user.name} saved={saved} /> : <HouseholdHome userId={user.id} name={user.name} />;
   if (user.emailVerified) return home;
   return (
@@ -102,8 +102,11 @@ function HouseholdHome({ userId, name }: { userId: string; name: string }) {
   );
 }
 
-/** saved: the profile form sends a pro here, "sent" the first time it is complete and "saved" after that. */
-function CleanerHome({ userId, name, saved }: { userId: string; name: string; saved?: "sent" | "saved" }) {
+/**
+ * saved: the profile form sends a pro here, "sent" the first time it is complete and "saved" after that; "review" when
+ * the save changed their documents after a decision, which puts the profile back in the queue.
+ */
+function CleanerHome({ userId, name, saved }: { userId: string; name: string; saved?: "sent" | "saved" | "review" }) {
   const profile = getCleanerProfile(userId);
   const intros = listForCleaner(userId);
   const waiting = intros.filter((i) => i.status === "requested");
@@ -132,12 +135,16 @@ function CleanerHome({ userId, name, saved }: { userId: string; name: string; sa
         <Notice tone="ok" title="Profile sent. Next, we vet it.">
           We check your ID, Basic DBS and insurance in person and email you to arrange it. Most pros are approved within three days, and households in your districts can ask you from then on.
         </Notice>
+      ) : saved === "review" && profile?.status === "pending" ? (
+        <Notice tone="warn" title="Saved. Your documents changed, so we look again.">
+          We check the new DBS or insurance details before households can find you or ask you again, and email you to arrange it. The households you already visit carry on as before.
+        </Notice>
       ) : saved ? (
         <Notice tone="ok" title="Profile saved.">
           {profile?.status === "approved" ? "Households in your districts see the change now." : "Households see these details once you are approved."} <Link href="/account">Edit it again</Link>.
         </Notice>
       ) : null}
-      {profile?.status === "pending" && !(saved === "sent" && complete) ? (
+      {profile?.status === "pending" && !(saved === "sent" && complete) && saved !== "review" ? (
         <Notice tone="warn" title={complete ? "Your profile is being vetted." : "Finish your profile so we can vet it."}>
           {complete ? (
             <>We check ID, Basic DBS and insurance in person, then approve. Most are done within three days. Households cannot see you until then.</>

@@ -17,7 +17,11 @@ import { getHouseholdBilling } from "@/features/payments/queries";
 import { readCardForm, saveCard } from "@/features/payments/service";
 import { startVisits, stopVisits } from "@/features/visits/engine";
 import { emailBookingConfirmation, emailDeclined, emailEnded, emailNewRequest, emailWithdrawn } from "./emails";
-import { countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
+import { countAsksBetween, countRegularsByCleaner, createIntroduction, findOpenBetween, getIntroduction, setIntroductionStatus } from "./queries";
+
+/** How many requests one household may send one pro in ASK_WINDOW_DAYS, whatever came of them. */
+const ASKS_PER_PRO = 3;
+const ASK_WINDOW_DAYS = 7;
 
 export type AskState = { error?: string; fieldErrors?: Partial<Record<string, string>>; values?: Record<string, string> };
 export type RespondState = { error?: string; values?: Record<string, string> };
@@ -76,6 +80,7 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
     return { fieldErrors, values: raw };
   }
   // Each request emails a pro, and so does withdrawing it: asking and withdrawing in a loop would fill a pro's inbox.
+  // This hourly count is per account and kept in memory; the weekly count per pro, below, is the one that holds.
   if (!allow("intro-ask", user.id, 10, 60 * 60 * 1000)) return { error: "That is a lot of requests in an hour. Try again later.", values: raw };
   const profile = getHouseholdProfile(user.id);
   if (!isHouseholdReady(profile)) return { error: "Tell us your postcode and a slot first, on Your details.", values: raw };
@@ -84,6 +89,11 @@ export async function askForIntroduction(_prev: AskState, formData: FormData): P
   if (shape) return { fieldErrors: shape, values: raw };
   const cleaner = getPublicCleaner(parsed.data.cleanerId);
   if (!cleaner) return { error: "This pro is not taking introductions right now.", values: raw };
+  // A few requests a week to the same pro is all any household needs. Counted from the introductions themselves, so a
+  // restart does not reset it, and per pro, because the emails land in that pro's inbox. Withdrawn ones count too.
+  if (countAsksBetween(user.id, cleaner.user_id, new Date(Date.now() - ASK_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()) >= ASKS_PER_PRO) {
+    return { error: `You have asked ${cleaner.name.split(" ")[0]} ${ASKS_PER_PRO} times this week. Ask someone else, or try again in a few days.`, values: raw };
+  }
   const away = awayUntil(cleaner, londonDate(new Date()));
   if (away) return { error: `${cleaner.name.split(" ")[0]} is on a break until ${formatDate(away)}. Ask again after that, or ask someone else.`, values: raw };
   const ratePence = rateFor(cleaner.services, service.id);

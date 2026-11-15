@@ -6,7 +6,10 @@ import { requireAuth } from "@/server/auth/session";
 import { isDistrict } from "@/lib/postcode";
 import { isServiceId } from "@/lib/services";
 import { parseSlotsParam } from "@/lib/slots";
-import { CleanerProfileSchema, DecisionSchema } from "./schema";
+import { emailEnded } from "@/features/introductions/emails";
+import { listForCleaner, setIntroductionStatus } from "@/features/introductions/queries";
+import { stopVisits } from "@/features/visits/engine";
+import { CleanerProfileSchema, DecisionSchema, documentsChanged } from "./schema";
 import { getCleanerProfile, isCleanerComplete, saveCleanerProfile, setCleanerAway, setCleanerPhoto, setCleanerStatus } from "./queries";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/photos";
 import { addDays, londonDate } from "@/lib/visits";
@@ -82,19 +85,17 @@ export async function saveCleaner(_prev: FormState, formData: FormData): Promise
 
   const before = getCleanerProfile(user.id);
   const firstTime = !isCleanerComplete(before);
-  saveCleanerProfile(user.id, {
-    ...parsed.data,
-    dbs_issued_on: parsed.data.dbs_issued_on ?? null,
-    insurance_expires_on: parsed.data.insurance_expires_on ?? null,
-  });
-  // A paused or rejected pro who changes their documents goes back to the queue for a second look.
-  if (before && before.status === "rejected" && (before.dbs_status !== parsed.data.dbs_status || before.insurance_status !== parsed.data.insurance_status)) {
-    setCleanerStatus(user.id, "pending", "Documents changed; needs another look");
-  }
+  const documents = { ...parsed.data, dbs_issued_on: parsed.data.dbs_issued_on ?? null, insurance_expires_on: parsed.data.insurance_expires_on ?? null };
+  saveCleanerProfile(user.id, documents);
+  // The admin approves on the documents seen in person, and the list promises households they were seen. A pro who
+  // changes either one after a decision (approved, paused or rejected) goes back to the queue, and off the list until
+  // the admin has looked again. Their regular households carry on meanwhile, as on a pause.
+  const sentBack = Boolean(before && before.status !== "pending" && documentsChanged(before, documents));
+  if (sentBack) setCleanerStatus(user.id, "pending", "Documents changed; needs another look");
   // Rates and coverage feed the public From prices.
   updateTag("market");
   // Saved: on to the week view, which says what happens next (vetting, or that households can see the change).
-  redirect(firstTime ? "/home?profile=sent" : "/home?profile=saved");
+  redirect(firstTime ? "/home?profile=sent" : sentBack ? "/home?profile=review" : "/home?profile=saved");
 }
 
 export async function decideCleaner(formData: FormData): Promise<void> {
@@ -112,8 +113,20 @@ export async function decideCleaner(formData: FormData): Promise<void> {
     redirect(`/admin/pros/${cleanerId}?blocked=documents`);
   }
   setCleanerStatus(cleanerId, decision, reason);
+  // A rejected pro is no longer vetted by Fixture, so their regular arrangements end as if the admin ended each one:
+  // marked ended first, so no round plans or holds another visit, then the visits still to come are cancelled at no
+  // cost and both sides are emailed. A pause only takes a pro off the list, as the terms say; regulars carry on.
+  let ended = 0;
+  if (decision === "rejected") {
+    for (const intro of listForCleaner(cleanerId).filter((i) => i.status === "accepted")) {
+      setIntroductionStatus(intro.id, "ended");
+      await stopVisits(intro.id, "fixture");
+      await emailEnded(intro, "fixture");
+      ended++;
+    }
+  }
   updateTag("market");
-  redirect(`/admin/pros/${cleanerId}?decided=${decision}`);
+  redirect(`/admin/pros/${cleanerId}?decided=${decision}${ended ? `&ended=${ended}` : ""}`);
 }
 
 export type SmallFormState = { error?: string; done?: string };
