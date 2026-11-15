@@ -51,3 +51,18 @@ export function isRetryable(row: RetryFacts, now: Date): boolean {
   if (row.status === "sent" || row.attempts >= MAX_ATTEMPTS) return false;
   return now.getTime() - new Date(row.created_at).getTime() < maxAgeMinutes(row.kind) * 60_000;
 }
+
+/**
+ * isRetryable as a WHERE clause on email_outbox, with its parameters. The retry job cuts its batch to the oldest rows,
+ * so each kind's age has to be applied before that cut, in SQL: applied after it, a link email too old to send (one
+ * written while no key was set) stayed at the front of every batch, and fifty of them held back everyone else's mail
+ * for up to three days. Kinds and limits are parameters; nothing typed by a person reaches the SQL.
+ */
+export function retryableWhere(now: Date): { sql: string; params: Array<string | number> } {
+  const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const links = Object.entries(LINK_TTL_MINUTES);
+  return {
+    sql: ["status IN ('pending', 'failed')", "attempts < ?", "created_at > ?", ...links.map(() => "NOT (kind = ? AND created_at <= ?)")].join(" AND "),
+    params: [MAX_ATTEMPTS, before(OLDEST_RETRY_MINUTES), ...links.flatMap(([kind, minutes]) => [kind, before(minutes)])],
+  };
+}

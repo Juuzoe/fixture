@@ -134,6 +134,12 @@ Six reviewers read the code independently, each from one side (sign-in, access, 
 - Bodies are read with a ceiling: page views 4 KB, Stripe 1 MB, Apple's post 16 KB, the admin's API 2 MB (25 MB for an upload). At most 50,000 page views are kept a day, and the dashboard adds them up in the database.
 - The sign-in attempt cookies carry the __Host- prefix on the live site, like the session.
 
+A second pass the same day covered what the first had left: forged requests to the site's own forms, the vetting decision after approval, the email budget on requests, the admin pages, the background jobs, and the smaller actions (reviews, waiting list, photos, breaks). It changed:
+- A pro who changes their DBS or insurance status or date after the admin's decision goes back to the queue and off the list until the admin has looked again; their regular households carry on meanwhile. The two dates must be real dates.
+- Rejecting a pro ends their regular arrangements, as if the admin had ended each one: visits still to come are cancelled at no cost, and both sides are emailed. A pause still only takes a pro off the list, as the terms say.
+- A household can send the same pro at most three requests a week, withdrawn ones included, so asking and withdrawing cannot fill a pro's inbox.
+- An email too old to be worth sending (a sign-in link that has run out) no longer holds its place at the front of the retry queue, where fifty of them could stop everyone else's mail being tried again for days.
+
 ## Site health and the launch check, as built (14 November 2026)
 A pre-launch check of the code and the live server (the launch-check skill) found nothing that leaks or charges wrongly, and four gaps that this section closes. What is left is the owner's: the settings /admin/health lists, and the tests only a person can do (a real card from sign-up to refund, an email arriving in a real inbox).
 - /admin/health, Site health. Set-up: each setting the server can check about itself, as Done, Needs you or Your choice, with the command to run (src/lib/setup-checks.ts). A secret's command names the setting and nothing else; app-env asks for the value unseen. Needs you covers the site's address, the address people write to, payments on the stand-in or on test keys, Stripe's signing secret, the email provider and its sender address, and accounts the seed script made. Reviews, search engines and the sign-in buttons are Your choice: off is a decision, not a fault. The admin's front page counts the steps left.
