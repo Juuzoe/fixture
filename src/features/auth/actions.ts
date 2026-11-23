@@ -4,9 +4,9 @@ import { attributeNewAccount } from "@/features/analytics/record";
 import { parseHeardFrom } from "@/lib/heard-from";
 import { redirect } from "next/navigation";
 import { isServiceId } from "@/lib/services";
-import { hashPassword, verifyPassword } from "@/server/auth/password";
+import { hashPassword, needsRehash, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession, replaceSession, requireAuth } from "@/server/auth/session";
-import { createUser, findUserByEmail } from "@/server/auth/users";
+import { createUser, findUserByEmail, setPasswordHash } from "@/server/auth/users";
 import { allow, clientKey } from "@/server/rate-limit";
 import { districtOf, normalisePostcode, POSTCODE_INVALID } from "@/lib/postcode";
 import { parseSlotsParam, type Slot } from "@/lib/slots";
@@ -72,6 +72,8 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (!user || !matches || stored !== user.password_hash) {
     return { error: "That email and password do not match.", why: "Check both and try again. Passwords are case-sensitive.", values: { email: raw.email, next: raw.next } };
   }
+  // The password just checked out, so it is the moment to move a weaker hash to the current cost.
+  if (needsRehash(stored)) setPasswordHash(user.id, await hashPassword(parsed.data.password));
   await replaceSession(user.id);
   redirect(safeNext(parsed.data.next, user.role === "admin" ? "/admin" : "/home"));
 }
