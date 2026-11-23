@@ -26,6 +26,19 @@ export function hit(key: string, max: number, windowMs: number, now = Date.now()
   return allowed;
 }
 
+/**
+ * The visitor's address from an X-Forwarded-For value, given how many proxies of ours sit in front of the app.
+ * Each trusted proxy appends the address it received the request from, so the client is the `hops`-th entry from the
+ * end; anything further left was supplied by the client or an untrusted party and is ignored. With `hops` at 0, or a
+ * header shorter than the chain (it did not pass through all of it), the header is not used and `socketAddress` is.
+ */
+export function pickClientIp(forwardedFor: string | null | undefined, hops: number, socketAddress: string): string {
+  if (!forwardedFor || !Number.isInteger(hops) || hops < 1) return socketAddress;
+  const entries = forwardedFor.split(",").map((e) => e.trim());
+  if (entries.length < hops) return socketAddress;
+  return entries[entries.length - hops] || socketAddress;
+}
+
 export function resetHits(): void {
   buckets.clear();
 }
