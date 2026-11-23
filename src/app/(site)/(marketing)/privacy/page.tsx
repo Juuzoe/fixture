@@ -163,7 +163,7 @@ export default function PrivacyPage() {
 
       <section className="flex flex-col gap-3 text-text-2">
         <h2 className="text-xl">7. Security</h2>
-        <p>The site is served over HTTPS only. Passwords are hashed with scrypt and never stored or seen in clear. Sessions are random tokens stored hashed, in an HTTP-only cookie. The database lives on one server with nightly backups kept for 14 days. <ToConfirm>off-site backup copy configured.</ToConfirm></p>
+        <p>The site is served over HTTPS only. Passwords are hashed with scrypt and never stored or seen in clear. Sessions are random tokens stored hashed, in an HTTP-only cookie. The database lives on one server with nightly backups kept for 14 days. Each night&rsquo;s backup is also encrypted and copied to storage with a different provider in the UK or EEA, where it is kept for 30 days.</p>
       </section>
 
       <section className="flex flex-col gap-3 text-text-2">

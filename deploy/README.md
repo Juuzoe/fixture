@@ -120,6 +120,32 @@ Run the last line whether or not the release went through: it points the clone b
 
 `/var/lib/fixture` is inside the nightly `app-backup`: `app.db`, Payload's `cms.db`, the uploads in `media/` and the pros' photos in `photos/`. SQLite runs in WAL mode; the `-wal` file next to it is part of the database until a checkpoint, so restore both or run `PRAGMA wal_checkpoint` before copying by hand.
 
+### The off-site copy
+
+Backups on the VPS do not survive losing the VPS, so `deploy/offsite-backup.sh` sends each night's backup to an S3-compatible bucket at a provider other than the VPS's host, in a UK or EU region (the privacy notice says data stays in the UK or EEA).
+
+- **Destination:** the bucket named in `OFFSITE_BUCKET`, under `fixture/`, as `fixture-YYYY-MM-DD.tar.age`. Each file is the whole backup folder, tarred and encrypted with `age` to a public key before it leaves the server; the private key is kept by the owner off the server (password manager plus a printed copy), so the bucket's provider can read nothing.
+- **Schedule:** daily at 04:30 server time, an hour after `app-backup` (03:30). The script refuses to upload a backup older than 36 hours, so a night where `app-backup` failed shows as a failed job, not as a stale copy.
+- **Retention:** 30 days off-site (`OFFSITE_RETENTION_DAYS`); the script deletes older uploads each run. On the VPS, 14 days as before.
+
+Set up once. Needs `age` and `rclone` on the server. Create the bucket and a key limited to it, and make an age key pair elsewhere (`age-keygen`; keep the private key, give only the `age1...` public key to the server). Put the settings in a root-only file, `/etc/fixture-offsite.env` (mode 600), one `NAME=value` per line: `OFFSITE_BUCKET`, `OFFSITE_ENDPOINT`, `OFFSITE_ACCESS_KEY_ID`, `OFFSITE_SECRET_ACCESS_KEY`, `OFFSITE_AGE_RECIPIENT`, `BACKUP_DIR` (where `app-backup` writes). Then copy the script to `/usr/local/bin/fixture-offsite-backup` and schedule it:
+
+```
+ssh vps "install -m 755 /srv/fixture/repo/deploy/offsite-backup.sh /usr/local/bin/fixture-offsite-backup"
+ssh vps "echo '30 4 * * * root set -a; . /etc/fixture-offsite.env; set +a; /usr/local/bin/fixture-offsite-backup 2>&1 | logger -t fixture-offsite' > /etc/cron.d/fixture-offsite"
+```
+
+Try it once by hand (`ssh vps "set -a; . /etc/fixture-offsite.env; set +a; fixture-offsite-backup"`) and check the file is in the bucket before relying on it.
+
+**Restore** (the VPS is lost or the data is damaged), from any machine that has `age`, `rclone` and the private key:
+
+1. List the copies and pick one: `rclone ls :s3:<bucket>/fixture --s3-endpoint <endpoint> --s3-provider Other --s3-access-key-id <id> --s3-secret-access-key <secret>`. Download it the same way with `rclone copyto :s3:<bucket>/fixture/fixture-<date>.tar.age ./backup.tar.age ...`.
+2. Decrypt and unpack: `age -d -i <private-key-file> backup.tar.age | tar -x`. This gives the dated backup folder holding `app.db` (and its `-wal` if it was copied), `cms.db`, `media/` and `photos/`.
+3. On a new or repaired server, set it up as in First time, then stop the app: `ssh vps systemctl stop fixture`.
+4. Copy the files into `/var/lib/fixture`, owned by `fixture`, mode 700 on the folder: `scp -r <folder>/* vps:/var/lib/fixture/` then `ssh vps chown -R fixture:fixture /var/lib/fixture`. Delete any stale `app.db-wal` and `app.db-shm` there that did not come from the backup.
+5. Start it: `ssh vps systemctl start fixture`, and check `/api/health` answers 200 and that a recent booking shows in the admin.
+6. Do a test restore like this to a scratch folder every quarter, so the key and the steps are known to work.
+
 ## A demo on Vercel
 
 Vercel keeps no disk between servers, so there Fixture runs as a demo that resets, not as the pilot. The build (`vercel.json`) seeds a database, folds it into one file with `scripts/demo-db.ts` and ships it with every route; each server copies it to `/tmp` when it starts and works on its copy. Sign-ups and bookings last only as long as that server, and two servers do not see each other's. The admin's content store (Payload's `cms.db`) is made fresh in `/tmp` the same way and copies the seeded guides in when it first starts; pictures uploaded in the admin there vanish with the server. The payment round runs only while a server is up. Anything real goes on the VPS, above.
