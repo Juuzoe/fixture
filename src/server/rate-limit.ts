@@ -21,7 +21,7 @@ export async function clientKey(): Promise<string> {
   return pickClientIp(h.get("x-forwarded-for"), trustedProxyHops(), h.get("x-real-ip")?.trim() || "unknown");
 }
 
-/** True when the caller may proceed. State is per process, which matches the single-process deploy. */
+/** True when the caller may proceed. Counts are kept in SQLite (rate-limit-core.ts), so they survive a restart. */
 export function allow(bucket: string, key: string, max: number, windowMs: number): boolean {
   return hit(`${bucket}:${key}`, max, windowMs);
 }

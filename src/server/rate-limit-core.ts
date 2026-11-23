@@ -1,29 +1,55 @@
-// One map per bucket. With one shared map, a flood of new keys in any bucket (page views, say) pushed out the oldest
-// keys of every other bucket, and a sign-in count pushed out starts again from zero.
-const buckets = new Map<string, Map<string, number[]>>();
-const MAX_KEYS_PER_BUCKET = 10_000;
+// Attempt counters live in a small SQLite file, so a restart or a deploy does not hand out fresh allowances. It sits
+// next to the app database (RATE_LIMIT_DB_PATH overrides), and the table is created on first use. No "server-only" here:
+// the tests import this module directly under Node.
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+/** One connection per process, kept on globalThis so dev-server reloads reuse it. */
+const g = globalThis as unknown as { __fixtureRateDb?: DatabaseSync };
+let sinceSweep = 0;
+
+function store(): DatabaseSync {
+  if (g.__fixtureRateDb) return g.__fixtureRateDb;
+  const path = resolve(
+    /* turbopackIgnore: true */ process.env.RATE_LIMIT_DB_PATH ?? join(dirname(process.env.DATABASE_PATH ?? "./data/app.db"), "rate-limits.db"),
+  );
+  mkdirSync(dirname(path), { recursive: true });
+  const conn = new DatabaseSync(path);
+  conn.exec("PRAGMA journal_mode = WAL");
+  conn.exec("PRAGMA busy_timeout = 5000");
+  conn.exec(
+    "CREATE TABLE IF NOT EXISTS rate_hits (key TEXT NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL);" +
+      "CREATE INDEX IF NOT EXISTS rate_hits_key ON rate_hits (key, at);" +
+      "CREATE INDEX IF NOT EXISTS rate_hits_until ON rate_hits (until)",
+  );
+  g.__fixtureRateDb = conn;
+  return conn;
+}
 
 /**
  * Sliding window: records one attempt and returns false once `max` attempts fall inside `windowMs`.
- * `key` is "bucket:who"; everything before the first colon names the bucket.
+ * `key` is "bucket:who". Refused attempts are not recorded, so a refused caller is let in again as soon as its
+ * oldest allowed attempt leaves the window.
  */
 export function hit(key: string, max: number, windowMs: number, now = Date.now()): boolean {
-  const cut = key.indexOf(":");
-  const name = cut < 0 ? "" : key.slice(0, cut);
-  let hits = buckets.get(name);
-  if (!hits) {
-    hits = new Map();
-    buckets.set(name, hits);
+  const conn = store();
+  conn.exec("BEGIN IMMEDIATE");
+  try {
+    // Rows past their own window count for nothing; sweep them out now and then so the table stays small.
+    if (++sinceSweep >= 500) {
+      sinceSweep = 0;
+      conn.prepare("DELETE FROM rate_hits WHERE until <= ?").run(now);
+    }
+    const row = conn.prepare("SELECT COUNT(*) AS n FROM rate_hits WHERE key = ? AND at > ?").get(key, now - windowMs) as { n: number | bigint };
+    const allowed = Number(row.n) < max;
+    if (allowed) conn.prepare("INSERT INTO rate_hits (key, at, until) VALUES (?, ?, ?)").run(key, now, now + windowMs);
+    conn.exec("COMMIT");
+    return allowed;
+  } catch (e) {
+    conn.exec("ROLLBACK");
+    throw e;
   }
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  const allowed = recent.length < max;
-  if (allowed) recent.push(now);
-  // Re-inserted on every attempt, refused ones too, so the map runs from least to most recently tried. A full bucket
-  // then drops the key nobody has tried for longest, never one that is being hammered right now.
-  hits.delete(key);
-  hits.set(key, recent);
-  if (hits.size > MAX_KEYS_PER_BUCKET) hits.delete(hits.keys().next().value as string);
-  return allowed;
 }
 
 /**
@@ -39,6 +65,13 @@ export function pickClientIp(forwardedFor: string | null | undefined, hops: numb
   return entries[entries.length - hops] || socketAddress;
 }
 
+/** Forgets every count (tests). */
 export function resetHits(): void {
-  buckets.clear();
+  store().exec("DELETE FROM rate_hits");
+}
+
+/** Closes the store; the next `hit` reopens the file and the counts in it still apply. */
+export function closeHits(): void {
+  g.__fixtureRateDb?.close();
+  g.__fixtureRateDb = undefined;
 }

@@ -1,8 +1,31 @@
-import { beforeEach, test } from "node:test";
+import { after, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { hit, pickClientIp, resetHits } from "./rate-limit-core.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { closeHits, hit, pickClientIp, resetHits } from "./rate-limit-core.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "rate-limit-"));
+process.env.RATE_LIMIT_DB_PATH = join(dir, "rate-limits.db");
 
 beforeEach(resetHits);
+after(() => {
+  closeHits();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("a limit already reached stays reached after the store is closed and reopened", () => {
+  for (let i = 0; i < 8; i++) assert.equal(hit("signin-pair:1.2.3.4|a@b.co", 8, 900_000, i), true);
+  closeHits();
+  assert.equal(hit("signin-pair:1.2.3.4|a@b.co", 8, 900_000, 100), false);
+  closeHits();
+  // Counts below the limit carry over too: one attempt left after 2 of 3.
+  hit("reset-email:x", 3, 900_000, 0);
+  hit("reset-email:x", 3, 900_000, 1);
+  closeHits();
+  assert.equal(hit("reset-email:x", 3, 900_000, 2), true);
+  assert.equal(hit("reset-email:x", 3, 900_000, 3), false);
+});
 
 test("blocks after max attempts inside the window", () => {
   for (let i = 0; i < 3; i++) assert.equal(hit("a", 3, 1000, i), true);
@@ -21,7 +44,7 @@ test("allows again once old attempts leave the window", () => {
 
 test("a flood of new keys in one bucket leaves another bucket's count alone", () => {
   for (let i = 0; i < 8; i++) hit("signin-email:a@b.co", 8, 900_000, i);
-  for (let i = 0; i < 25_000; i++) hit(`events:visitor-${i}`, 600, 3_600_000, 100 + i);
+  for (let i = 0; i < 3_000; i++) hit(`events:visitor-${i}`, 600, 3_600_000, 100 + i);
   assert.equal(hit("signin-email:a@b.co", 8, 900_000, 30_000), false);
 });
 

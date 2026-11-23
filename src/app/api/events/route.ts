@@ -13,15 +13,8 @@ const Body = z.object({
 
 /** At most this many page views are kept a day, from everyone together: far above real traffic, far below a flood. */
 const DAILY_CEILING = 50_000;
-let today = "";
-let keptToday = 0;
 function underDailyCeiling(): boolean {
-  const day = new Date().toISOString().slice(0, 10);
-  if (day !== today) {
-    today = day;
-    keptToday = 0;
-  }
-  return ++keptToday <= DAILY_CEILING;
+  return allow("events-day", "all", DAILY_CEILING, 24 * 60 * 60 * 1000);
 }
 
 /** Page views from the tracker (features/analytics/tracker.tsx). Answers 204 whatever happens: it is fire and forget. */
