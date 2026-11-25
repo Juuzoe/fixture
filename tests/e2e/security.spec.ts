@@ -52,7 +52,11 @@ test("every page carries the security headers", async ({ request }) => {
 });
 
 test("the health check says only whether it is healthy", async ({ request }) => {
-  expect(Object.keys(await (await request.get("/api/health")).json()).sort()).toEqual(["migrations", "ok"]);
+  const body = await (await request.get("/api/health")).json();
+  expect(Object.keys(body).sort()).toEqual(["cms", "database", "migrations", "ok", "outbox"]);
+  expect(Object.keys(body.database)).toEqual(["ok"]);
+  expect(Object.keys(body.cms)).toEqual(["ok"]);
+  expect(Object.keys(body.outbox).sort()).toEqual(["ok", "stuck"]);
 });
 
 test("a confirmation link opened signed out asks for a sign-in, and confirms nothing", async ({ page, context }) => {

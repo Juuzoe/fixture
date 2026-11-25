@@ -65,7 +65,7 @@ Cards and payout accounts saved while the app ran on the test double exist only 
 ssh vps app-release fixture
 ```
 
-The first request runs the migrations. `/api/health` answers 200 once the database is open.
+The first request runs the migrations. `/api/health` answers 200 once the app's database and Payload's (the blog and the admin) both answer and no email has waited in the outbox for over an hour while a provider key is set; otherwise 503, with `database`, `cms` and `outbox` saying which.
 
 ## The admin
 
