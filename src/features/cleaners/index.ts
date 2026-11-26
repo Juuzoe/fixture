@@ -2,7 +2,9 @@ export { CleanerForm } from "./cleaner-form";
 export { ProCard } from "./pro-card";
 export { FindFilters } from "./find-filters";
 export { rankCleaners, type Match, type MatchQuery } from "./matching";
-export { decideCleaner } from "./actions";
+export { TaxForm } from "./tax-form";
+export { decideCleaner, recordRightToWork } from "./actions";
+export { currentRightToWork, getTaxDetails, listRightToWork, maskRef, RTW_METHODS } from "./compliance";
 export {
   awayUntil,
   getCleanerProfile,

@@ -8,6 +8,7 @@ import { parseSlotsParam } from "@/lib/slots";
 import { endArrangement } from "@/features/introductions/end";
 import { listForCleaner } from "@/features/introductions/queries";
 import { CleanerProfileSchema, DecisionSchema, documentsChanged, isCalendarDate, offersFromForm } from "./schema";
+import { addRightToWork, currentRightToWork, RtwSchema, saveTaxDetails, TaxDetailsSchema } from "./compliance";
 import { getCleanerProfile, isCleanerComplete, saveCleanerProfile, setCleanerAway, setCleanerPhoto, setCleanerStatus } from "./queries";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/photos";
 import { addDays, londonDate } from "@/lib/visits";
@@ -20,6 +21,7 @@ export type FormState = {
   values?: Record<string, string>;
   /** New on every failed save. The form is keyed on it (cleaner-form.tsx). */
   attempt?: number;
+  saved?: boolean;
 };
 
 function issuesToFields(issues: Array<{ path: PropertyKey[]; message: string }>): Partial<Record<string, string>> {
@@ -110,6 +112,9 @@ export async function decideCleaner(formData: FormData): Promise<void> {
   if (decision === "approved" && (profile.dbs_status !== "held" || profile.insurance_status !== "held")) {
     redirect(`/admin/pros/${cleanerId}?blocked=documents`);
   }
+  if (decision === "approved" && !currentRightToWork(cleanerId)) {
+    redirect(`/admin/pros/${cleanerId}?blocked=rtw`);
+  }
   setCleanerStatus(cleanerId, decision, reason);
   // A rejected pro is no longer vetted by Fixture, so their regular arrangements end as if the admin ended each one,
   // at no cost to either side. A pause only takes a pro off the list, as the terms say; regulars carry on.
@@ -122,6 +127,33 @@ export async function decideCleaner(formData: FormData): Promise<void> {
   }
   updateTag("market");
   redirect(`/admin/pros/${cleanerId}?decided=${decision}${ended ? `&ended=${ended}` : ""}`);
+}
+
+export async function saveTax(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireAuth("cleaner");
+  const keys = ["legal_name", "date_of_birth", "address_line", "postcode", "ni_number", "utr", "vat_number"];
+  const raw = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")]));
+  const parsed = TaxDetailsSchema.safeParse(raw);
+  if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw, attempt: Date.now() };
+  saveTaxDetails(user.id, parsed.data);
+  return { saved: true, values: raw };
+}
+
+export async function recordRightToWork(formData: FormData): Promise<void> {
+  const admin = await requireAuth("admin");
+  const cleanerId = String(formData.get("cleanerId") ?? "");
+  const parsed = RtwSchema.safeParse({
+    cleanerId,
+    method: formData.get("method"),
+    checked_on: formData.get("checked_on"),
+    expires_on: formData.get("expires_on") ?? "",
+    reference: formData.get("reference") ?? "",
+    notes: formData.get("notes") ?? "",
+  });
+  if (!getCleanerProfile(cleanerId)) throw new Error("No such pro");
+  if (!parsed.success) redirect(`/admin/pros/${cleanerId}?rtw=invalid`);
+  addRightToWork(cleanerId, admin.id, parsed.data);
+  redirect(`/admin/pros/${cleanerId}?rtw=saved`);
 }
 
 export type SmallFormState = { error?: string; done?: string };

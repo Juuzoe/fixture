@@ -4,7 +4,7 @@ import { Notice } from "@/components/feedback";
 import { Status } from "@/components/status";
 import { DataPanel } from "@/features/account/data-panel";
 import { ConfirmEmailNotice } from "@/features/auth";
-import { CleanerForm, getCleanerProfile } from "@/features/cleaners";
+import { CleanerForm, getCleanerProfile, getTaxDetails, TaxForm } from "@/features/cleaners";
 import { BreakForm } from "@/features/cleaners/break-form";
 import { InviteCard } from "@/features/cleaners/invite-card";
 import { PhotoForm } from "@/features/cleaners/photo-form";
@@ -72,6 +72,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         {profile.status === "approved" ? <BreakForm awayUntil={profile.away_until && profile.away_until >= today ? profile.away_until : null} today={today} /> : null}
         {profile.status === "approved" || payouts.status !== "none" ? <PayoutsPanel payouts={payouts} hasDashboard={paymentsMode() === "stripe"} /> : null}
         <CleanerForm profile={profile} />
+        <TaxForm saved={getTaxDetails(user.id)} />
         <InviteCard link={`${BRAND.url}/for-pros?ref=${user.id}`} />
         <DataPanel />
       </div>

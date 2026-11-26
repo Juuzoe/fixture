@@ -78,6 +78,12 @@ export function exportAccount(userId: string): Row | null {
     account,
     household_profile: household ?? null,
     pro_profile: pro ?? null,
+    pro_tax_details:
+      one<Row>("SELECT legal_name, date_of_birth, address_line, postcode, ni_number, utr, vat_number, updated_at FROM pro_tax_details WHERE user_id = ?", userId) ?? null,
+    right_to_work_checks: all<Row>(
+      "SELECT method, checked_on, expires_on, reference, notes, created_at FROM right_to_work_checks WHERE user_id = ? ORDER BY checked_on",
+      userId,
+    ),
     sign_in_providers: all<Row>("SELECT provider, created_at FROM user_identities WHERE user_id = ?", userId),
     introductions,
     visits,

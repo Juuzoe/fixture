@@ -6,10 +6,10 @@ import { Avatar } from "@/components/avatar";
 import { photoUrl } from "@/lib/photos";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/feedback";
-import { Field, Textarea } from "@/components/field";
+import { Field, Input, Select, Textarea } from "@/components/field";
 import { Status } from "@/components/status";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/table";
-import { decideCleaner, getCleanerProfile } from "@/features/cleaners";
+import { currentRightToWork, decideCleaner, getCleanerProfile, getTaxDetails, listRightToWork, maskRef, recordRightToWork, RTW_METHODS } from "@/features/cleaners";
 import { listForCleaner } from "@/features/introductions";
 import { GivenScore, HideReviewForm, listAllForCleaner, ReviewStatus, Score, summaryForCleaner } from "@/features/reviews";
 import { formatDate, formatDateTime, relativeTime } from "@/lib/dates";
@@ -33,7 +33,10 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
   const reviews = listAllForCleaner(id);
   const score = summaryForCleaner(id);
   const hiddenCount = reviews.filter((r) => r.hidden).length;
-  const docsHeld = c.dbs_status === "held" && c.insurance_status === "held";
+  const rtw = currentRightToWork(id);
+  const rtwHistory = listRightToWork(id);
+  const tax = getTaxDetails(id);
+  const docsHeld = c.dbs_status === "held" && c.insurance_status === "held" && Boolean(rtw);
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
@@ -68,7 +71,8 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
                 : null}
           </Notice>
         ) : null}
-        {sp.blocked ? <Notice tone="danger" title="Not approved: documents missing.">Approval needs both a Basic DBS and liability insurance marked as held, after you have seen the originals.</Notice> : null}
+        {sp.blocked === "rtw" ? <Notice tone="danger" title="Not approved: no valid right-to-work check.">Record a check below first, with its date and any expiry.</Notice> : null}
+        {sp.blocked === "documents" ? <Notice tone="danger" title="Not approved: documents missing.">Approval needs both a Basic DBS and liability insurance marked as held, after you have seen the originals.</Notice> : null}
         {sp.review === "hidden" ? <Notice tone="ok" title="Review hidden.">It is off the profile and the tile, and out of the score. The household still sees it on their introduction, marked hidden.</Notice> : null}
         {sp.review === "shown" ? <Notice tone="ok" title="Review shown again.">It counts in the score again.</Notice> : null}
 
@@ -107,6 +111,88 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
         </dl>
 
         {c.bio ? <p className="measure whitespace-pre-line text-text-2">{c.bio}</p> : null}
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Right to work</h2>
+          {sp.rtw === "saved" ? <Notice tone="ok" title="Check recorded." /> : null}
+          {sp.rtw === "invalid" ? <Notice tone="danger" title="Not recorded.">Pick how it was checked and a check date that is not in the future.</Notice> : null}
+          {rtw ? (
+            <p>
+              <Status kind="held" /> checked {rtw.checked_on}
+              {rtw.expires_on ? `, holds until ${rtw.expires_on}` : ", no expiry"}
+            </p>
+          ) : (
+            <p className="text-text-2">{rtwHistory.length ? "The last check has expired. Record a new one." : "No check recorded yet. Approval needs one."}</p>
+          )}
+          {rtwHistory.length ? (
+            <ul className="flex flex-col gap-1 text-text-2">
+              {rtwHistory.map((r) => (
+                <li key={r.id}>
+                  {r.checked_on}: {RTW_METHODS.find((m) => m.id === r.method)?.label}
+                  {r.reference ? `, ref ${r.reference}` : ""}
+                  {r.expires_on ? `, until ${r.expires_on}` : ""}, by {r.checked_by_name}
+                  {r.notes ? ` (${r.notes})` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <form action={recordRightToWork} className="flex flex-col gap-4 rounded border border-border p-4">
+            <input type="hidden" name="cleanerId" value={c.user_id} />
+            <Field label="How it was checked">
+              {(a) => (
+                <Select {...a} name="method" defaultValue="" required>
+                  <option value="">Choose</option>
+                  {RTW_METHODS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <div className="flex flex-wrap gap-4">
+              <Field label="Date checked">{(a) => <Input {...a} type="date" name="checked_on" required className="w-48" />}</Field>
+              <Field label="Holds until" hint="Leave empty if it has no expiry." optional>
+                {(a) => <Input {...a} type="date" name="expires_on" className="w-48" />}
+              </Field>
+            </div>
+            <Field label="Share code or document reference" hint="Not the document itself." optional>
+              {(a) => <Input {...a} name="reference" maxLength={60} />}
+            </Field>
+            <Field label="Notes" optional>
+              {(a) => <Textarea {...a} name="notes" rows={2} maxLength={300} />}
+            </Field>
+            <div>
+              <Button type="submit" variant="secondary">
+                Record the check
+              </Button>
+            </div>
+          </form>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl">Tax details for HMRC</h2>
+          {tax ? (
+            <dl className="grid gap-x-8 gap-y-2 sm:grid-cols-[auto_1fr]">
+              <dt className="font-bold">Legal name</dt>
+              <dd>{tax.legal_name}</dd>
+              <dt className="font-bold">Date of birth</dt>
+              <dd>{tax.date_of_birth}</dd>
+              <dt className="font-bold">Address</dt>
+              <dd>
+                {tax.address_line}, {tax.postcode}
+              </dd>
+              <dt className="font-bold">NI number</dt>
+              <dd className="font-mono">{tax.ni_number ? maskRef(tax.ni_number) : "—"}</dd>
+              <dt className="font-bold">UTR</dt>
+              <dd className="font-mono">{tax.utr ? maskRef(tax.utr) : "—"}</dd>
+              <dt className="font-bold">VAT number</dt>
+              <dd className="font-mono">{tax.vat_number || "—"}</dd>
+            </dl>
+          ) : (
+            <p className="text-text-2">Not given yet. The pro adds these on their profile page.</p>
+          )}
+        </section>
 
         <section className="flex flex-col gap-3">
           <h2 className="text-xl">Introductions</h2>
@@ -203,7 +289,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
                   Approve
                 </Button>
               ) : (
-                <Button type="submit" name="decision" value="approved" disabled disabledReason="Both documents must be marked as held before approval">
+                <Button type="submit" name="decision" value="approved" disabled disabledReason="Both documents must be marked as held, and a right-to-work check recorded, before approval">
                   Approve
                 </Button>
               )
@@ -219,7 +305,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
                   Lift the pause
                 </Button>
               ) : (
-                <Button type="submit" name="decision" value="approved" variant="secondary" disabled disabledReason="Both documents must be marked as held">
+                <Button type="submit" name="decision" value="approved" variant="secondary" disabled disabledReason="Both documents must be marked as held, and a right-to-work check recorded">
                   Lift the pause
                 </Button>
               )
@@ -234,7 +320,7 @@ export default async function AdminPro({ params, searchParams }: PageProps<"/adm
               </Button>
             )}
           </div>
-          {!docsHeld && c.status !== "approved" ? <p className="text-xs text-muted">Both documents must be marked as held before approval.</p> : null}
+          {!docsHeld && c.status !== "approved" ? <p className="text-xs text-muted">Both documents must be marked as held, and a right-to-work check recorded, before approval.</p> : null}
           {c.status !== "rejected" && regulars > 0 ? (
             <p className="text-xs text-muted">
               Rejecting ends their {regulars === 1 ? "regular arrangement" : `${regulars} regular arrangements`} and emails the {regulars === 1 ? "household" : "households"}. Pausing does not.
