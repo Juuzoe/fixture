@@ -3,6 +3,7 @@ import { APPLE_COOKIE, APPLE_COOKIE_PATH, appleEnabled, exchangeAppleCode } from
 import { appleGivenName } from "@/server/auth/apple-claims";
 import { finishProviderSignIn, readAttempt } from "@/server/auth/provider-sign-in";
 import { readTextCapped } from "@/server/body";
+import { allow, clientKey } from "@/server/rate-limit";
 
 /**
  * Apple posts the code here from its own site. The post is trusted for nothing by itself: the state must match the one
@@ -26,6 +27,8 @@ export async function POST(req: NextRequest) {
   const code = field("code");
   if (!attempt || !code || field("state") !== attempt.state) return back("/sign-in?sso=failed");
 
+  // Counted here as well as at the start: one attempt cookie could otherwise be used for any number of codes.
+  if (!allow("apple-callback", await clientKey(), 20, 15 * 60_000)) return back("/sign-in?sso=busy");
   const profile = await exchangeAppleCode(code, attempt, appleGivenName(field("user"))).catch(() => null);
   if (!profile) return back("/sign-in?sso=failed");
   return back(await finishProviderSignIn("apple", profile, attempt));

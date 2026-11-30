@@ -54,6 +54,8 @@ test("a forgotten password is reset from the emailed link, which also confirms t
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByText("Check your email.")).toBeVisible();
 
+  // The email is written once the page has been answered, so it may be a moment behind it.
+  await expect(() => linkIn(email, "password-reset", "/reset-password")).toPass();
   await page.goto(linkIn(email, "password-reset", "/reset-password"));
   await page.getByLabel("New password").fill("fixture-e2e-2026-new");
   await page.getByRole("button", { name: "Set the new password" }).click();

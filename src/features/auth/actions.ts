@@ -3,6 +3,7 @@
 import { attributeNewAccount } from "@/features/analytics/record";
 import { parseHeardFrom } from "@/lib/heard-from";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { isServiceId } from "@/lib/services";
 import { hashPassword, needsRehash, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession, replaceSession, requireAuth } from "@/server/auth/session";
@@ -65,10 +66,16 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
     return { error: TOO_MANY, values: { email: raw.email, next: raw.next } };
   }
 
-  const user = findUserByEmail(parsed.data.email);
   // The same work whether or not the address has an account with a password, so the answer's timing does not say which.
-  const stored = user?.password_hash.startsWith("scrypt$") ? user.password_hash : await decoyHash();
-  const matches = await verifyPassword(parsed.data.password, stored);
+  // The decoy is made for every address, or the first unknown one after a restart would be the only slow one; and a
+  // hash from before the cost was raised, quick to check, is checked beside the decoy, which takes the full time.
+  const decoyed = await decoyHash();
+  const user = findUserByEmail(parsed.data.email);
+  const stored = user?.password_hash.startsWith("scrypt$") ? user.password_hash : decoyed;
+  const [matches] = await Promise.all([
+    verifyPassword(parsed.data.password, stored),
+    needsRehash(stored) ? verifyPassword(parsed.data.password, decoyed) : undefined,
+  ]);
   if (!user || !matches || stored !== user.password_hash) {
     return { error: "That email and password do not match.", why: "Check both and try again. Passwords are case-sensitive.", values: { email: raw.email, next: raw.next } };
   }
@@ -182,17 +189,18 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   if (!allow("reset-ip", await clientKey(), 10, 60 * MINUTE) || !allow("reset-email", inboxKey(parsed.data.email), 3, 60 * MINUTE)) {
     return { error: TOO_MANY, values: raw };
   }
-  const user = findUserByEmail(parsed.data.email);
-  if (user) {
-    const token = issueResetToken(user.id);
-    if (token) {
-      const link = `${BRAND.url}/reset-password?token=${encodeURIComponent(token)}`;
-      // Written to the outbox at once, sent without waiting: an answer that waits for the provider only when the
-      // address has an account says, by its timing, which addresses do. sendEmail never throws.
-      void sendEmail(user.email, passwordResetEmail(user.name, link, RESET_TTL_MINUTES), "password-reset");
-    }
-  }
+  // Looked up and written once the answer has gone: the writes are only made when the address has an account, and an
+  // answer that waits for them says, by its timing, which addresses do.
+  after(() => sendResetLink(parsed.data.email));
   return { sent: true, values: { email: parsed.data.email } };
+}
+
+async function sendResetLink(email: string): Promise<void> {
+  const user = findUserByEmail(email);
+  const token = user && issueResetToken(user.id);
+  if (!token) return;
+  const link = `${BRAND.url}/reset-password?token=${encodeURIComponent(token)}`;
+  await sendEmail(user.email, passwordResetEmail(user.name, link, RESET_TTL_MINUTES), "password-reset");
 }
 
 export async function resetPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {

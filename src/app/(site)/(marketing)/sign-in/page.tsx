@@ -53,7 +53,7 @@ function providerNotice(code: string | string[] | undefined) {
     cancelled: ["That sign-in was cancelled.", "Try again, or use your email and password."],
     busy: ["Too many attempts.", "Wait a few minutes and try again."],
     admin: ["Admins sign in with a password.", "Use your email and password."],
-    existing: ["That address already has an account with a password.", "Sign in with the password below. If you have forgotten it, reset it from the link under the form."],
+    unmatched: ["We could not sign you in that way.", "If you have an account here, use your password below, or reset it from the link under the form. If you are new, create an account first."],
   };
   const notice = typeof code === "string" ? notices[code] : undefined;
   if (!notice) return null;
