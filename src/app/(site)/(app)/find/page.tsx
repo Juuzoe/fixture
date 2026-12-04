@@ -163,7 +163,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
 
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl">
-          {prosTitle(service)} free for {districtLabel(where.district)}
+          {prosTitle(service)} {coverAnyTime > 0 ? "free " : ""}for {districtLabel(where.district)}
         </h1>
         <p className="text-text-2">
           Ranked by who lives closest and is free when you are. Every price is for {hoursLabel(hours)}, {frequencyLabel(frequency)}.
@@ -177,7 +177,9 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
         <aside aria-label="Your slot and filters" className="hidden rounded border border-border p-5 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem-var(--cookie-bar,0px))] lg:overflow-y-auto">
           {filters()}
         </aside>
-        <details open={matches.length === 0 || undefined} className="group rounded border border-border lg:hidden">
+        {/* Open when other windows would find someone. With nobody in the district at all, the filters cannot help, and
+            open they pushed the answer and its waiting list two screens down a phone. */}
+        <details open={(matches.length === 0 && coverAnyTime > 0) || undefined} className="group rounded border border-border lg:hidden">
           <summary className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 font-bold">
             <span>{summary}</span>
             <span className="text-link group-open:hidden">Change</span>
