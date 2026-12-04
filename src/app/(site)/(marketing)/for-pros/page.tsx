@@ -20,7 +20,7 @@ const STEPS = [
   { title: "Get three documents ready", body: "Photo ID with right to work, a Basic DBS certificate, public liability insurance." },
   { title: "Meet us once", body: "Half an hour in person, so we can see the originals." },
   { title: "Get approved", body: "Households in your districts can now find you." },
-  { title: "Take the work you want", body: "Accept or decline each request. Paid by bank transfer after each visit." },
+  { title: "Take the work you want", body: "Accept or decline each request. Paid to your bank after each visit, once bookings open." },
 ];
 
 function Bullet({ children }: { children: React.ReactNode }) {
@@ -67,7 +67,7 @@ export default function ForProsPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-10">
           <div className="flex flex-col gap-2">
             <h2 className="text-3xl">How to join</h2>
-            <p className="measure text-text-2">The slowest step is the Basic DBS: about two weeks if you do not have one.</p>
+            <p className="measure text-text-2">The slowest step is the Basic DBS. GOV.UK says it usually takes up to 3 days, then the certificate comes by post.</p>
           </div>
           <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {STEPS.map((s, i) => (
@@ -91,7 +91,7 @@ export default function ForProsPage() {
             <ul className="flex flex-col gap-3">
               <Bullet>Requests from households who already know your rate and when you are free. No haggling.</Bullet>
               <Bullet>Declining a request costs nothing.</Bullet>
-              <Bullet>Paid by bank transfer after each visit. No chasing cash.</Bullet>
+              <Bullet>Paid to your bank after each visit, once bookings open.</Bullet>
               <Bullet>Your regulars are yours, even if they leave {BRAND.name} with you.</Bullet>
               <Bullet>Change your services, rates, districts or hours whenever you like.</Bullet>
             </ul>
@@ -118,7 +118,7 @@ export default function ForProsPage() {
             <li className="flex flex-col gap-2 rounded border border-border p-5">
               <h3 className="text-xl">Basic DBS</h3>
               <p className="text-text-2">
-                The criminal record check anyone can get. £20 on <a href="https://www.gov.uk/request-copy-criminal-record">gov.uk</a>, about two weeks. One from the last year works.
+                The criminal record check anyone can get. £20 on <a href="https://www.gov.uk/request-copy-criminal-record">gov.uk</a>, usually up to 3 days plus the post. One from the last year works.
               </p>
             </li>
             <li className="flex flex-col gap-2 rounded border border-border p-5">
