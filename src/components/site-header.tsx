@@ -36,7 +36,7 @@ export function SiteHeader() {
             How it works
           </Link>
           <Link href="/for-pros" className="flex h-11 items-center rounded-full px-4 font-bold text-text no-underline hover:bg-surface-2 hover:no-underline">
-            Join as a pro
+            For pros
           </Link>
         </nav>
         <div className="flex items-center gap-2">
@@ -63,7 +63,7 @@ export function SiteHeader() {
               Guides
             </Link>
             <Link href="/for-pros" className="flex min-h-11 items-center rounded px-3 py-2 text-text no-underline hover:bg-surface-2">
-              Join as a pro
+              For pros
             </Link>
             <Suspense fallback={<MobileSignedOutLinks />}>
               <MobileAuthLinks />
