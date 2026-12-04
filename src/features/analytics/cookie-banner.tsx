@@ -63,15 +63,18 @@ export function CookieBanner() {
     back?.focus();
   };
   return (
-    <section ref={bar} tabIndex={-1} aria-label="Cookie choice" className="arrive-late safe-pb gutter sticky bottom-0 z-toast w-full shrink-0 border-t border-border bg-surface pt-4 shadow-raised md:pt-3 md:pb-3">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-8">
+    <section ref={bar} tabIndex={-1} aria-label="Cookie choice" className="arrive-late safe-pb gutter sticky bottom-0 z-toast w-full shrink-0 border-t border-border bg-surface pt-3 shadow-raised md:pb-3">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-8">
         {/* On a wide screen the words take the width, so the bar is three lines tall and hides as little as it can. */}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="font-bold">Can we count your visit?</p>
           <p className="text-xs text-text-2">
-            Essential cookies keep you signed in. With your OK we also use analytics cookies to see which pages and searches people use
-            {/* The reason is on the privacy page too; on a phone it cost the bar two more lines of the first screen. */}
-            <span className="max-md:hidden">, so we learn who Fixture is for and where to grow</span>. No ads, and nothing is sold. <Link href="/privacy#cookies">How we use them</Link>.
+            <span className="max-md:hidden">
+              Essential cookies keep you signed in. With your OK we also use analytics cookies to see which pages and searches people use, so we learn who Fixture is for and where to grow. We never show ads or sell data.{" "}
+            </span>
+            {/* On a phone the long version took a quarter of the first screen. The privacy page has the rest. */}
+            <span className="md:hidden">With your OK, an analytics cookie counts which pages people use. </span>
+            <Link href="/privacy#cookies">How we use them</Link>.
           </p>
           {choice !== "unset" ? <p className="text-xs text-muted">Your choice now: {choice === "yes" ? "analytics allowed" : "essential only"}.</p> : null}
         </div>
