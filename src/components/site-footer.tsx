@@ -11,7 +11,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-4">
           <Logo capHeight={18} />
-          <p className="text-lg font-bold">Help at home, from people we have met.</p>
+          <p className="text-lg font-bold">{BRAND.tagline}</p>
           <p className="measure text-xs text-text-2">
             Pros are self-employed and set their own rates. {BRAND.name} introduces them, takes payment as their agent, and adds a fee to each booking, worked out in public. South-west Birmingham, Sutton Coldfield and Solihull.
           </p>
@@ -38,7 +38,7 @@ export function SiteFooter() {
         </nav>
         <nav aria-label="Pros and Fixture" className="flex flex-col text-text-2 md:gap-2 [&>a]:py-2 md:[&>a]:py-0">
           <h2 className="text-base">Pros</h2>
-          <Link href="/for-pros">Join as a pro</Link>
+          <Link href="/for-pros">How it works for pros</Link>
           <Link href="/sign-up?role=cleaner">Create a pro account</Link>
           <h2 className="pt-4 text-base">{BRAND.name}</h2>
           <Link href="/terms">Terms</Link>

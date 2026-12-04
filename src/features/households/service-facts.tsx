@@ -37,7 +37,7 @@ export function FromPriceBox({ service, from, none, className }: { service: Serv
         </>
       ) : (
         <>
-          <p className="text-xl font-bold">Pros joining now</p>
+          <p className="text-xl font-bold">Prices soon</p>
           <p className="pt-1 text-xs text-text-2">{none}</p>
         </>
       )}

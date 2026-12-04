@@ -5,9 +5,9 @@ import { BRAND } from "./brand.ts";
 export const OG_IMAGE = { url: "/opengraph-image.png", width: 1200, height: 630, alt: `${BRAND.name}. ${BRAND.tagline}` } as const;
 
 /** The home page's title and description, also the site's defaults (src/app/(site)/layout.tsx). The town comes early: a results page cuts a title at about 60 characters. */
-export const HOME_TITLE = `Cleaners and handymen in Birmingham, met in person · ${BRAND.name}`;
+export const HOME_TITLE = `Cleaners and handymen in Birmingham and Solihull · ${BRAND.name}`;
 export const HOME_DESCRIPTION =
-  "Vetted cleaners, handymen and gardeners in south-west Birmingham, Sutton Coldfield and Solihull. Every pro met in person. See the price and their share first.";
+  "Cleaners, handymen and gardeners for south-west Birmingham, Sutton Coldfield and Solihull. We check every pro in person. See the price and their share first.";
 
 /**
  * A description cut to what a results page shows (about 160 characters): at the last full sentence that fits,

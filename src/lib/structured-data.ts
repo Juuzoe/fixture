@@ -13,7 +13,7 @@ export const WEBSITE_ID = `${base}/#website`;
 
 /** What Fixture is, in one sentence a search engine or an assistant can quote. From the first paragraph of PRODUCT.md. */
 export const WHAT_FIXTURE_IS =
-  "Fixture introduces households in south-west Birmingham, Sutton Coldfield and Solihull to self-employed cleaners, handymen, gardeners, flat-pack fitters and window cleaners it has met in person, at a published hourly price that shows the pro's share.";
+  "Fixture introduces households in south-west Birmingham, Sutton Coldfield and Solihull to self-employed cleaners, handymen, gardeners, flat-pack fitters and window cleaners it checks in person, at a published hourly price that shows the pro's share.";
 
 type Node = Record<string, unknown>;
 

@@ -95,8 +95,8 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
           </>
         ) : (
           <>
-            <h2 className="text-2xl">Help at home, from people we have met.</h2>
-            <p className="text-on-night-2">Cleaners, handymen, gardeners and more in south-west Birmingham, Sutton Coldfield and Solihull, every one met in person.</p>
+            <h2 className="text-2xl">{BRAND.tagline}</h2>
+            <p className="text-on-night-2">Cleaners, handymen, gardeners and more in south-west Birmingham, Sutton Coldfield and Solihull.</p>
             <div>
               <LinkButton href="/find" variant="accent">
                 Find a pro

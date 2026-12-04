@@ -1,7 +1,7 @@
 /** The one place the product's name and public facts live. Rename here, nowhere else. */
 export const BRAND = {
   name: "Fixture",
-  tagline: "Help at home, from people we have met.",
+  tagline: "Help at home, from pros we check in person.",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "https://fixture.example",
   city: "Birmingham",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@fixture.example",

@@ -75,7 +75,7 @@ export function ServicePanel({ from }: { from: Partial<Record<ServiceId, FromPri
           service={s}
           from={from[s.id]}
           className="self-start bg-surface"
-          none={`Most charge ${formatPence(s.rate.min)} to ${formatPence(s.rate.max)} an hour before Fixture’s fee.`}
+          none={`Pros usually charge ${formatPence(s.rate.min)} to ${formatPence(s.rate.max)} an hour before Fixture’s fee.`}
         />
       </div>
       ))}

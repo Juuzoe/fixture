@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: PageProps<"/services/[service
   const { service } = await params;
   if (!isServiceId(service)) return { title: "Service not found" };
   const s = serviceById(service);
-  const lead = `${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we have met in person.`;
+  const lead = `${s.name} in Birmingham, Sutton Coldfield and Solihull, from ${s.pros} we check in person.`;
   return pageMeta({
     title: `${s.name} in Birmingham`,
     // The blurb when it fits in what a results page shows, else a shorter second sentence.

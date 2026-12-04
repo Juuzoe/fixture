@@ -17,7 +17,7 @@ await page.evaluate(async () => {
       <span class="hero-mark" style="inline-size:500px;inset-inline-end:-36px;animation:none"></span>
       <div style="transform:scale(1.9);transform-origin:left top;color:var(--on-night)">${logo}</div>
       <div style="display:flex;flex-direction:column;gap:20px;max-width:620px">
-        <p style="font-family:var(--ff-display);font-weight:650;font-size:68px;line-height:1.05;letter-spacing:-0.02em">Help at home, from people we have met.</p>
+        <p style="font-family:var(--ff-display);font-weight:650;font-size:68px;line-height:1.05;letter-spacing:-0.02em">Help at home, from pros we check in person.</p>
         <p style="font-size:28px;line-height:1.35;color:var(--on-night-2)">Cleaners, handymen and gardeners in Birmingham, Sutton Coldfield and Solihull. The price and their share, up front.</p>
       </div>
     </div>`;
