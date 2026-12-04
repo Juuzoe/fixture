@@ -328,15 +328,15 @@ export default async function ProPage({ params, searchParams }: PageProps<"/pros
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
               <p className="tnum min-w-0 leading-tight">
                 <span className="whitespace-nowrap">
-                  <strong className="text-lg">{formatPence(quote.totalPence)}</strong> <span className="max-[359px]:text-xs">a visit</span>
+                  <strong className="text-lg">{formatPence(quote.totalPence)}</strong> <span className="max-xs:text-xs">a visit</span>
                 </span>
                 {/* Left out on the narrowest phones, where it wrapped to three lines; the form the bar leads to says it. */}
-                <span className="block text-xs text-text-2 max-[359px]:hidden">
+                <span className="block text-xs text-text-2 max-xs:hidden">
                   {hoursLabel(hours)}, {frequencyLabel(frequency)}
                 </span>
               </p>
               {/* Short, so it fits beside the price on a 320px phone; the button it leads to says the rest. */}
-              <LinkButton href={barHref} className="shrink-0 max-[359px]:px-4">
+              <LinkButton href={barHref} className="shrink-0 max-xs:px-4">
                 {user ? `Book ${first}` : "Sign up to book"}
               </LinkButton>
             </div>

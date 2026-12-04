@@ -16,6 +16,9 @@
   --animate-*: initial;
   --blur-*: initial;
 
+  /* The narrowest phones (under 360px), where the booking bar on a profile drops its second line. */
+  --breakpoint-xs: 22.5rem;
+
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
