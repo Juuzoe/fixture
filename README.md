@@ -1,6 +1,6 @@
 # Fixture
 
-A booking marketplace for home services in south-west Birmingham, Sutton Coldfield and Solihull. Households book vetted, self-employed pros for cleaning, ironing, handyman jobs, flat-pack assembly, gardening and windows, weekly or one-off. I built it on my own between October and December 2026.
+A booking marketplace for home services in south-west Birmingham, Sutton Coldfield and Solihull. Households book vetted, self-employed pros for cleaning, ironing, handyman jobs, flat-pack assembly, gardening and windows, weekly or one-off. I built it on my own as a client project between October and December 2026.
 
 **Demo:** https://fixture-demo.vercel.app
 
@@ -68,7 +68,7 @@ Fixture was built around one problem: a cleaner who stops turning up. It aimed t
 
 ## Status
 
-Fixture was built to launch stage and went live in November 2026. Payments stayed in Stripe test mode until a limited company was registered, and no pros were onboarded, so no booking was ever made. I retired it as a business on 8 December 2026. The code and this demo stay up as a record of the work.
+Fixture was a client project, built to launch stage and live from November 2026. Payments stayed in Stripe test mode until a limited company was registered, and no pros were onboarded, so no booking was ever made. The client didn't take it further, and it was retired on 8 December 2026. With the client's details left out, the code and this demo stay up as a portfolio piece.
 
 ## Run it locally
 
