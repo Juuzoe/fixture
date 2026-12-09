@@ -148,21 +148,22 @@ Try it once by hand (`ssh vps "set -a; . /etc/fixture-offsite.env; set +a; fixtu
 
 ## A demo on Vercel
 
-Vercel keeps no disk between servers, so there Fixture runs as a demo that resets, not as the pilot. The build (`vercel.json`) seeds a database, folds it into one file with `scripts/demo-db.ts` and ships it with every route; each server copies it to `/tmp` when it starts and works on its copy. Sign-ups and bookings last only as long as that server, and two servers do not see each other's. The admin's content store (Payload's `cms.db`) is made fresh in `/tmp` the same way and copies the seeded guides in when it first starts; pictures uploaded in the admin there vanish with the server. The payment round runs only while a server is up. Anything real goes on the VPS, above.
+The portfolio demo is the Vercel project `fixture-demo`, at https://fixture-demo.vercel.app, made on 9 December 2026 after Fixture was retired. The build (`vercel.json`) seeds a database with made-up pros, households and bookings, folds it into one file with `scripts/demo-db.ts` and ships it with every route. Each server copies it to `/tmp` and opens the copy read-only, so SQLite refuses every write. With `DATABASE_TEMPLATE` set, the site also:
 
-The project's Production settings:
+- shows the demo notice on every page (`src/components/test-notice.tsx`) and a demo line in the footer;
+- answers every public form with "nothing you enter is saved" (`src/lib/demo.ts`), so nobody can sign in or sign up;
+- closes the Payload admin and every change through its API;
+- runs no background jobs, records no page views and shows no cookie question.
+
+The project's Production settings, and nothing else: no Stripe, Google, Apple or Resend keys.
 
 ```
 DATABASE_PATH=/tmp/fixture.db
 DATABASE_TEMPLATE=data/demo.db
-NEXT_PUBLIC_APP_URL=https://<the project's vercel.app address>
+NEXT_PUBLIC_APP_URL=https://fixture-demo.vercel.app
 ```
 
-With no Stripe or Resend keys, payments run on the test double and emails only reach /admin/emails. The seeded accounts in `scripts/seed.ts` work there, the demo admin included, so anyone who can read the repository can sign in as it.
-
-Every page opens with a one-line test-version notice (`src/components/test-notice.tsx`), shown whenever `DATABASE_TEMPLATE` is set. Opened, it tells testers how to book as a household with the test cards, and gives the seeded pro's sign-in (`src/lib/demo.ts`) so they can answer requests, since a pro who signs up on the demo is never vetted.
-
-From the checkout, `npx vercel login` once, then `npx vercel deploy --prod`. `.vercelignore` keeps the local database and working folders out of the upload. `NEXT_PUBLIC_APP_URL` is read at build, so deploy again after changing it.
+From the checkout, `npx vercel deploy --prod`. `.vercelignore` keeps the local database, the working folders and `deploy/` out of the upload. `NEXT_PUBLIC_APP_URL` is read at build, so deploy again after changing it.
 
 ## Seeding a demo
 
