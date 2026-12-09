@@ -14,3 +14,4 @@ perf
 *.tsbuildinfo
 .env*
 !.env.example
+deploy

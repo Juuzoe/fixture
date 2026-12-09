@@ -77,5 +77,8 @@ export const reviewsArePublic = env.REVIEWS_PUBLIC === "1";
 /** Whether search engines are let into the public pages. The one switch for it. */
 export const searchIndexingOn = env.SEARCH_INDEXING === "1";
 
-/** The demo that resets to the seeded pilot: every page says so, and how to try it. */
+/**
+ * The read-only portfolio demo on Vercel (deploy/README.md): every page says so, the database is opened read-only,
+ * forms save nothing, and sign-in, the admin and background jobs are off.
+ */
 export const isResettingDemo = Boolean(env.DATABASE_TEMPLATE);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CookieSettingsButton } from "@/features/analytics/cookie-settings-button";
 import { BRAND } from "@/lib/brand";
+import { isResettingDemo } from "@/server/env";
 import { SERVICES } from "@/lib/services";
 import { Logo } from "./logo";
 import { Stamp } from "./stamp";
@@ -43,12 +44,22 @@ export function SiteFooter() {
           <h2 className="pt-4 text-base">{BRAND.name}</h2>
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
-          <CookieSettingsButton className="py-2 md:py-0" />
-          <a href={`mailto:${BRAND.supportEmail}`}>Contact</a>
+          {isResettingDemo ? null : (
+            <>
+              <CookieSettingsButton className="py-2 md:py-0" />
+              <a href={`mailto:${BRAND.supportEmail}`}>Contact</a>
+            </>
+          )}
         </nav>
       </div>
       <p className="mx-auto mt-10 max-w-6xl border-t border-border pt-6 text-xs text-muted">
-        {BRAND.name} is a pilot. Write to <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> with anything at all.
+        {isResettingDemo ? (
+          <>This is a portfolio demo of {BRAND.name}. Every pro and booking on it is made up.</>
+        ) : (
+          <>
+            {BRAND.name} is a pilot. Write to <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> with anything at all.
+          </>
+        )}
       </p>
     </footer>
   );

@@ -11,7 +11,8 @@ import { newId } from "../src/lib/ids.ts";
 import { LAUNCH_DISTRICTS } from "../src/lib/districts.ts";
 import { quoteFee } from "../src/lib/pricing.ts";
 import { SEED_POSTS } from "./seed-posts.ts";
-import { DEMO_PRO } from "../src/lib/demo.ts";
+/** The seeded pro, approved and with requests waiting. Seeded data only: a real server is never seeded. */
+const DEMO_PRO = { email: "agnieszka@fixture.local", password: "fixture-cleaner-2026", name: "Agnieszka Nowak" } as const;
 import { hoursOptions, isUsualRate, rateOptions, serviceById, type ServiceId, type ServiceOffer } from "../src/lib/services.ts";
 import { slotKey, type Slot } from "../src/lib/slots.ts";
 

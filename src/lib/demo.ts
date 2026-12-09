@@ -1,6 +1,5 @@
 /**
- * The seeded pro (scripts/seed.ts), approved and with requests waiting. The Vercel demo's test-version notice shows
- * this sign-in so testers can see the pro side, since a pro who signs up there is never vetted. Seeded data only:
- * a real server is never seeded.
+ * What every form in the read-only portfolio demo (deploy/README.md, "A demo on Vercel") answers instead of saving.
+ * The demo's database is opened read-only, so nothing a visitor types is kept either way; this makes it say so.
  */
-export const DEMO_PRO = { email: "agnieszka@fixture.local", password: "fixture-cleaner-2026", name: "Agnieszka Nowak" } as const;
+export const DEMO_SAVES_NOTHING = "This is a demo, so nothing you enter is saved.";

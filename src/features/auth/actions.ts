@@ -1,5 +1,7 @@
 "use server";
 
+import { DEMO_SAVES_NOTHING } from "@/lib/demo";
+import { isResettingDemo } from "@/server/env";
 import { attributeNewAccount } from "@/features/analytics/record";
 import { parseHeardFrom } from "@/lib/heard-from";
 import { redirect } from "next/navigation";
@@ -53,6 +55,7 @@ let decoy: Promise<string> | undefined;
 const decoyHash = () => (decoy ??= hashPassword(randomBytes(24).toString("base64url")));
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const raw = values(formData, ["email", "password", "next"]);
   const parsed = SignInSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: { email: raw.email, next: raw.next } };
@@ -86,6 +89,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const existing = await getSession();
   if (existing) redirect("/home");
   const raw = values(formData, ["role", "name", "email", "phone", "password", "postcode", "heard_from"]);
@@ -157,6 +161,7 @@ async function sendConfirmLink(user: { id: string; email: string; name: string }
 export type ConfirmLinkState = { error?: string; sent?: boolean };
 
 export async function resendConfirmLink(): Promise<ConfirmLinkState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const user = await requireAuth("household", "cleaner");
   if (user.emailVerified) return { sent: true };
   if (!allow("verify-resend", user.id, 3, 60 * MINUTE)) return { error: TOO_MANY };
@@ -171,6 +176,7 @@ export async function resendConfirmLink(): Promise<ConfirmLinkState> {
  * person's address, wait for them to click the link, and keep a password to an account that now looks confirmed.
  */
 export async function confirmEmail(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const token = String(formData.get("token") ?? "");
   const user = await getSession();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/verify-email?token=${token}`)}`);
@@ -182,6 +188,7 @@ export type ForgotState = AuthState & { sent?: boolean };
 
 /** Answers the same whether or not the email has an account, so the form cannot be used to find out who is signed up. */
 export async function requestPasswordReset(_prev: ForgotState, formData: FormData): Promise<ForgotState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const raw = values(formData, ["email"]);
   const parsed = ForgotSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values: raw };
@@ -204,6 +211,7 @@ async function sendResetLink(email: string): Promise<void> {
 }
 
 export async function resetPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const parsed = ResetSchema.safeParse(values(formData, ["token", "password"]));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues) };
   // The link is looked at before the password is hashed, and the tries are counted: hashing is the slowest thing the

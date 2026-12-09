@@ -18,26 +18,26 @@ test("crawlers are not visitors", () => {
 });
 
 test("a campaign link names its own source", () => {
-  assert.deepEqual(sourceOf(view("utm_source=Leaflet&utm_medium=print&utm_campaign=B15-oct"), "fixture.jlocate.com"), { source: "leaflet", medium: "print", campaign: "b15-oct" });
+  assert.deepEqual(sourceOf(view("utm_source=Leaflet&utm_medium=print&utm_campaign=B15-oct"), "fixture.example"), { source: "leaflet", medium: "print", campaign: "b15-oct" });
 });
 
 test("a pro's invite link counts as one", () => {
-  assert.deepEqual(sourceOf(view("ref=abc123"), "fixture.jlocate.com"), { source: "pro-invite", medium: "referral", campaign: "" });
+  assert.deepEqual(sourceOf(view("ref=abc123"), "fixture.example"), { source: "pro-invite", medium: "referral", campaign: "" });
 });
 
 test("a referrer is named by its site, and search and social are told apart", () => {
-  assert.deepEqual(sourceOf(view("", "https://www.google.co.uk/"), "fixture.jlocate.com"), { source: "google.co.uk", medium: "search", campaign: "" });
-  assert.deepEqual(sourceOf(view("", "https://l.facebook.com/l.php?u=x"), "fixture.jlocate.com"), { source: "l.facebook.com", medium: "social", campaign: "" });
-  assert.deepEqual(sourceOf(view("", "https://t.co/abc"), "fixture.jlocate.com"), { source: "t.co", medium: "social", campaign: "" });
+  assert.deepEqual(sourceOf(view("", "https://www.google.co.uk/"), "fixture.example"), { source: "google.co.uk", medium: "search", campaign: "" });
+  assert.deepEqual(sourceOf(view("", "https://l.facebook.com/l.php?u=x"), "fixture.example"), { source: "l.facebook.com", medium: "social", campaign: "" });
+  assert.deepEqual(sourceOf(view("", "https://t.co/abc"), "fixture.example"), { source: "t.co", medium: "social", campaign: "" });
   // Contains "t.co" and "google" inside other words, and is neither.
-  assert.deepEqual(sourceOf(view("", "https://www.interest-rates.com/x"), "fixture.jlocate.com").medium, "referral");
-  assert.deepEqual(sourceOf(view("", "https://googleish.example.org/"), "fixture.jlocate.com").medium, "referral");
+  assert.deepEqual(sourceOf(view("", "https://www.interest-rates.com/x"), "fixture.example").medium, "referral");
+  assert.deepEqual(sourceOf(view("", "https://googleish.example.org/"), "fixture.example").medium, "referral");
 });
 
 test("the site itself and no referrer at all are direct; pages after the first carry nothing", () => {
-  assert.equal(sourceOf(view("", "https://fixture.jlocate.com/blog"), "fixture.jlocate.com").source, "direct");
-  assert.equal(sourceOf(view(""), "fixture.jlocate.com").source, "direct");
-  assert.deepEqual(sourceOf(view("utm_source=x", "", false), "fixture.jlocate.com"), { source: "", medium: "", campaign: "" });
+  assert.equal(sourceOf(view("", "https://fixture.example/blog"), "fixture.example").source, "direct");
+  assert.equal(sourceOf(view(""), "fixture.example").source, "direct");
+  assert.deepEqual(sourceOf(view("utm_source=x", "", false), "fixture.example"), { source: "", medium: "", campaign: "" });
 });
 
 test("pages about one person are counted as one page", () => {

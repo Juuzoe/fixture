@@ -1,5 +1,7 @@
 "use server";
 
+import { DEMO_SAVES_NOTHING } from "@/lib/demo";
+import { isResettingDemo } from "@/server/env";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -66,6 +68,7 @@ const AskSchema = z.object({
 });
 
 export async function askForIntroduction(_prev: AskState, formData: FormData): Promise<AskState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const user = await requireAuth("household");
   const raw = {
     cleanerId: String(formData.get("cleanerId") ?? ""),

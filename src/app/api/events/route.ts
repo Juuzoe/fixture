@@ -2,6 +2,7 @@ import { z } from "zod";
 import { consentedVisitor, recordPageView } from "@/features/analytics/record";
 import { currentUser } from "@/server/auth/session";
 import { readTextCapped } from "@/server/body";
+import { isResettingDemo } from "@/server/env";
 import { allow, clientKey } from "@/server/rate-limit";
 
 const Body = z.object({
@@ -19,6 +20,8 @@ function underDailyCeiling(): boolean {
 
 /** Page views from the tracker (features/analytics/tracker.tsx). Answers 204 whatever happens: it is fire and forget. */
 export async function POST(req: Request) {
+  // The read-only demo records no page views.
+  if (isResettingDemo) return new Response(null, { status: 204 });
   const visitor = await consentedVisitor();
   // Per address, and a ceiling for the whole site: anyone can send page views, and each is a row kept 13 months.
   if (!visitor || !allow("events", await clientKey(), 600, 60 * 60 * 1000) || !underDailyCeiling()) return new Response(null, { status: 204 });

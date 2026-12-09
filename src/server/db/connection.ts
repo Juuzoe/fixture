@@ -17,11 +17,14 @@ export function db(): DatabaseSync {
   // The build itself seeds the template in place, so a template that is this file is left alone.
   const template = process.env.DATABASE_TEMPLATE ? resolve(/* turbopackIgnore: true */ process.env.DATABASE_TEMPLATE) : null;
   if (template && template !== path && !existsSync(path)) copyFileSync(template, path);
-  const conn = new DatabaseSync(path);
-  conn.exec("PRAGMA journal_mode = WAL");
+  // The portfolio demo only ever reads its seeded copy: SQLite itself refuses any write, so nothing a visitor types
+  // can be stored. The seeded template is already migrated at build.
+  const readOnly = Boolean(template && template !== path);
+  const conn = new DatabaseSync(path, { readOnly });
+  if (!readOnly) conn.exec("PRAGMA journal_mode = WAL");
   conn.exec("PRAGMA foreign_keys = ON");
   conn.exec("PRAGMA busy_timeout = 5000");
-  migrate(conn);
+  if (!readOnly) migrate(conn);
   g.__fixtureDb = conn;
   return conn;
 }

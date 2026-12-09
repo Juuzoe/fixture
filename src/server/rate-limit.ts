@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { isResettingDemo } from "./env";
 import { hit, pickClientIp } from "./rate-limit-core";
 
 /**
@@ -23,5 +24,7 @@ export async function clientKey(): Promise<string> {
 
 /** True when the caller may proceed. Counts are kept in SQLite (rate-limit-core.ts), so they survive a restart. */
 export function allow(bucket: string, key: string, max: number, windowMs: number): boolean {
+  // The read-only demo keeps no counts: its database refuses writes.
+  if (isResettingDemo) return true;
   return hit(`${bucket}:${key}`, max, windowMs);
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { DEMO_SAVES_NOTHING } from "@/lib/demo";
+import { isResettingDemo } from "@/server/env";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/features/auth/schema";
@@ -30,6 +32,7 @@ function issuesToFields(issues: Array<{ path: PropertyKey[]; message: string }>)
 }
 
 export async function saveHousehold(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const user = await requireAuth("household");
   const raw = {
     postcode: String(formData.get("postcode") ?? ""),
@@ -64,6 +67,7 @@ export async function saveHousehold(_prev: FormState, formData: FormData): Promi
 
 /** The first step on Find a pro. The postcode comes from the profile unless the form asks for it (a Google sign-up has none). */
 export async function saveSlots(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const user = await requireAuth("household");
   const slots = parseSlotsParam(formData.getAll("slots").map(String));
   const raw = { postcode: String(formData.get("postcode") ?? getHouseholdProfile(user.id)?.postcode ?? ""), slots: slots.map(slotKey).join(",") };
@@ -78,6 +82,7 @@ export async function saveSlots(_prev: FormState, formData: FormData): Promise<F
 }
 
 export async function joinWaitlist(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (isResettingDemo) return { error: DEMO_SAVES_NOTHING };
   const raw = { email: String(formData.get("email") ?? ""), postcode: String(formData.get("postcode") ?? "") };
   const parsed = WaitlistSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues), values: raw };

@@ -7,7 +7,7 @@ import { Tracker } from "@/features/analytics/tracker";
 import { TestNotice } from "@/components/test-notice";
 import { BRAND } from "@/lib/brand";
 import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE } from "@/lib/seo";
-import { env, searchIndexingOn } from "@/server/env";
+import { env, isResettingDemo, searchIndexingOn } from "@/server/env";
 import { THEME_COLOR } from "@/styles/theme";
 
 const figtree = Figtree({
@@ -57,10 +57,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <TestNotice />
         {children}
-        <CookieBanner />
-        <Suspense fallback={null}>
-          <Tracker />
-        </Suspense>
+        {/* The read-only demo records no page views, so it asks nobody about cookies. */}
+        {isResettingDemo ? null : (
+          <>
+            <CookieBanner />
+            <Suspense fallback={null}>
+              <Tracker />
+            </Suspense>
+          </>
+        )}
         {/* Persistent live region: mounted before any message so announcements are heard. */}
         <div id="live" aria-live="polite" aria-atomic="true" className="sr-only" />
       </body>
